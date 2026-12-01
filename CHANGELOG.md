@@ -11,6 +11,19 @@ Every entry describes what is in **that tagged build**. A feature that landed af
 belongs in the next section, not this one — 0.3.0 was once credited with four features that
 shipped after it, which misled nobody so much as the author, three months later.
 
+## 0.12.1
+
+**Correções**
+- **Detecção de "comando não suportado" voltou a funcionar.** O firmware responde `??` a um
+  comando que não conhece; a tradução tinha trocado isso por `??o` no código, então o app não
+  reconhecia a recusa — inclusive no fluxo de atualização de firmware e no painel de regiões.
+- **Textos com acentos corrompidos** ("voc?", "n?o", "r?dio") foram corrigidos.
+- **Restaurar um backup** não mostra mais um aviso falso de que uma chave não pôde ser guardada
+  no Keystore.
+- **Tradução revisada:** frases que misturavam inglês e português foram reescritas — primeiro
+  uso, ping e trace, pedidos de mensagem privada, troca de chave do repetidor, regiões,
+  configurações remotas, atualização de firmware e detalhes de como a mensagem chegou.
+
 ## 0.12.0
 
 **Primeira versão MeshCore BR Alpha** — protótipo da comunidade MeshCore Brasil, baseado no

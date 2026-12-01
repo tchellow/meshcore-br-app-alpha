@@ -94,6 +94,12 @@ fun AboutSection(vm: MeshCoreViewModel) {
  * is a changelog you can't read in the field.
  */
 private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
+    "0.12.1" to listOf(
+        "A detecção de \"comando não suportado\" do firmware voltou a funcionar, inclusive na atualização de firmware.",
+        "Acentos corrompidos nos textos foram corrigidos.",
+        "Restaurar um backup não mostra mais um aviso falso sobre o Keystore.",
+        "Tradução revisada: frases que misturavam inglês e português foram reescritas.",
+    ),
     "0.12.0" to listOf(
         "Primeira versão MeshCore BR Alpha: protótipo da comunidade MeshCore Brasil, não oficial.",
         "Interface em português, painel, tráfego de pacotes e espectro, tráfego no mapa.",

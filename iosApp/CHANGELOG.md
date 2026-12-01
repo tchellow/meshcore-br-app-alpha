@@ -7,6 +7,13 @@ Android's notes are in the repository's top-level `CHANGELOG.md`.
 
 Every entry describes what is in **that tagged build**.
 
+## 0.3.1
+
+- **Detecção de "comando não suportado" corrigida** no código compartilhado (o firmware
+  responde `??`; a tradução tinha trocado por `??o`).
+- Textos compartilhados com o Android revisados: acentos corrompidos e frases que misturavam
+  inglês e português.
+
 ## 0.3.0
 
 **Primeira versão MeshCore BR Alpha para iOS** — protótipo da comunidade MeshCore Brasil,
