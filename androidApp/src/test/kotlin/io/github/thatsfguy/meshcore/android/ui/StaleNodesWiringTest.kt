@@ -94,7 +94,7 @@ class StaleNodesWiringTest {
         )
         assertTrue(
             "a long list is shown without saying how much is hidden",
-            dialog.contains("…and \${sweep.count - PREVIEW_ROWS} more"),
+            dialog.contains("…e mais \${sweep.count - PREVIEW_ROWS}"),
         )
     }
 
@@ -118,7 +118,7 @@ class StaleNodesWiringTest {
     fun `it is reachable from the node list`() {
         assertTrue(
             "no way in from the Nodes tab",
-            nodes.contains("MenuAction(\"Remove stale nodes…\") { staleOpen = true }") &&
+            nodes.contains("MenuAction(\"Remover nós antigos…\") { staleOpen = true }") &&
                 nodes.contains("StaleNodesDialog(vm, onDismiss = { staleOpen = false })"),
         )
     }

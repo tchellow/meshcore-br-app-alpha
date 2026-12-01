@@ -235,11 +235,11 @@ class SettingsHubModelTest {
 
     @Test
     fun `connection subtitle names the radio when there is one`() {
-        assertEquals("Connected to Node-3", connectionSubtitle(EngineState.Ready, "Node-3"))
-        assertEquals("Not connected", connectionSubtitle(EngineState.Detached, "Node-3"))
-        assertEquals("Connecting…", connectionSubtitle(EngineState.Connecting, null))
+        assertEquals("Conectado a Node-3", connectionSubtitle(EngineState.Ready, "Node-3"))
+        assertEquals("Desconectado", connectionSubtitle(EngineState.Detached, "Node-3"))
+        assertEquals("Conectando…", connectionSubtitle(EngineState.Connecting, null))
         // A missing label must not render "Connected to null".
-        assertEquals("Connected to a radio", connectionSubtitle(EngineState.Ready, null))
+        assertEquals("Conectado a um rádio", connectionSubtitle(EngineState.Ready, null))
     }
 
     @Test
@@ -247,11 +247,11 @@ class SettingsHubModelTest {
         // Whenever TCP is on, the hub says so without being opened —
         // "is anything plaintext switched on" is the question this row
         // exists to answer.
-        assertTrue(transportsSubtitle(ble = true, usb = false, tcp = true).contains("unencrypted"))
-        assertTrue(transportsSubtitle(ble = false, usb = false, tcp = true).contains("unencrypted"))
-        assertFalse(transportsSubtitle(ble = true, usb = true, tcp = false).contains("unencrypted"))
+        assertTrue(transportsSubtitle(ble = true, usb = false, tcp = true).contains("não é criptografado"))
+        assertTrue(transportsSubtitle(ble = false, usb = false, tcp = true).contains("não é criptografado"))
+        assertFalse(transportsSubtitle(ble = true, usb = true, tcp = false).contains("não é criptografado"))
         assertEquals("Bluetooth, USB", transportsSubtitle(ble = true, usb = true, tcp = false))
-        assertEquals("All transports disabled", transportsSubtitle(false, false, false))
+        assertEquals("Todos os meios de conexão estão desativados", transportsSubtitle(false, false, false))
     }
 
     @Test
@@ -262,8 +262,8 @@ class SettingsHubModelTest {
         // months (LESSONS §5). 910525 kHz is 910.525 MHz.
         assertEquals("910.525 MHz · SF10 · 22dBm", radioSubtitle(910_525L, 10, 22))
         assertEquals("910.525 MHz", radioSubtitle(910_525L, null, null))
-        assertEquals("Connect to read radio parameters", radioSubtitle(null, 10, 22))
-        assertEquals("Connect to read radio parameters", radioSubtitle(0L, 10, 22))
+        assertEquals("Conecte-se a um rádio para consultar os parâmetros", radioSubtitle(null, 10, 22))
+        assertEquals("Conecte-se a um rádio para consultar os parâmetros", radioSubtitle(0L, 10, 22))
     }
 
     @Test
@@ -284,19 +284,19 @@ class SettingsHubModelTest {
 
     @Test
     fun `counts are pluralised and zero says so in words`() {
-        assertEquals("None configured", channelsSubtitle(0))
-        assertEquals("1 channel", channelsSubtitle(1))
-        assertEquals("4 channels", channelsSubtitle(4))
-        assertEquals("Nobody blocked", blockingSubtitle(0))
-        assertEquals("1 sender blocked", blockingSubtitle(1))
-        assertEquals("3 senders blocked", blockingSubtitle(3))
+        assertEquals("Nenhum canal configurado", channelsSubtitle(0))
+        assertEquals("1 canal", channelsSubtitle(1))
+        assertEquals("4 canais", channelsSubtitle(4))
+        assertEquals("Ninguém bloqueado", blockingSubtitle(0))
+        assertEquals("1 remetente bloqueado", blockingSubtitle(1))
+        assertEquals("3 remetentes bloqueados", blockingSubtitle(3))
     }
 
     @Test
     fun `an unnamed node says so rather than showing a blank row`() {
-        assertEquals("No advertised name set", identitySubtitle(null))
-        assertEquals("No advertised name set", identitySubtitle(""))
-        assertEquals("No advertised name set", identitySubtitle("   "))
+        assertEquals("Nenhum nome de identificação configurado", identitySubtitle(null))
+        assertEquals("Nenhum nome de identificação configurado", identitySubtitle(""))
+        assertEquals("Nenhum nome de identificação configurado", identitySubtitle("   "))
         assertEquals("Node-3", identitySubtitle("Node-3"))
     }
 
@@ -309,11 +309,11 @@ class SettingsHubModelTest {
                 .startsWith("⚠"),
         )
         assertEquals(
-            "Dark · notifications on",
+            "Escuro · notificações ativadas",
             appSubtitle("dark", notificationsEnabled = true, storageEncrypted = true),
         )
         assertEquals(
-            "Follow the system · notifications off",
+            "Seguir o sistema · notificações desativadas",
             appSubtitle("system", notificationsEnabled = false, storageEncrypted = true),
         )
     }
@@ -336,10 +336,10 @@ class SettingsHubModelTest {
 
     @Test
     fun `appearance reports its current value`() {
-        assertEquals("Follow the system", appearanceSubtitle("system"))
-        assertEquals("Follow the system", appearanceSubtitle("anything unrecognised"))
-        assertEquals("Light", appearanceSubtitle("light"))
-        assertEquals("Dark", appearanceSubtitle("dark"))
+        assertEquals("Seguir o sistema", appearanceSubtitle("system"))
+        assertEquals("Seguir o sistema", appearanceSubtitle("anything unrecognised"))
+        assertEquals("Claro", appearanceSubtitle("light"))
+        assertEquals("Escuro", appearanceSubtitle("dark"))
     }
 
     // --- firmware ---------------------------------------------------------
@@ -347,11 +347,11 @@ class SettingsHubModelTest {
     @Test
     fun `the firmware row reports the version and whether there is a newer one`() {
         assertEquals(
-            "v1.16.0 · v1.17.0 is available",
+            "v1.16.0 · versão v1.17.0 disponível",
             firmwareSubtitle("v1.16.0", "v1.17.0", updateCapable = true, connected = true),
         )
         assertEquals(
-            "v1.17.0 · up to date",
+            "v1.17.0 · atualizado",
             firmwareSubtitle("v1.17.0", "v1.17.0", updateCapable = true, connected = true),
         )
         // Nothing has been checked yet: state the version, claim nothing.
@@ -367,7 +367,7 @@ class SettingsHubModelTest {
         // than v1.15 all land here. Leading someone into a screen whose
         // only outcome is "not supported" is a wasted trip.
         val subtitle = firmwareSubtitle("v1.17.0", "v1.17.0", updateCapable = false, connected = true)
-        assertTrue(subtitle.contains("no over-the-air update service"))
+        assertTrue(subtitle.contains("não oferece atualização sem fio"))
         assertTrue("the version is still worth stating", subtitle.startsWith("v1.17.0"))
     }
 
@@ -378,14 +378,14 @@ class SettingsHubModelTest {
         // would be inviting someone to flash on a guess.
         assertFalse(
             firmwareSubtitle(null, "v1.17.0", updateCapable = true, connected = true)
-                .contains("available"),
+                .contains("disponível"),
         )
         assertFalse(
             firmwareSubtitle("nightly", "v1.17.0", updateCapable = true, connected = true)
-                .contains("available"),
+                .contains("disponível"),
         )
         assertEquals(
-            "Connect to a radio",
+            "Conecte-se a um rádio",
             firmwareSubtitle("v1.16.0", "v1.17.0", updateCapable = true, connected = false),
         )
     }

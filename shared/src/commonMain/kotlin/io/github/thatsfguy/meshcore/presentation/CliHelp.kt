@@ -35,7 +35,8 @@ object CliHelp {
      * a node takes CLI text from admins only, so a guest's share is none.
      */
     fun summary(total: Int, role: NodeRole, session: AdminSession): String {
-        val head = "$total comando(s) aceito(s) por este ${roleWord(role)}"
+        val head = (if (total == 1) "1 comando aceito" else "$total comandos aceitos") +
+            " por este ${roleWord(role)}"
         return when (session) {
             AdminSession.Admin -> "$head."
             AdminSession.Guest -> "$head de um administrador — nenhum de uma sessão convidada."

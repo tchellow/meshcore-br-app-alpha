@@ -73,9 +73,8 @@ fun SetupScreen(vm: MeshCoreViewModel, onDone: () -> Unit) {
         Text(io.github.thatsfguy.meshcore.presentation.SetupChecklist.TITLE, style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(8.dp))
         HintText(
-            "Este aplicativo se comunica com um rádio MeshCore LoRa por Bluetooth ou USB. Sem um rádio, " +
-                "não há como enviar mensagens — não existe alternativa pela internet, " +
-                "por decisão de projeto.",
+            "Este aplicativo conversa com um rádio MeshCore LoRa por Bluetooth ou USB. " +
+                "Sem rádio não há como enviar mensagens — não existe alternativa pela internet.",
         )
 
         // Asked first: it decides how much of the app the rest of setup,

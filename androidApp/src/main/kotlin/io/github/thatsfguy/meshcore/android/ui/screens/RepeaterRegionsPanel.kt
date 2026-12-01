@@ -183,8 +183,8 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
                 RegionAdmin.currentUntagged(parsed.wildcardFloodAllowed, hopLimit, limitSupported)
             if (current == null) {
                 HintText(
-                    "O nó não respondeu à consulta do limite de saltos para tráfego sem região. Portanto, não se sabe se " +
-                        "ele retransmite todo esse tráfego ou somente o tráfego próximo. Consulte novamente.",
+                    "O nó não informou o limite de saltos para tráfego sem região, então não se sabe se " +
+                        "ele retransmite todo ou só o próximo. Consulte novamente.",
                 )
             }
             UntaggedChoices(

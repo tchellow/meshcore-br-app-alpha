@@ -101,7 +101,7 @@ class HeardRepeatsModelTest {
             emptyMap(),
             nowMillis = 10_000L + 3 * 60_000L,
         ).single()
-        assertEquals("3 min ago", row.ageText)
+        assertEquals("3 min atrás", row.ageText)
     }
 
     @Test
@@ -143,8 +143,8 @@ class HeardRepeatsModelTest {
 
     @Test
     fun `relative ages read the way the node list already reads`() {
-        assertEquals("just now", RelativeTime.ago(0))
-        assertEquals("just now", RelativeTime.ago(59))
+        assertEquals("agora mesmo", RelativeTime.ago(0))
+        assertEquals("agora mesmo", RelativeTime.ago(59))
         assertEquals("1 min ago", RelativeTime.ago(60))
         assertEquals("2 hours ago", RelativeTime.ago(7_200))
         assertEquals("3 days ago", RelativeTime.ago(3 * 86_400))
@@ -156,18 +156,18 @@ class HeardRepeatsModelTest {
         // and "1 days ago" for a whole day — the two spans a node list
         // spends most of its time showing, now that the row states an
         // age rather than a date.
-        assertEquals("1 hour ago", RelativeTime.ago(3_600))
-        assertEquals("1 hour ago", RelativeTime.ago(7_199))
+        assertEquals("1 hora atrás", RelativeTime.ago(3_600))
+        assertEquals("1 hora atrás", RelativeTime.ago(7_199))
         assertEquals("1 day ago", RelativeTime.ago(86_400))
         assertEquals("1 day ago", RelativeTime.ago(2 * 86_400 - 1))
     }
 
     @Test
     fun `every unit crosses over at the right second`() {
-        assertEquals("just now", RelativeTime.ago(59))
+        assertEquals("agora mesmo", RelativeTime.ago(59))
         assertEquals("1 min ago", RelativeTime.ago(60))
         assertEquals("59 min ago", RelativeTime.ago(3_599))
-        assertEquals("1 hour ago", RelativeTime.ago(3_600))
+        assertEquals("1 hora atrás", RelativeTime.ago(3_600))
         assertEquals("23 hours ago", RelativeTime.ago(86_399))
         assertEquals("1 day ago", RelativeTime.ago(86_400))
     }
@@ -176,14 +176,14 @@ class HeardRepeatsModelTest {
     fun `an age never runs out of words, however old the node`() {
         // A contact imported from a QR and never heard again is aged
         // against a timestamp of 0, which is 56 years of seconds.
-        assertEquals("20000 days ago", RelativeTime.ago(20_000L * 86_400))
+        assertEquals("20000 dias atrás", RelativeTime.ago(20_000L * 86_400))
         assertTrue(RelativeTime.ago(Long.MAX_VALUE / 2).endsWith("days ago"))
     }
 
     @Test
     fun `a clock that runs backwards reads as now, not as the future`() {
-        assertEquals("just now", RelativeTime.ago(-5))
-        assertEquals("just now", RelativeTime.agoMillis(-5_000))
+        assertEquals("agora mesmo", RelativeTime.ago(-5))
+        assertEquals("agora mesmo", RelativeTime.agoMillis(-5_000))
     }
 
     @Test

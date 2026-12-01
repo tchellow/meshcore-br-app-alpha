@@ -170,9 +170,8 @@ fun MapNodeSheet(
                 // they matter (REBUILD-PLAYBOOK §6.3).
                 ExpandableHint("Uma linha indica que este repetidor recebeu diretamente o anúncio daquele nó.") {
                     HintText(
-                        "Isso não informa o sentido contrário nem a situação atual — " +
-                            "o nó registra um vizinho quando o anúncio de um repetidor chega com " +
-                            "zero saltos, e esse registro não expira automaticamente.",
+                        "Não indica o sentido contrário nem a situação atual: o nó registra um vizinho " +
+                            "quando um anúncio chega com zero saltos, e o registro não expira.",
                     )
                     HintText(
                         "Devices companheiros, salas e sensores nunca são registrados. Portanto, uma lista curta " +

@@ -39,7 +39,7 @@ class RepeaterHubModelTest {
     @Test
     fun `an admin on a repeater is offered every tool`() {
         assertEquals(
-            listOf("status", "settings", "regions", "identity", "console", "firmware", "help"),
+            listOf("status", "packets", "settings", "regions", "identity", "console", "firmware", "help"),
             routes(NodeRole.Repeater, AdminSession.Admin),
         )
     }
@@ -194,18 +194,18 @@ class RepeaterHubModelTest {
         // from the repeater. Every wording must keep that distinction.
         val cases = listOf(
             Regions.FloodList(listOf("grr", "kent"), untaggedFloods = true) to
-                "Floods grr, kent, and untagged traffic.",
+                "Retransmite grr, kent e também tráfego sem identificação de região.",
             Regions.FloodList(listOf("grr"), untaggedFloods = false) to
-                "Floods grr. Untagged traffic is not flooded.",
+                "Retransmite grr. O tráfego sem identificação de região não é retransmitido.",
             Regions.FloodList(emptyList(), untaggedFloods = true) to
-                "Floods untagged traffic only — no named regions.",
+                "Retransmite apenas tráfego sem região — nenhuma região nomeada.",
             Regions.FloodList(emptyList(), untaggedFloods = false) to
-                "Floods no regions, and not untagged traffic.",
+                "Não retransmite regiões nem tráfego sem identificação de região.",
         )
         for ((list, expected) in cases) {
             val text = floodRegionsSummary(list)
             assertEquals(expected, text)
-            assertFalse("'$text' claims possession", Regex("\\bhas\\b").containsMatchIn(text))
+            assertFalse("'$text' claims possession", Regex("\\b(tem|possui)\\b").containsMatchIn(text))
         }
     }
 
@@ -224,8 +224,8 @@ class RepeaterHubModelTest {
 
     @Test
     fun `role labels name the thing being administered`() {
-        assertEquals("Repeater", repeaterRoleLabel(NodeRole.Repeater))
-        assertEquals("Room server", repeaterRoleLabel(NodeRole.Room))
+        assertEquals("Repetidor", repeaterRoleLabel(NodeRole.Repeater))
+        assertEquals("Servidor de sala", repeaterRoleLabel(NodeRole.Room))
         assertEquals("Sensor", repeaterRoleLabel(NodeRole.Sensor))
     }
 
@@ -280,19 +280,19 @@ class RepeaterHubModelTest {
         // "Guest" is something the node says, not a default. Reaching
         // Command help without signing in must not report a grant.
         val none = cliHelpSummary(12, NodeRole.Repeater, AdminSession.None)
-        assertFalse(none.contains("guest"))
-        assertTrue(none.contains("12 commands this repeater accepts"))
+        assertFalse(none.contains("convidad"))
+        assertTrue(none.contains("12 comandos aceitos por este repetidor"))
 
         // Not "accepts as a guest": the node takes no CLI from a guest.
         assertEquals(
-            "12 commands this repeater accepts from an admin — none from a guest session.",
+            "12 comandos aceitos por este repetidor de um administrador — nenhum de uma sessão convidada.",
             cliHelpSummary(12, NodeRole.Repeater, AdminSession.Guest),
         )
         assertFalse(
-            cliHelpSummary(12, NodeRole.Repeater, AdminSession.Guest).contains("as a guest"),
+            cliHelpSummary(12, NodeRole.Repeater, AdminSession.Guest).contains("como convidado"),
         )
         assertEquals(
-            "12 commands this repeater accepts.",
+            "12 comandos aceitos por este repetidor.",
             cliHelpSummary(12, NodeRole.Repeater, AdminSession.Admin),
         )
     }
@@ -301,7 +301,7 @@ class RepeaterHubModelTest {
     fun `command help calls a room member a member, not a guest`() {
         // A room member may post; "guest" would repeat the read-only claim.
         assertEquals(
-            "12 commands this room server accepts from an admin — none from a member session.",
+            "12 comandos aceitos por este room server de um administrador — nenhum de uma sessão membro.",
             cliHelpSummary(12, NodeRole.Room, AdminSession.Member),
         )
     }
@@ -312,15 +312,15 @@ class RepeaterHubModelTest {
         // catalogue to one entry and the header read "1 commands".
         assertTrue(
             cliHelpSummary(1, NodeRole.Repeater, AdminSession.Admin)
-                .startsWith("1 command this"),
+                .startsWith("1 comando aceito por este"),
         )
         assertTrue(
             cliHelpSummary(0, NodeRole.Repeater, AdminSession.Admin)
-                .startsWith("0 commands this"),
+                .startsWith("0 comandos aceitos por este"),
         )
         assertTrue(
             cliHelpSummary(65, NodeRole.Repeater, AdminSession.Admin)
-                .startsWith("65 commands this"),
+                .startsWith("65 comandos aceitos por este"),
         )
     }
 

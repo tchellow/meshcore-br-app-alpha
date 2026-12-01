@@ -68,8 +68,8 @@ fun BackupSection(vm: MeshCoreViewModel) {
     }
 
     HintText(
-        "Um backup é um arquivo comum. Ele fica fora do Keystore e de todas as proteções que este " +
-            "celular oferece. Por isso, o conteúdo incluído deve ser uma escolha consciente.",
+        "Um backup é um arquivo comum, fora do Keystore e das proteções deste celular. " +
+            "Escolha com cuidado o que incluir.",
     )
     ButtonFlowRow {
         TextButton(onClick = { exportPrompt = true }) { Text("Exportar configuração…") }

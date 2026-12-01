@@ -479,8 +479,8 @@ private fun NeighboursSection(vm: MeshCoreViewModel, keyHex: String) {
                         "com zero saltos. Devices companheiros, salas e sensores não aparecem nesta lista.",
                 )
                 HintText(
-                    "Não há consultas automáticas nem expiração dos registros. A lista mostra quem anunciou desde " +
-                        "a inicialização do nó, e não necessariamente quem está ao alcance agora. O Probe solicita uma resposta imediata.",
+                    "A lista mostra quem anunciou desde que o nó ligou, não quem está ao alcance agora; " +
+                        "os registros não expiram. O Probe pede uma resposta imediata.",
                 )
                 HintText(
                     "Um prefixo identifica um nó apenas até determinado ponto. Por isso, uma linha pode corresponder a mais de um contato.",

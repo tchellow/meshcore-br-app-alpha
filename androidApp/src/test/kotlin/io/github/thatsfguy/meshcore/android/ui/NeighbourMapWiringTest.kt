@@ -183,7 +183,7 @@ class NeighbourMapWiringTest {
         )
         assertTrue(
             "there is no way to put the links away again",
-            map.contains("MenuAction(\"Hide neighbour links\")"),
+            map.contains("MenuAction(\"Ocultar conexões dos vizinhos\")"),
         )
     }
 

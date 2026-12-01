@@ -42,9 +42,9 @@ class ConversationHelpersTest {
 
     @Test
     fun `hop labels read the way a person would say them`() {
-        assertEquals("direct", hopsLabel(0))
-        assertEquals("1 hop", hopsLabel(1))
-        assertEquals("4 hops", hopsLabel(4))
+        assertEquals("direta", hopsLabel(0))
+        assertEquals("1 salto", hopsLabel(1))
+        assertEquals("4 saltos", hopsLabel(4))
     }
 
     @Test
@@ -55,16 +55,16 @@ class ConversationHelpersTest {
         // firmware's writer. `MyMesh::queueMessage` writes
         // `pkt->isRouteFlood() ? pkt->path_len : 0xFF`, so 0xFF (-1) is
         // the case that did NOT flood, and a count is the case that did.
-        assertEquals("routed", hopsLabel(-1))
+        assertEquals("roteada", hopsLabel(-1))
         assertNotEquals("flood", hopsLabel(-1))
     }
 
     @Test
     fun `the info sheet says which of the two ways it came`() {
-        assertTrue(arrivalLabel(-1)!!.startsWith("Routed"))
-        assertTrue(arrivalLabel(0)!!.startsWith("Flooded"))
-        assertTrue(arrivalLabel(6)!!.startsWith("Flooded"))
-        assertTrue(arrivalLabel(6)!!.contains("6 hops"))
+        assertTrue(arrivalLabel(-1)!!.startsWith("Roteada"))
+        assertTrue(arrivalLabel(0)!!.startsWith("Flood"))
+        assertTrue(arrivalLabel(6)!!.startsWith("Flood"))
+        assertTrue(arrivalLabel(6)!!.contains("6 saltos"))
         assertNull(arrivalLabel(null))
     }
 
@@ -74,7 +74,7 @@ class ConversationHelpersTest {
         // would read as "they are next door" for a node six hops away.
         val label = arrivalLabel(-1)!!
         assertFalse(label.contains("0"))
-        assertTrue(label.contains("no hop count"))
+        assertTrue(label.contains("não foi registrada a quantidade de saltos"))
     }
 
     // ---- copies ----------------------------------------------------------
@@ -89,8 +89,8 @@ class ConversationHelpersTest {
 
     @Test
     fun `more than one delivery is counted out loud`() {
-        assertEquals("Delivered 2 times", copiesLabel(2))
-        assertEquals("Delivered 9 times", copiesLabel(9))
+        assertEquals("Entregue 2 vezes", copiesLabel(2))
+        assertEquals("Entregue 9 vezes", copiesLabel(9))
     }
 
     @Test
@@ -171,15 +171,15 @@ class ConversationHelpersTest {
 
     @Test
     fun `drift states its direction in words`() {
-        assertEquals("none — clocks agree", formatDrift(0))
-        assertEquals("12 s (radio ahead)", formatDrift(12))
-        assertEquals("12 s (radio behind)", formatDrift(-12))
+        assertEquals("sem diferença — relógios sincronizados", formatDrift(0))
+        assertEquals("12 s (rádio adiantado)", formatDrift(12))
+        assertEquals("12 s (rádio atrasado)", formatDrift(-12))
     }
 
     @Test
     fun `drift scales its units`() {
-        assertEquals("2 min 5 s (radio ahead)", formatDrift(125))
-        assertEquals("1 h 1 min (radio behind)", formatDrift(-3660))
-        assertEquals("2 days (radio ahead)", formatDrift(2 * 86_400))
+        assertEquals("2 min 5 s (rádio adiantado)", formatDrift(125))
+        assertEquals("1 h 1 min (rádio atrasado)", formatDrift(-3660))
+        assertEquals("2 dias (rádio adiantado)", formatDrift(2 * 86_400))
     }
 }

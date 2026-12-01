@@ -38,8 +38,8 @@ fun AboutSection(vm: MeshCoreViewModel) {
 
     Text("MeshCore BR Alpha", style = MaterialTheme.typography.titleSmall)
     HintText(
-        "Versão de testes (protótipo) da comunidade MeshCore Brasil. Não é o app oficial " +
-            "do MeshCore. Baseado no MeshCore Hardened (thatSFguy), licença AGPL-3.0.",
+        "Protótipo de testes da comunidade MeshCore Brasil, não oficial — " +
+            "baseado no MeshCore Hardened (thatSFguy), licença AGPL-3.0.",
     )
     HintText("Version $version")
     Spacer(Modifier.height(8.dp))
