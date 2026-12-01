@@ -35,7 +35,7 @@ object ChannelSetup {
             tag.isEmpty() -> Result.Problem("Digite o nome do canal.")
             !HASHTAG.matches(tag) -> Result.Problem("Use apenas letras de a a z, números de 0 a 9 e hífens.")
             ("#$tag").encodeToByteArray().size > MAX_NAME_BYTES ->
-                Result.Problem("Texto longo demais — no m?ximo ${MAX_NAME_BYTES - 1} caracteres.")
+                Result.Problem("Texto longo demais — no máximo ${MAX_NAME_BYTES - 1} caracteres.")
             else -> Result.Ok("#$tag")
         }
     }
@@ -52,7 +52,7 @@ object ChannelSetup {
             name.startsWith("#") ->
                 Result.Problem("Nomes iniciados por # identificam canais de hashtag.")
             name.encodeToByteArray().size > MAX_NAME_BYTES ->
-                Result.Problem("Texto longo demais for the radio — no m?ximo $MAX_NAME_BYTES bytes.")
+                Result.Problem("Texto longo demais for the radio — no máximo $MAX_NAME_BYTES bytes.")
             else -> Result.Ok(name)
         }
     }
@@ -86,7 +86,7 @@ fun channelSubtitle(kind: io.github.thatsfguy.meshcore.protocol.ChannelKind?, re
         io.github.thatsfguy.meshcore.protocol.ChannelKind.Public -> "Público · qualquer pessoa pode ler"
         io.github.thatsfguy.meshcore.protocol.ChannelKind.Hashtag -> "Hashtag · qualquer pessoa pode ler"
         io.github.thatsfguy.meshcore.protocol.ChannelKind.Private -> "Privado · não é seguro"
-        null -> "Ofuscado, não ? seguro"
+        null -> "Ofuscado, não é seguro"
     }
     return if (region != null) "$head · #$region" else head
 }

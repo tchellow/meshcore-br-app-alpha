@@ -88,6 +88,6 @@ object AppModes {
 
     const val SIMPLE_TITLE_ON = "Modo simples ativado"
     const val SIMPLE_TITLE_OFF = "Modo simples"
-    const val SIMPLE_HINT_ON = "Toque para exibir o aplicativo completo. Nada ser? perdido."
+    const val SIMPLE_HINT_ON = "Toque para exibir o aplicativo completo. Nada será perdido."
     const val SIMPLE_HINT_OFF = "Somente conversas e canais, para quem deseja apenas conversar"
 }

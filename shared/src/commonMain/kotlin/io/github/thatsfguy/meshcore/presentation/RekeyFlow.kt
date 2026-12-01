@@ -79,25 +79,25 @@ object RekeyFlow {
             )
         }
 
-        val lines = mutableListOf("O n? aceitou a chave. Sua nova identidade ? $key.")
+        val lines = mutableListOf("O nó aceitou a chave. Sua nova identidade é $key.")
 
         if (r.adopted) {
             lines += "Adicionada como novo contato, mantendo o nome antigo, " +
                 "favourite mark, its Bluetooth address and its saved password — so it " +
-                "? necess?rio aguardar que o nó seja detectado novamente."
+                "É necessário aguardar que o nó seja detectado novamente."
         } else {
             lines += "The new identity could NOT be written to este rádio's contact " +
-                "ela s? aparecer? quando o nó anunciar novamente."
+                "ela só aparecerá quando o nó anunciar novamente."
         }
 
         when {
             !r.rebootRequested ->
-                lines += "O n? não foi reiniciado e ainda está usando a chave antiga. A " +
-                    "nova chave ser? aplicada na pr?xima reinicializa??oo."
+                lines += "O nó não foi reiniciado e ainda está usando a chave antiga. A " +
+                    "nova chave será aplicada na próxima reinicialização."
 
             !r.rebootSent ->
                 lines += "The reboot was NOT sent — este rádio would not transmit it. The " +
-                    "n? continua usando a chave antiga."
+                    "nó continua usando a chave antiga."
 
             else -> lines += when (r.probe) {
                 Probe.CONFIRMED ->

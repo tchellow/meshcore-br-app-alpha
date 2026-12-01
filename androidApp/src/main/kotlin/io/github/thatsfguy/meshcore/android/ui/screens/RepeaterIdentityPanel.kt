@@ -59,7 +59,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun RepeaterIdentityPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean) {
     if (!isAdmin) {
-        HintText("Entre como administrador para gerenciar a chave de identidade deste n?.")
+        HintText("Entre como administrador para gerenciar a chave de identidade deste nó.")
         return
     }
     val scope = rememberCoroutineScope()

@@ -47,7 +47,7 @@ object RepeaterReadout {
      */
     fun failure(outcome: LoginOutcome): String? = when {
         outcome.accepted -> null
-        outcome.answered -> "O n? recusou essa senha."
+        outcome.answered -> "O nó recusou essa senha."
         else -> "O nó não respondeu. Pode estar fora de alcance ou ter recusado, " +
             "alguns firmwares não respondem quando a senha está incorreta."
     }
@@ -59,10 +59,10 @@ object RepeaterReadout {
                 Row("Bateria", BatteryLevel.label(s.batteryMillivolts)),
                 Row("Tempo ligado", StatusCodec.formatUptime(s.uptimeSeconds)),
                 Row("Tamanho da fila", s.queueLength.toString()),
-                Row("?ltimo RSSI / SNR", "${s.lastRssi} dBm / ${fixed(s.lastSnr, 1)} dB"),
+                Row("Último RSSI / SNR", "${s.lastRssi} dBm / ${fixed(s.lastSnr, 1)} dB"),
                 // dBm: an absolute power, like RSSI. SNR is the ratio.
-                Row("N?vel de ruído", "${s.noiseFloor} dBm"),
-                Row("Utiliza??o do canal", "${fixed(s.channelUtilizationPercent, 1)} %"),
+                Row("Nível de ruído", "${s.noiseFloor} dBm"),
+                Row("Utilização do canal", "${fixed(s.channelUtilizationPercent, 1)} %"),
             ),
         ),
         Group(

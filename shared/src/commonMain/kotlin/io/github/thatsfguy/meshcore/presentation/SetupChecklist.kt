@@ -23,10 +23,10 @@ object SetupChecklist {
     const val TITLE = "Configurar o MeshCore BR Alpha"
     const val INTRO = "Este aplicativo se comunica com um rádio MeshCore LoRa por Bluetooth ou USB. Sem um rádio, " +
         "there is nothing to send messages with — there is no internet fallback, by design."
-    const val MODE_QUESTION = "Como voc? pretende usar o aplicativo?"
+    const val MODE_QUESTION = "Como você pretende usar o aplicativo?"
     const val MODE_SIMPLE = "Simples: conversas e canais do meu grupo"
-    const val MODE_FULL = "Completo: n?s, mapa, repetidores e configurações do rádio"
-    const val MODE_NOTE = "Voc? pode mudar essa op??oo a qualquer momento em Configura??oes. Nada ser? perdido."
+    const val MODE_FULL = "Completo: nós, mapa, repetidores e configurações do rádio"
+    const val MODE_NOTE = "Você pode mudar essa opção a qualquer momento em Configurações. Nada será perdido."
     const val NEEDS_RADIO = "Conecte um rádio primeiro."
 
     /** A group's own channel — what "Entre no canal do seu grupo" waits for. */
@@ -53,7 +53,7 @@ object SetupChecklist {
                 "Pick something you're happy being known by out there."))
         add(Step(RADIO, 3, "Coincidir as configurações do rádio", connected && matchingPresets.isNotEmpty(),
             if (connected && matchingPresets.isNotEmpty()) "Currently on ${matchingPresets.joinToString(", ")}."
-            else "Todos os n?s da malha devem usar a mesma frequ?ncia, largura de banda, fator de espalhamento " +
+            else "Todos os nós da malha devem usar a mesma frequência, largura de banda, fator de espalhamento " +
                 "and coding rate. Mismatched, you'll see an empty app rather than an error."))
         if (simple) {
             add(Step(GROUP, 4, "Entre no canal do seu grupo", inAGroup,

@@ -9,7 +9,7 @@ object NoiseWatch {
     const val INTERVAL_MS: Long = 5_000
     const val SAMPLES: Int = 24
 
-    const val IDLE_HINT = "Consulta o n? a cada 5 segundos enquanto estiver ativado."
+    const val IDLE_HINT = "Consulta o nó a cada 5 segundos enquanto estiver ativado."
 
     /** [samples] with [reading] added, keeping the newest [SAMPLES]. */
     fun add(samples: List<Int>, reading: Int): List<Int> = (samples + reading).takeLast(SAMPLES)

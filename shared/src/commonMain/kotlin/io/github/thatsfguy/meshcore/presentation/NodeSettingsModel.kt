@@ -44,7 +44,7 @@ object NodeSettings {
     fun presetMatchLine(freqKhz: Long, bwHz: Long, sf: Int, cr: Int): String {
         val matches = RadioPresets.matching(freqKhz, bwHz, sf, cr)
         return when (matches.size) {
-            0 -> "As configurações atuais não correspondem a nenhuma predefini??oo conhecida."
+            0 -> "As configurações atuais não correspondem a nenhuma predefinição conhecida."
             1 -> "Atual: ${matches[0].name}."
             else -> "Corresponde atualmente a ${matches.size} predefinições: ${matches.joinToString(", ") { it.name }}"
         }

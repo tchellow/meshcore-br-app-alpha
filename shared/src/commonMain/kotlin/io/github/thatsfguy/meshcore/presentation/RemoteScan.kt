@@ -75,7 +75,7 @@ class RemoteScan private constructor(private val config: ShareUri.Decoded.RadioC
     fun regionLine(node: String): String? {
         if (!needsRegions) return null
         return when (val p = plan) {
-            null -> "As regi?es deste c?digo n?o podem ser gravadas no n?."
+            null -> "As regiões deste código não podem ser gravadas no nó."
             ScannedSettingsPlan.RegionPlan.AlreadyApplied ->
                 "$node already has these regions" + (config.region?.let { " and #$it as its default" } ?: "") + ". Nothing to send."
             is ScannedSettingsPlan.RegionPlan.Changes ->
@@ -85,7 +85,7 @@ class RemoteScan private constructor(private val config: ShareUri.Decoded.RadioC
                 "Couldn't read $node's current regions, so they can't be checked and won't be written. Cancel and scan again, or use Regions."
             ScannedSettingsPlan.RegionPlan.TooManyToRead ->
                 "$node holds more regions than one reply shows, so these can't be checked here; add them under Regions."
-            ScannedSettingsPlan.RegionPlan.TooLong -> "O comando do n? n?o comporta todas as regi?es; adicione-as pela tela Regi?es."
+            ScannedSettingsPlan.RegionPlan.TooLong -> "O comando do nó não comporta todas as regiões; adicione-as pela tela Regiões."
         }
     }
 

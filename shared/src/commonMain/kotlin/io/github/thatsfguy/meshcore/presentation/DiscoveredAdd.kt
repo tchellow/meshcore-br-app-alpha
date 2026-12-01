@@ -16,7 +16,7 @@ object DiscoveredAdd {
         AddOutcome.TableFull ->
             "A lista de contatos do rádio está cheia. Remova um nó para abrir espaço para $name."
         AddOutcome.Unverified ->
-            "N?o foi poss?vel adicionar $name: o an?ncio salvo n?o p?de ser validado. Aguarde para receb?-lo novamente."
+            "Não foi possível adicionar $name: o anúncio salvo não pôde ser validado. Aguarde para recebê-lo novamente."
         AddOutcome.Failed -> "Não foi possível adicionar $name: o rádio não respondeu."
     }
 }

@@ -109,7 +109,7 @@ data class NeighbourEndpoint(
 /** Why a neighbour the repeater reported cannot be drawn. */
 enum class UndrawableLink(val reason: String) {
     /** No contact starts with that prefix — a node we don't know. */
-    Unknown("não ? um nó conhecido"),
+    Unknown("não é um nó conhecido"),
 
     /** More than one contact matches the prefix; picking one would lie. */
     Ambiguous("prefix matches more than one node"),

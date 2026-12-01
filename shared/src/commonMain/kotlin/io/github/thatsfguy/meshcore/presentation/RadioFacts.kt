@@ -36,7 +36,7 @@ object RadioFacts {
             if (self.freqKhz > 0) out += Fact("Frequência", RadioUnits.khzToMhzText(self.freqKhz) + " MHz")
             if (self.bwHz > 0) out += Fact("Largura de banda", RadioUnits.hzToKhzText(self.bwHz) + " kHz")
             if (self.sf in 5..12) out += Fact("Fator de espalhamento", "SF${self.sf}")
-            if (self.cr in 5..8) out += Fact("Taxa de codifica??oo", "4/${self.cr}")
+            if (self.cr in 5..8) out += Fact("Taxa de codificação", "4/${self.cr}")
             out += Fact(
                 "Potência de transmissão",
                 if (self.maxTxPowerDbm > 0) "${self.txPowerDbm} dBm (max ${self.maxTxPowerDbm})" else "${self.txPowerDbm} dBm",

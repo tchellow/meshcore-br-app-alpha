@@ -27,7 +27,7 @@ object CliHelp {
         NodeRole.Repeater -> "repetidor"
         NodeRole.Room -> "room server"
         NodeRole.Sensor -> "sensor"
-        NodeRole.Companion -> "n?"
+        NodeRole.Companion -> "nó"
     }
 
     /**
@@ -38,8 +38,8 @@ object CliHelp {
         val head = "$total comando(s) aceito(s) por este ${roleWord(role)}"
         return when (session) {
             AdminSession.Admin -> "$head."
-            AdminSession.Guest -> "$head de um administrador — nenhum de uma sess?o convidada."
-            AdminSession.Member -> "$head de um administrador — nenhum de uma sess?o membro."
+            AdminSession.Guest -> "$head de um administrador — nenhum de uma sessão convidada."
+            AdminSession.Member -> "$head de um administrador — nenhum de uma sessão membro."
             AdminSession.None -> "$head de administrador."
         }
     }

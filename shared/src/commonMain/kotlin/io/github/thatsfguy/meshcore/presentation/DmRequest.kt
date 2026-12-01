@@ -189,13 +189,13 @@ object DmRequest {
         val me = canonicalKey(myKeyHex)
         return when (parsed) {
             is Parsed.Request -> when {
-                outgoing -> "Voc? pediu para enviar uma mensagem privada a ${parsed.targetName}."
+                outgoing -> "Você pediu para enviar uma mensagem privada a ${parsed.targetName}."
                 myName != null && canonicalName(parsed.targetName) == canonicalName(myName) ->
                     "$sender wants to message you privately."
                 else -> "$sender pediu para enviar uma mensagem privada a ${parsed.targetName}."
             }
             is Parsed.Accept -> when {
-                outgoing -> "Voc? aceitou o pedido de ${parsed.requesterName} para trocar mensagens privadas."
+                outgoing -> "Você aceitou o pedido de ${parsed.requesterName} para trocar mensagens privadas."
                 me != null && me.startsWith(parsed.requesterPrefixHex) ->
                     "$sender accepted your request. You can message each other directly."
                 else -> "$sender aceitou o pedido de ${parsed.requesterName} para trocar mensagens privadas."

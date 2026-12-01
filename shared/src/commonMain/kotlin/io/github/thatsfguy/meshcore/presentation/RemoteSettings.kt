@@ -188,7 +188,7 @@ class RemoteSettingsForm {
         val LOOP_MODES: List<String> = CliValues.LOOP_DETECT_MODES
 
         fun sections(role: NodeRole): List<Section> = buildList {
-            add(Section(BASIC, "B?sico", listOf(CliIds.NAME, CliIds.OWNER_INFO),
+            add(Section(BASIC, "Básico", listOf(CliIds.NAME, CliIds.OWNER_INFO),
                 listOf(Field(CliIds.NAME, "Name", Kind.Text), Field(CliIds.OWNER_INFO, "Owner info", Kind.MultiLine)),
                 emptyList(), null))
             add(Section(RADIO, "Radio", listOf(CliIds.RADIO, CliIds.TX, CliIds.PATH_HASH_MODE),
@@ -258,7 +258,7 @@ class RemoteSettingsForm {
         fun forwardingCommand(id: String, text: String): String? =
             CliValues.parseInt(text, 0..Int.MAX_VALUE)?.let { "set $id $it" }
 
-        fun confirmText(command: String): String = "Esta a??o pode apagar dados ou ser dif?cil de desfazer. Enviar \"$command\"?"
+        fun confirmText(command: String): String = "Esta ação pode apagar dados ou ser difícil de desfazer. Enviar \"$command\"?"
 
         fun saveResult(sent: Int, ok: Int): String = when {
             sent == 0 -> "Nada válido para salvar"

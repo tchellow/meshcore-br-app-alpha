@@ -16,9 +16,9 @@ import io.github.thatsfguy.meshcore.protocol.Codes
  */
 object NewMessage {
 
-    const val EMPTY = "Ainda não h? contatos. Adicione algu?m lendo o c?digo ou abrindo um link recebido, " +
+    const val EMPTY = "Ainda não há contatos. Adicione alguém lendo o código ou abrindo um link recebido, " +
         "ou mantenha uma mensagem do canal pressionada e escolha Mensagem privada."
-    const val NO_MATCH = "Ningu?m corresponde ? busca."
+    const val NO_MATCH = "Ninguém corresponde à busca."
 
     fun emptyText(query: String): String = if (query.isBlank()) EMPTY else NO_MATCH
 

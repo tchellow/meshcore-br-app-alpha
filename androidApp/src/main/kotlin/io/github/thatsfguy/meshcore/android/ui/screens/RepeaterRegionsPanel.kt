@@ -216,7 +216,7 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
                     onClick = {
                         if (target == Untagged.Refuse) {
                             confirm = PendingRegionAction(
-                                title = "Recusar tr?fego sem identifica??oo de região?",
+                                title = "Recusar tráfego sem identificação de região?",
                                 body = "This repeater will stop relaying flood traffic that " +
                                     "carries no region — including anyone nearby whose " +
                                     "radio isn't set to one of the regions below. Traffic " +
@@ -531,7 +531,7 @@ private fun AddRegionDialog(
                     singleLine = true,
                     keyboardOptions = VERBATIM_KEYBOARD,
                     isError = name.isNotBlank() && !Regions.isValid(name),
-                    supportingText = { Text("Letras minúsculas, n?meros e hífens") },
+                    supportingText = { Text("Letras minúsculas, números e hífens") },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))

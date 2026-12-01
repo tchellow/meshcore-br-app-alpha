@@ -16,11 +16,11 @@ object RegionPanel {
     data class Step(val command: String, val confirmTitle: String?, val confirmText: String?, val done: String)
 
     fun label(action: RegionAdmin.Action): String = when (action) {
-        RegionAdmin.Action.MakeDefault -> "Definir como região padr?o"
+        RegionAdmin.Action.MakeDefault -> "Definir como região padrão"
         RegionAdmin.Action.SetHome -> "Definir como região inicial"
         RegionAdmin.Action.AddChild -> "Adicionar uma região subordinada"
-        RegionAdmin.Action.AllowFlood -> "Permitir inunda??oo"
-        RegionAdmin.Action.DenyFlood -> "Bloquear inunda??oo"
+        RegionAdmin.Action.AllowFlood -> "Permitir inundação"
+        RegionAdmin.Action.DenyFlood -> "Bloquear inundação"
         RegionAdmin.Action.Remove -> "Remover"
     }
 
@@ -32,14 +32,14 @@ object RegionPanel {
             RegionAdmin.Action.AllowFlood -> Step(Regions.allowFlood(name), null, null, "Flood permitido para #$name")
             RegionAdmin.Action.DenyFlood -> Step(
                 Regions.denyFlood(name),
-                "Bloquear o tr?fego Flood da regi?o $name?",
+                "Bloquear o tráfego Flood da região $name?",
                 "This repeater will stop relaying flood traffic tagged #$name. Nothing becomes unreadable — it just stops being carried by this node.",
                 "Flood bloqueado para #$name",
             )
             RegionAdmin.Action.Remove -> Step(
                 Regions.remove(name),
                 "Remover $name?",
-                "Remove a regi?o deste repetidor, que deixar? de retransmitir o tr?fego marcado com ela.",
+                "Remove a região deste repetidor, que deixará de retransmitir o tráfego marcado com ela.",
                 "Região #$name removida",
             )
             RegionAdmin.Action.AddChild -> null
@@ -53,9 +53,9 @@ object RegionPanel {
 
     fun clearDefault(): Step = Step(
         Regions.setDefault(null),
-        "Limpar a regi?o padr?o?",
-        "Os an?ncios e as respostas deste repetidor deixar?o de informar uma regi?o.",
-        "Regi?o padr?o removida",
+        "Limpar a região padrão?",
+        "Os anúncios e as respostas deste repetidor deixarão de informar uma região.",
+        "Região padrão removida",
     )
 
     fun saveCommand(): String = Regions.save()

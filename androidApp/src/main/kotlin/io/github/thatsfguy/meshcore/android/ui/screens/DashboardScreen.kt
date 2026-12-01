@@ -104,7 +104,7 @@ fun DashboardScreen(vm: MeshCoreViewModel, nav: NavController) {
     val freqFact = facts.firstOrNull { it.label == "Frequência" }?.value ?: "—"
     val sfFact = facts.firstOrNull { it.label == "Fator de espalhamento" }?.value
     val bwFact = facts.firstOrNull { it.label == "Largura de banda" }?.value
-    val crFact = facts.firstOrNull { it.label == "Taxa de codifica??oo" }?.value
+    val crFact = facts.firstOrNull { it.label == "Taxa de codificação" }?.value
     val txFact = facts.firstOrNull { it.label == "Potência de transmissão" }?.value
     val radioParamsLine = listOfNotNull(sfFact, bwFact, crFact).joinToString(" · ").ifBlank {
         "Aguardando configuração"

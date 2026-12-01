@@ -391,12 +391,12 @@ object CliCatalog {
             INFRASTRUCTURE, "Region", argHint = "<name>", requiresConfirm = true,
         ),
         CliCommand(
-            "region allowf", CliKind.ActionWithArg, "Permitir inunda??oo",
+            "region allowf", CliKind.ActionWithArg, "Permitir inundação",
             "Grant the 'F'lood permission for a region (\"*\" = global scope).",
             INFRASTRUCTURE, "Region", argHint = "<* | name-prefix>",
         ),
         CliCommand(
-            "region denyf", CliKind.ActionWithArg, "Bloquear inunda??oo",
+            "region denyf", CliKind.ActionWithArg, "Bloquear inundação",
             "Revoke the 'F'lood permission. The firmware itself warns against doing " +
                 "this to the global scope \"*\" — it stops flood traffic entirely.",
             INFRASTRUCTURE, "Region", argHint = "<* | name-prefix>",
