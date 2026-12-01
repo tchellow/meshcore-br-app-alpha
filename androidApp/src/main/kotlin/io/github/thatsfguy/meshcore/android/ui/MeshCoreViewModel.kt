@@ -1068,7 +1068,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun connectSalvo(node: SavedNode) {
+    fun connectSaved(node: SavedNode) {
         when (node.kind) {
             ConnectionMemory.KIND_BLE -> _service.value?.connect(
                 ConnectionMemory.Ble(node.address, node.name),
@@ -2800,7 +2800,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** True when this node has a password sealed in the keystore. */
-    suspend fun hasSalvoLoginPassword(keyHex: String): Boolean =
+    suspend fun hasSavedLoginPassword(keyHex: String): Boolean =
         !savedLoginPassword(keyHex).isNullOrEmpty()
 
     /** Forget a repeater's stored neighbour table. */

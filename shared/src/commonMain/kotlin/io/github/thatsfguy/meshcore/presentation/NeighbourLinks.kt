@@ -254,7 +254,7 @@ fun neighbourOffer(
     isRepeater: Boolean,
     connected: Boolean,
     session: AdminSession,
-    hasSalvoPassword: Boolean,
+    hasSavedPassword: Boolean,
     storedCount: Int,
     collected: String?,
 ): NeighbourOffer? {
@@ -272,7 +272,7 @@ fun neighbourOffer(
         fetchHint = when {
             !connected -> "Nenhum rádio conectado."
             session.signedIn -> "Usa a sessão na qual você já está conectado."
-            hasSalvoPassword -> "Conecta usando a senha salva para este nó."
+            hasSavedPassword -> "Conecta usando a senha salva para este nó."
             else -> "Conecta sem senha, com acesso somente para leitura."
         },
     )

@@ -229,7 +229,7 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
         Column(Modifier.fillMaxSize().padding(padding)) {
             // Selection persists across tab switches and restarts. A
             // position saved for the retired "New" tab opens on Contacts.
-            var tab by remember { mutableStateOf(NodeTab.fromSalvo(vm.prefs.nodesTab)) }
+            var tab by remember { mutableStateOf(NodeTab.fromSaved(vm.prefs.nodesTab)) }
             val discovered by vm.discovered.collectAsState()
             // Saveable, not remember: opening a node or a conversation takes this
             // screen off the composition, and coming back used to start the search

@@ -58,7 +58,7 @@ enum class NodeTab(val title: String) {
          * position 4; anything saved there, or anything else unknown,
          * opens on Contacts rather than on nothing.
          */
-        fun fromSalvo(index: Int): NodeTab = entries.getOrNull(index) ?: Contacts
+        fun fromSaved(index: Int): NodeTab = entries.getOrNull(index) ?: Contacts
     }
 }
 

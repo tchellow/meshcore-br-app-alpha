@@ -71,8 +71,8 @@ fun MapNodeSheet(
     val connected = vm.engineState.collectAsState().value == EngineState.Ready
     val session = vm.adminSessions.collectAsState().value[contact.keyHex] ?: AdminSession.None
 
-    var hasSalvo by remember(contact.keyHex) { mutableStateOf(false) }
-    LaunchedEffect(contact.keyHex) { hasSalvo = vm.hasSalvoLoginPassword(contact.keyHex) }
+    var hasSaved by remember(contact.keyHex) { mutableStateOf(false) }
+    LaunchedEffect(contact.keyHex) { hasSaved = vm.hasSavedLoginPassword(contact.keyHex) }
 
     var busy by remember(contact.keyHex) { mutableStateOf(false) }
     var note by remember(contact.keyHex) { mutableStateOf<String?>(null) }
@@ -81,7 +81,7 @@ fun MapNodeSheet(
         isRepeater = contact.type == Codes.ADV_TYPE_REPEATER,
         connected = connected,
         session = session,
-        hasSalvoPassword = hasSalvo,
+        hasSavedPassword = hasSaved,
         storedCount = records.size,
         collected = collectedLabel(records, System.currentTimeMillis()),
     )

@@ -991,7 +991,7 @@ internal fun SavedNodesList(vm: MeshCoreViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = { vm.connectSalvo(node) }) { Text("Conectar") }
+                TextButton(onClick = { vm.connectSaved(node) }) { Text("Conectar") }
                 // "Remover", not "Forget". Android's Bluetooth settings has
                 // a "Forget device" that drops the PAIRING; this only drops
                 // the app's list entry. Sharing the word sent someone
