@@ -11,6 +11,27 @@ Every entry describes what is in **that tagged build**. A feature that landed af
 belongs in the next section, not this one — 0.3.0 was once credited with four features that
 shipped after it, which misled nobody so much as the author, three months later.
 
+## 0.12.0
+
+**Primeira versão MeshCore BR Alpha** — protótipo da comunidade MeshCore Brasil, baseado no
+MeshCore Hardened 0.11.4 (thatSFguy, AGPL-3.0). **Não é o app oficial do MeshCore.** É uma
+versão de testes: espere bugs e mudanças.
+
+**Novidades**
+- App novo, `br.meshcore.app.alpha`: instala ao lado do MeshCore Hardened e não herda as
+  mensagens dele.
+- Interface traduzida para o português.
+- Painel (dashboard), tela de tráfego de pacotes e espectro, sobreposição de tráfego no mapa.
+- Telas novas de chat, de nós e de detalhe do nó; posição GPS.
+- Perfil de bateria configurável.
+- Registro de falhas (crash logs) que pode ser enviado ao suporte; links para o site e o
+  Telegram da comunidade.
+- Previsão do tempo para a posição de um nó.
+
+**Atenção — privacidade**
+- A previsão do tempo consulta `api.open-meteo.com`, enviando uma posição arredondada (0,01°).
+  É um host externo a mais além dos tiles do mapa e do download de firmware.
+
 ## 0.11.4
 
 **Fixes**

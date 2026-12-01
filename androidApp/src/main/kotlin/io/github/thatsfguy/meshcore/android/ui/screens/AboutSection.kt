@@ -94,6 +94,13 @@ fun AboutSection(vm: MeshCoreViewModel) {
  * is a changelog you can't read in the field.
  */
 private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
+    "0.12.0" to listOf(
+        "Primeira versão MeshCore BR Alpha: protótipo da comunidade MeshCore Brasil, não oficial.",
+        "Interface em português, painel, tráfego de pacotes e espectro, tráfego no mapa.",
+        "Telas novas de chat, nós e detalhe do nó; posição GPS; perfil de bateria.",
+        "Registro de falhas para enviar ao suporte; links da comunidade.",
+        "Previsão do tempo para a posição de um nó (consulta api.open-meteo.com).",
+    ),
     "0.11.4" to listOf(
         "Threads and Chats are in the order messages arrived, so a node whose clock runs ahead " +
             "no longer puts its messages ahead of the conversation.",

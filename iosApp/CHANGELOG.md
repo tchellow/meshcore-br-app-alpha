@@ -7,6 +7,18 @@ Android's notes are in the repository's top-level `CHANGELOG.md`.
 
 Every entry describes what is in **that tagged build**.
 
+## 0.3.0
+
+**Primeira versão MeshCore BR Alpha para iOS** — protótipo da comunidade MeshCore Brasil,
+baseado no MeshCore Hardened para iOS 0.2.1 (thatSFguy, AGPL-3.0). **Não é o app oficial do
+MeshCore.**
+
+- Novo nome (MeshCore BR α) e novo bundle ID `br.meshcore.app.alpha`: instala ao lado do
+  MeshCore Hardened e não herda os dados dele.
+- A tela Sobre avisa que é um protótipo comunitário não oficial.
+- Fora isso, igual ao MeshCore Hardened 0.2.1 — as novidades da versão Android 0.12.0 ainda não
+  chegaram ao iOS.
+
 ## 0.2.1
 
 **Fixes**
