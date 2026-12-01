@@ -115,8 +115,8 @@ class MessageRepeatsTest {
     @Test
     fun `silence is explained as unmeasured not as nobody`() {
         val text = MessageRepeats.summary(null, 2)
-        assertTrue(text.contains("not the same as"), text)
-        assertTrue(text.contains("cannot be heard here"), text)
+        assertTrue(text.contains("não significa que"), text)
+        assertTrue(text.contains("não pode ser ouvido daqui"), text)
     }
 
     @Test
@@ -128,8 +128,8 @@ class MessageRepeatsTest {
             MessageRepeats.summary("b389", 2),
             MessageRepeats.summary("b389f0b3", 2),
         )) {
-            assertTrue(text.contains("node"), text)
-            assertTrue(!text.contains("repeater"), "said repeater: $text")
+            assertTrue(text.contains("nó"), text)
+            assertTrue(!text.contains("repetidor"), "said repeater: $text")
         }
     }
 

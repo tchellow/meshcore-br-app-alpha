@@ -101,7 +101,7 @@ class NodeSettingsTest {
     fun thePresetLineNamesWhatMatches() {
         assertEquals("As configurações atuais não correspondem a nenhuma predefinição conhecida.", NodeSettings.presetMatchLine(433_001, 1, 7, 5))
         assertTrue(NodeSettings.shareCaption("bayarea").contains("#bayarea"))
-        assertTrue(NodeSettings.shareCaption(null).contains("no region"))
+        assertTrue(NodeSettings.shareCaption(null).contains("sem região"))
     }
 
     private fun selfInfo(telemetryModes: Int, advertLocPolicy: Int, multiAcks: Int) = SelfInfo(
