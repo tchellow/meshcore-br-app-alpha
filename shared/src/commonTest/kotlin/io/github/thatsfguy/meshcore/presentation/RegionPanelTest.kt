@@ -45,7 +45,7 @@ class RegionPanelTest {
     fun rowTagsNameDefaultHomeAndFlood() {
         val e = Regions.RegionEntry("mi", Regions.GLOBAL_SELECTOR, floodAllowed = false, depth = 1, home = true)
         assertEquals("padrão · principal · Flood bloqueado", RegionPanel.rowTags(e, "mi"))
-        assertEquals("Top level", RegionPanel.parentLabel(Regions.GLOBAL_SELECTOR))
+        assertEquals("Nível principal", RegionPanel.parentLabel(Regions.GLOBAL_SELECTOR))
     }
 
     @Test

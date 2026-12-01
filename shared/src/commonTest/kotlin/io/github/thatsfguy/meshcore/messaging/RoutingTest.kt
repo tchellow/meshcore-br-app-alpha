@@ -88,7 +88,7 @@ class RoutingTest {
         val chat = Routing(FakeRadio()).check(contact(0xFF), emptyMap())
         assertTrue("a maioria dos rádios só responde" in chat, chat)
         val rptr = Routing(FakeRadio()).check(contact(0xFF, type = Codes.ADV_TYPE_REPEATER), emptyMap())
-        assertTrue("They may not hear you" in rptr, rptr)
+        assertTrue("O nó pode não ter recebido seu sinal" in rptr, rptr)
     }
 
     @Test

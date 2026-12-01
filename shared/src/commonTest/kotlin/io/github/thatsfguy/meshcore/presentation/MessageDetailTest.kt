@@ -34,7 +34,7 @@ class MessageDetailTest {
     @Test
     fun routedIsNeverCalledDirect() {
         assertEquals("Roteada: o remetente tinha uma rota, mas não foi registrado o número de saltos", MessageDetail.hopsLabel(-1))
-        assertEquals("direct", MessageDetail.hopsLabel(0))
+        assertEquals("Inundada: recebida diretamente, sem repetidor intermediário", MessageDetail.hopsLabel(0))
         assertEquals("1 hop", MessageDetail.hopsLabel(1))
         assertTrue(MessageDetail.arrivalLabel(-1)!!.startsWith("Routed"))
         assertNull(MessageDetail.hopsLabel(null))
@@ -102,7 +102,7 @@ class MessageDetailTest {
         assertEquals("deadbeef", MessageDetail.ackHex(0xDEADBEEFL))
         assertEquals(null, MessageDetail.ackHex(null))
         assertEquals("(nenhum) — não autenticada", MessageDetail.senderLine(" "))
-        assertEquals("Bob — unauthenticated", MessageDetail.senderLine("Bob"))
+        assertEquals("Bob — não autenticada", MessageDetail.senderLine("Bob"))
         assertEquals("3 bytes", MessageDetail.lengthLine("hé"), "bytes on the wire, not characters")
     }
 }

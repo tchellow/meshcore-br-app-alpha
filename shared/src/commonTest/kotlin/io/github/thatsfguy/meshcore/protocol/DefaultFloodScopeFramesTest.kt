@@ -80,7 +80,7 @@ class DefaultFloodScopeFramesTest {
             "O escopo padrão salvo no rádio é a região mi.",
             radioDefaultScopeLine(RadioDefaultScope.Set("mi", isPublicRegion = true)),
         )
-        assertEquals("The radio has no saved default scope.", radioDefaultScopeLine(RadioDefaultScope.None))
+        assertEquals("O rádio não tem um escopo padrão salvo.", radioDefaultScopeLine(RadioDefaultScope.None))
         val private = radioDefaultScopeLine(RadioDefaultScope.Set("mi", isPublicRegion = false))!!
         assertTrue(private.contains("won't match"))
         assertFalse(private.contains("region mi."))

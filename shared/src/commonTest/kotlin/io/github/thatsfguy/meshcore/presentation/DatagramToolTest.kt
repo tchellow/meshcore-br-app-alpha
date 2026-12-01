@@ -22,7 +22,7 @@ class DatagramToolTest {
         assertNull(DatagramTool.parse("x", "ff00", "0a"))
         assertEquals("O canal deve ser informado pelo número do slot.", DatagramTool.problem("x", "ff00", "0a"))
         assertNull(DatagramTool.parse("0", "fffff", "0a"))
-        assertEquals("Type is up to 4 hex digits.", DatagramTool.problem("0", "zz", "0a"))
+        assertEquals("O tipo deve conter até 4 dígitos hexadecimais.", DatagramTool.problem("0", "zz", "0a"))
         assertNull(DatagramTool.parse("0", "ff00", "abc"))
         assertEquals(DatagramTool.BAD_PAYLOAD, DatagramTool.problem("0", "ff00", "abc"))
         assertEquals(DatagramTool.BAD_PAYLOAD, DatagramTool.problem("0", "ff00", ""))

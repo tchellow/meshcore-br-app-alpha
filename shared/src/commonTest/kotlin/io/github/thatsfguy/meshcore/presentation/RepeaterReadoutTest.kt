@@ -35,7 +35,7 @@ class RepeaterReadoutTest {
         assertEquals(AdminSession.None, RepeaterReadout.session(Codes.ADV_TYPE_REPEATER, LoginOutcome.NoAnswer))
         assertEquals("O nó recusou essa senha.", RepeaterReadout.failure(LoginOutcome.Rejected))
         // Silence must not claim the password was wrong.
-        assertTrue("may have refused" in RepeaterReadout.failure(LoginOutcome.NoAnswer)!!)
+        assertTrue("ter recusado" in RepeaterReadout.failure(LoginOutcome.NoAnswer)!!)
         assertNull(RepeaterReadout.failure(ok(true)))
     }
 
@@ -53,7 +53,7 @@ class RepeaterReadoutTest {
         assertEquals("-112 dBm", rows["Nível de ruído"])
         assertEquals("2.5 %", rows["Utilização do canal"]) // (360+540)/36000
         assertEquals("1200 / 800", rows["Recebidos / enviados"])
-        assertTrue(rows.getValue("Battery").startsWith("4.10 V"))
+        assertTrue(rows.getValue("Bateria").startsWith("4.10 V"))
     }
 }
 

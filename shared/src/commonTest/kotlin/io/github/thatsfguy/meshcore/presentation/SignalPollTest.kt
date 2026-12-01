@@ -80,7 +80,7 @@ class SignalPollTest {
         assertEquals(emptyList(), poll.rows)
         poll.onResult(reading(-110))
         assertEquals(null, poll.statusLine)
-        assertEquals(listOf("Noise floor", "Last packet heard"), poll.rows.map { it.label })
+        assertEquals(listOf("Nível de ruído", "Último pacote recebido"), poll.rows.map { it.label })
         assertEquals(SignalReadout.noiseFloor(-110), poll.rows[0].value)
         val silent = SignalPoll().also { it.onResult(null) }
         assertEquals("The radio did not answer.", silent.statusLine)

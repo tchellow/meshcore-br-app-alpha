@@ -206,7 +206,7 @@ class NeighbourLinksTest {
             hasSavedPassword = false, storedCount = 0, collected = null,
         )!!
         assertEquals("Consultar vizinhos", offer.fetchLabel)
-        assertEquals("Signs in with a blank password, for read-only access.", offer.fetchHint)
+        assertEquals("Conecta sem senha, com acesso somente para leitura.", offer.fetchHint)
         assertTrue(offer.canFetch)
     }
 
@@ -239,7 +239,7 @@ class NeighbourLinksTest {
         assertTrue(offer.hasStored)
         assertEquals(false, offer.canFetch)
         assertEquals("Nenhum rádio conectado.", offer.fetchHint)
-        assertEquals("Fetch again", offer.fetchLabel)
+        assertEquals("Consultar novamente", offer.fetchLabel)
     }
 
     // --- Outcomes -----------------------------------------------------

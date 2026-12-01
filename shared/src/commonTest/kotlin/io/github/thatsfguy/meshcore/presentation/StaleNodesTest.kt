@@ -186,7 +186,7 @@ class StaleNodesTest {
     fun `the button says how many it will take`() {
         assertEquals("Nada para remover", StaleNodes.actionLabel(StaleNodes.sweep(emptyList(), 14, now)))
         assertEquals(
-            "Remove 1 node",
+            "Remover 1 nó",
             StaleNodes.actionLabel(StaleNodes.sweep(listOf(heard("a", 20)), 14, now)),
         )
         assertEquals(
@@ -235,7 +235,7 @@ class StaleNodesTest {
         // happened, and saying "removed 12" would be a lie the next
         // contact sync corrects.
         assertEquals("12 nós removidos.", StaleNodes.outcome(removed = 12, failed = 0))
-        assertEquals("Removed 1 node.", StaleNodes.outcome(removed = 1, failed = 0))
+        assertEquals("1 nó removido.", StaleNodes.outcome(removed = 1, failed = 0))
         assertEquals(
             "Removed 10; the radio refused 2 nodes.",
             StaleNodes.outcome(removed = 10, failed = 2),

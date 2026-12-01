@@ -49,7 +49,7 @@ class ReachabilityTest {
         assertEquals("Comunicação bidirecional · confirmada 1 min atrás", v.line)
         // And an old dated proof does not hide that it repeats us today.
         assertEquals(
-            "Two-way · repeats your messages",
+            "Comunicação bidirecional · retransmite suas mensagens",
             Reachability.of(Evidence(confirmedAt = now - 30 * day, repeatsUs = true), now).line,
         )
     }
@@ -72,7 +72,7 @@ class ReachabilityTest {
         assertEquals("Somente recebido · não há indicação de que o nó consiga receber seus sinais", v.line)
         assertFalse(v.isTwoWay)
         assertEquals(
-            "Heard only · nothing you've sent has reached them",
+            "Somente recebido · nada do que você enviou chegou ao nó",
             Reachability.of(Evidence(heardThem = true, tried = true), now).line,
         )
     }

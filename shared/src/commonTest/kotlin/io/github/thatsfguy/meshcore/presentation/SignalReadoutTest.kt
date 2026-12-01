@@ -53,7 +53,7 @@ class SignalReadoutTest {
     @Test
     fun `counters say errors in the singular and plural`() {
         assertEquals("12 recebidos · 5 enviados · 1 erro de recepção", SignalReadout.counters(packets(12, 1)))
-        assertEquals("12 received · 5 sent · 3 receive errors", SignalReadout.counters(packets(12, 3)))
+        assertEquals("12 recebidos · 5 enviados · 3 erros de recepção", SignalReadout.counters(packets(12, 3)))
         assertNull(SignalReadout.counters(null))
     }
 

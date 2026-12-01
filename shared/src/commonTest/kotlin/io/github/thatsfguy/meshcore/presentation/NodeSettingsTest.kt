@@ -55,7 +55,7 @@ class NodeSettingsTest {
     @Test
     fun driftReadsInTheLargestSensibleUnitAndSaysWhoIsAhead() {
         assertEquals("Nenhuma diferença; relógios sincronizados", NodeSettings.formatDrift(0))
-        assertEquals("45 s (radio ahead)", NodeSettings.formatDrift(45))
+        assertEquals("45 s (rádio adiantado)", NodeSettings.formatDrift(45))
         assertEquals("2 min 5 s (radio behind)", NodeSettings.formatDrift(-125))
         assertEquals("3 h 1 min (radio ahead)", NodeSettings.formatDrift(3 * 3600 + 61))
         // A radio that lost its clock on power-cycle reads as 1970.

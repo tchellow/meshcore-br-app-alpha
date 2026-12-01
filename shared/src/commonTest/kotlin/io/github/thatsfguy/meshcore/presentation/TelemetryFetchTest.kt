@@ -45,7 +45,7 @@ class TelemetryFetchTest {
         val m = TelemetryFetch.NoAnswer(clientTable = true).message!!
         assertTrue("fora de alcance" in m, m)
         // The one fix the user can make: be known to the node.
-        assertTrue("sign in" in m, m)
+        assertTrue("Faça login" in m, m)
         // Not the companion's per-contact permission story.
         assertFalse("permissão" in m, m)
     }

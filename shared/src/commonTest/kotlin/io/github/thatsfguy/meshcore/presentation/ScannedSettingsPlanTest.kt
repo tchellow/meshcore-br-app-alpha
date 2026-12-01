@@ -158,7 +158,7 @@ class ScannedSettingsPlanTest {
         val fresh = ScannedSettingsPlan.regions(tree, "mi", node("* F"), default(" default scope is <null>"))
             as RegionPlan.Changes
         assertEquals(
-            listOf("Adds #midwest, #mi, #mi-west, #grr", "Makes #mi its default region (none set now)"),
+            listOf("Adds #midwest, #mi, #mi-west, #grr", "Define #mi como região padrão (nenhuma definida)"),
             ScannedSettingsPlan.describe(fresh),
         )
     }

@@ -116,7 +116,7 @@ class RepeaterSignalsTest {
         // One relay is below the threshold, so only "ouvido diretamente" is said.
         assertEquals("ouvido diretamente", RepeaterSignals.describe(RepeaterSignals.Signals(1, false, true)))
         assertEquals(
-            "heard direct · relayed 4 messages you received",
+            "ouvido diretamente · relayed 4 messages you received",
             RepeaterSignals.describe(RepeaterSignals.Signals(4, false, true)),
         )
     }

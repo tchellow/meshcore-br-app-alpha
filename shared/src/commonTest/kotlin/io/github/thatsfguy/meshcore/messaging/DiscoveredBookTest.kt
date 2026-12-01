@@ -69,7 +69,7 @@ class DiscoveredBookTest {
         // ~160 km north: far by distance alone, on the hop count of a near one.
         b.heard("dd".repeat(32), "Di", 1, 44.40, -85.67, 1.0, -90, ByteArray(1), hops = 1)
         val distant = DiscoveredBook.addWarning(b.get("dd".repeat(32))!!, me, metric)!!
-        assertTrue(distant.contains("km away"), distant)
+        assertTrue(distant.contains("km de distância"), distant)
     }
 
     @Test
