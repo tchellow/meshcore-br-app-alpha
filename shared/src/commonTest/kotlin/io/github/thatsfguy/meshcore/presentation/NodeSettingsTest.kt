@@ -54,7 +54,7 @@ class NodeSettingsTest {
 
     @Test
     fun driftReadsInTheLargestSensibleUnitAndSaysWhoIsAhead() {
-        assertEquals("none — clocks agree", NodeSettings.formatDrift(0))
+        assertEquals("Nenhuma diferença; relógios sincronizados", NodeSettings.formatDrift(0))
         assertEquals("45 s (radio ahead)", NodeSettings.formatDrift(45))
         assertEquals("2 min 5 s (radio behind)", NodeSettings.formatDrift(-125))
         assertEquals("3 h 1 min (radio ahead)", NodeSettings.formatDrift(3 * 3600 + 61))
@@ -99,7 +99,7 @@ class NodeSettingsTest {
 
     @Test
     fun thePresetLineNamesWhatMatches() {
-        assertEquals("Current settings match no known preset.", NodeSettings.presetMatchLine(433_001, 1, 7, 5))
+        assertEquals("As configurações atuais não correspondem a nenhuma predefinição conhecida.", NodeSettings.presetMatchLine(433_001, 1, 7, 5))
         assertTrue(NodeSettings.shareCaption("bayarea").contains("#bayarea"))
         assertTrue(NodeSettings.shareCaption(null).contains("no region"))
     }

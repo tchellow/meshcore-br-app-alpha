@@ -22,14 +22,14 @@ class SetupChecklistTest {
     fun nothingCountsAsDoneWithoutARadio() {
         val s = steps(connected = false)
         assertFalse(s.any { it.done })
-        assertTrue(s.first().detail.startsWith("Pair"))
+        assertTrue(s.first().detail.startsWith("Faça o pareamento"))
         assertTrue("Currently on" !in s[2].detail, "a disconnected radio's stale values claim no preset")
     }
 
     @Test
     fun aConnectedRadioOnAPresetIsDoneAndSaysWhich() {
         val s = steps()
-        assertEquals("Connected to MeshCore-Blue.", s[0].detail)
+        assertEquals("Conectado a MeshCore-Blue.", s[0].detail)
         assertTrue(s[1].done && s[2].done)
         assertEquals("Currently on USA/Canada.", s[2].detail)
         assertFalse(steps(presets = emptyList())[2].done)

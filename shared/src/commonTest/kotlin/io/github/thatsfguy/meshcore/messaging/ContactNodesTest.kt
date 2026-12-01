@@ -118,7 +118,7 @@ class ContactNodesTest {
     fun heardLabelUsesWhatTheRadioHeardNotTheClaim() {
         // Advert claims 2020; the radio heard it a minute ago.
         val c = contact(1, "Al", advertAt = 1_577_836_800L, lastMod = now - 60)
-        assertEquals("heard 1 min ago", ContactNodes.build(listOf(c), null, now).single().heardLabel(now))
+        assertEquals("heard 1 min atrás", ContactNodes.build(listOf(c), null, now).single().heardLabel(now))
         assertNull(ContactNodes.build(listOf(contact(1, "x", lastMod = 0)), null, now).single().heardLabel(now))
     }
 

@@ -68,7 +68,7 @@ class SignalPollTest {
         poll.onResult(reading(0)) // not measured yet: left out of the range
         poll.onResult(reading(-104))
         assertEquals(
-            "low -118 · high -104 dBm over 2 readings",
+            "mín. -118 · máx. -104 dBm em 2 leituras",
             assertIs<View.Showing>(poll.view).range,
         )
     }
@@ -76,7 +76,7 @@ class SignalPollTest {
     @Test
     fun `the flat rows and status line follow the view`() {
         val poll = SignalPoll()
-        assertEquals("Reading…", poll.statusLine)
+        assertEquals("Lendo dados…", poll.statusLine)
         assertEquals(emptyList(), poll.rows)
         poll.onResult(reading(-110))
         assertEquals(null, poll.statusLine)

@@ -27,8 +27,9 @@ class ComposerBudgetTest {
     }
 
     @Test
-    fun theCounterAppearsOnlyNearTheEnd() {
-        assertNull(ComposerBudget.counter("hi", 150))
-        assertEquals("5 bytes left", ComposerBudget.counter("x".repeat(145), 150))
+    fun theCounterIsAlwaysShownAndNeverNegative() {
+        assertEquals("148 bytes restantes · até 148 caracteres simples", ComposerBudget.counter("hi", 150))
+        assertEquals("5 bytes restantes · até 5 caracteres simples", ComposerBudget.counter("x".repeat(145), 150))
+        assertEquals("0 bytes restantes · até 0 caracteres simples", ComposerBudget.counter("x".repeat(160), 150))
     }
 }

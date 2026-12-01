@@ -149,7 +149,7 @@ class LinkImportTest {
         val p = assertIs<LinkImport.Preview.Radio>(import(Radio(me)).preview(link))
         assertTrue(p.canApply)
         assertTrue("910.525" in p.detail, p.detail)
-        assertTrue(p.warnings.first().startsWith("Anyone can make one of these codes"))
+        assertTrue(p.warnings.first().startsWith("Qualquer pessoa pode criar um destes códigos"))
         assertEquals(listOf("bayarea"), p.regionChoices)
         assertEquals("bayarea", p.initialRegion)
         assertTrue(p.regionStartsTicked)
@@ -172,6 +172,6 @@ class LinkImportTest {
         val p = assertIs<LinkImport.Preview.Radio>(import(Radio(me)).preview(link))
         assertFalse(p.regionStartsTicked)
         assertEquals(emptyList(), p.regionChoices)
-        assertTrue(p.detail.startsWith("(unnamed mesh)"))
+        assertTrue(p.detail.startsWith("(malha sem nome)"))
     }
 }

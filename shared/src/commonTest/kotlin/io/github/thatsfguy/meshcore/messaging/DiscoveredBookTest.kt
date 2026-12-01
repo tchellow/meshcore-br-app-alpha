@@ -65,7 +65,7 @@ class DiscoveredBookTest {
         assertNull(DiscoveredBook.addWarning(b.get(bob)!!, me, metric), "near and one hop: just add it")
         b.heard("cc".repeat(32), "Cy", 1, null, null, 1.0, -90, ByteArray(1), hops = 5)
         val hops = DiscoveredBook.addWarning(b.get("cc".repeat(32))!!, me, metric)!!
-        assertTrue(hops.startsWith("This node is 5 hops, and nothing shows it can hear you"), hops)
+        assertTrue(hops.startsWith("Este nó está a 5 saltos, e nada indica que ele consegue receber seus sinais"), hops)
         // ~160 km north: far by distance alone, on the hop count of a near one.
         b.heard("dd".repeat(32), "Di", 1, 44.40, -85.67, 1.0, -90, ByteArray(1), hops = 1)
         val distant = DiscoveredBook.addWarning(b.get("dd".repeat(32))!!, me, metric)!!

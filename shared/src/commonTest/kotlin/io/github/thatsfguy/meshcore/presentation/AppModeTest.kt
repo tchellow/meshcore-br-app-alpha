@@ -18,7 +18,7 @@ class AppModeTest {
     @Test
     fun `the full app hides nothing`() {
         // Positive control: every Simple-mode rule below is a removal.
-        assertEquals(listOf("chats", "nodes", "map", "settings"), AppModes.tabs(AppMode.Full))
+        assertEquals(listOf("home", "chats", "nodes", "map", "settings"), AppModes.tabs(AppMode.Full))
         assertTrue(allTiles.all { AppModes.showsSettingsTile(AppMode.Full, it) })
         assertTrue(AppModes.showsThread(AppMode.Full, true, ChannelKind.Public, null))
         assertTrue(AppModes.showsThread(AppMode.Full, false, null, Codes.ADV_TYPE_REPEATER))

@@ -2835,7 +2835,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
      * A repeater's access list, over the binary request.
      *
      * NOT `get acl`: that command only answers the serial console, so
-     * asking for it over the air returned "??o: acl" and looked like old
+     * asking for it over the air returned "??: acl" and looked like old
      * firmware. See AccessList.
      */
     suspend fun repeaterAccessList(
@@ -3071,7 +3071,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
             io.github.thatsfguy.meshcore.protocol.IdentityKey.getCommand(),
         ) ?: return null
         // Firmware answers "> <hex>"; hand back only something that
-        // actually looks like a key, so a "??o:" error isn't displayed as
+        // actually looks like a key, so a "??:" error isn't displayed as
         // if it were one.
         val value = io.github.thatsfguy.meshcore.protocol.CliReplies.extractGetValue(reply)
         return io.github.thatsfguy.meshcore.protocol.IdentityKey.canonicalHex(value)

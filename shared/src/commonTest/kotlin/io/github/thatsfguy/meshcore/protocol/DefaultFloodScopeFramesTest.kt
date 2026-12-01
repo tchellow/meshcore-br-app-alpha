@@ -77,7 +77,7 @@ class DefaultFloodScopeFramesTest {
     fun theLineSaysWhatTheRadioReported() {
         assertNull(radioDefaultScopeLine(RadioDefaultScope.NotRead))
         assertEquals(
-            "The radio's saved default scope is region mi.",
+            "O escopo padrão salvo no rádio é a região mi.",
             radioDefaultScopeLine(RadioDefaultScope.Set("mi", isPublicRegion = true)),
         )
         assertEquals("The radio has no saved default scope.", radioDefaultScopeLine(RadioDefaultScope.None))

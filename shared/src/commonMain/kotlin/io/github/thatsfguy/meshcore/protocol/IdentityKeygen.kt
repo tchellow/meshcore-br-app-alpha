@@ -137,7 +137,7 @@ object IdentityKeygen {
                     distanceMetres < 100_000 -> 4
                     else -> 5
                 }
-                // Sem posi??oo. Hops are coarser but still real: a node
+                // Sem posição. Hops are coarser but still real: a node
                 // four repeaters away is not one of our neighbours.
                 hops != null && hops >= 0 -> when {
                     hops <= 1 -> 1

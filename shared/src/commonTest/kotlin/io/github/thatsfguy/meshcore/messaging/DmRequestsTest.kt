@@ -66,7 +66,7 @@ class DmRequestsTest {
         val request = DmRequest.request("Bob", "33".repeat(32))!!
         assertEquals("33".repeat(32), dm.pendingAsker(request, "Amy", outgoing = false, receivedAtMs = now * 1000))
         val msg = dm.accept(2, "Amy", "33".repeat(32), now + 5)
-        assertEquals("Added Amy. You can message each other directly.", msg)
+        assertEquals("Amy adicionado. You can message each other directly.", msg)
         assertEquals(DmRequest.accept("Amy", "33".repeat(32), me), r.posts.single().second)
         assertNull(dm.pendingAsker(request, "Amy", outgoing = false, receivedAtMs = now * 1000), "answered requests lose their buttons")
     }
@@ -84,7 +84,7 @@ class DmRequestsTest {
         val dm = DmRequests(FakeRadio(me, "Rob"))
         val request = DmRequest.request("Zed", bob)!!
         assertNull(dm.pendingAsker(request, "Bob", outgoing = false, receivedAtMs = now * 1000))
-        assertEquals("Bob asked Zed to message privately.", dm.line(request, "Bob", outgoing = false))
+        assertEquals("Bob pediu para enviar uma mensagem privada a Zed.", dm.line(request, "Bob", outgoing = false))
         assertNull(dm.line("just chatting", "Bob", outgoing = false))
     }
 
@@ -157,7 +157,7 @@ class DmRequestsTest {
     fun answeringAgainPostsTheAcceptWithoutReAddingThem() = runTest {
         val r = FakeRadio(me, "Bob")
         val dm = DmRequests(r)
-        assertEquals("Added Amy. You can message each other directly.", dm.accept(2, "Amy", amy, now))
+        assertEquals("Amy adicionado. You can message each other directly.", dm.accept(2, "Amy", amy, now))
         val second = dm.accept(2, "Amy", amy, now + 600)
         assertEquals("Answered Amy again. You can message each other directly.", second)
         assertEquals(1, r.added.size, "re-adding would reset the route and name the radio learned")

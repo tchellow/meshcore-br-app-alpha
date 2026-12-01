@@ -44,14 +44,14 @@ class StaleSweepTest {
         val result = StaleSweep(radio).run(sweep)
         assertEquals(listOf("older", "old"), radio.asked, "favourite, never-heard and fresh are never asked")
         assertEquals(listOf("older", "old"), result.removedKeys)
-        assertEquals("Removed 2 nodes.", result.message)
+        assertEquals("2 nós removidos.", result.message)
     }
 
     @Test
     fun aRefusalIsCountedAndTheRestContinue() = runTest {
         val result = StaleSweep(FakeRadio(refuse = setOf("older"))).run(StaleSweep.sweep(nodes, 14, now))
         assertEquals(listOf("old"), result.removedKeys)
-        assertEquals("Removed 1; the radio refused 1 node.", result.message)
+        assertEquals("1 nós removidos; o rádio não conseguiu remover 1 nó.", result.message)
     }
 
     @Test
@@ -61,7 +61,7 @@ class StaleSweepTest {
         }
         val result = StaleSweep(radio).run(StaleSweep.sweep(nodes, 14, now))
         assertTrue(result.removedKeys.isEmpty())
-        assertEquals("The radio refused to remove 2 nodes.", result.message)
+        assertEquals("O rádio não conseguiu remover 2 nós.", result.message)
     }
 
     @Test

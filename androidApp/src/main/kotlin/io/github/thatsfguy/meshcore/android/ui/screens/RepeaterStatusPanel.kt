@@ -204,7 +204,7 @@ private fun AccessListSection(vm: MeshCoreViewModel, keyHex: String) {
                     // Binary request, NOT `get acl`. That command is
                     // guarded by `sender_timestamp == 0` in the
                     // firmware, so it only ever answers the serial
-                    // console — over the air the node replied "??o: acl",
+                    // console — over the air the node replied "??: acl",
                     // which read like old firmware rather than a
                     // question it could never have answered.
                     entries = vm.repeaterAccessList(keyHex)

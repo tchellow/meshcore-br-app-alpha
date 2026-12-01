@@ -10,8 +10,8 @@ import kotlin.test.assertTrue
 class PurgeTest {
     @Test
     fun onlyTheWordArmsIt() {
-        assertTrue(Purge.armed(" purge "))
-        assertFalse(Purge.armed("purg"))
+        assertTrue(Purge.armed(" apagar "))
+        assertFalse(Purge.armed("apaga"))
         assertFalse(Purge.armed(""))
         assertFalse(Purge.armed("yes"))
     }
@@ -19,11 +19,11 @@ class PurgeTest {
     @Test
     fun theResultStatesFactsAndThatTheRadioWasNotTouched() {
         assertEquals(
-            "Purged 12 message(s), 3 contact(s), 2 channel(s). The radio was not touched.",
+            "Dados apagados: 12 mensagem(ns), 3 contato(s), 2 canal(is). O rádio não foi afetado.",
             Purge.result(12, 3, 2, alsoSecrets = false),
         )
         assertEquals(
-            "Purged 0 message(s), and all stored keys and passwords. The radio was not touched.",
+            "Dados apagados: 0 mensagem(ns), incluindo todas as chaves e senhas armazenadas. O rádio não foi afetado.",
             Purge.result(0, null, null, alsoSecrets = true),
         )
     }

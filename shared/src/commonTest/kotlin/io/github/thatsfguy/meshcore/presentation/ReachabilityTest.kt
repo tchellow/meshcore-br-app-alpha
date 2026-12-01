@@ -21,7 +21,7 @@ class ReachabilityTest {
         // model never said two-way at all.
         val v = Reachability.of(Evidence(confirmedAt = now - 2 * day, heardThem = true), now)
         assertEquals(State.TwoWay, v.state)
-        assertEquals("Two-way · confirmed 2 days ago", v.line)
+        assertEquals("Comunicação bidirecional · confirmada 2 dias atrás", v.line)
         assertTrue(v.isTwoWay)
     }
 
@@ -30,7 +30,7 @@ class ReachabilityTest {
         assertEquals(State.TwoWay, state(Evidence(confirmedAt = now - Reachability.FRESH_SECONDS)))
         val old = Reachability.of(Evidence(confirmedAt = now - Reachability.FRESH_SECONDS - 1), now)
         assertEquals(State.TwoWayBefore, old.state)
-        assertEquals("Two-way before · last confirmed 7 days ago", old.line)
+        assertEquals("Já houve comunicação bidirecional · última confirmação 7 dias atrás", old.line)
         assertTrue(old.isTwoWay)
     }
 
@@ -38,7 +38,7 @@ class ReachabilityTest {
     fun `a proof stamped in the future still counts as now`() {
         val v = Reachability.of(Evidence(confirmedAt = now + 3_600), now)
         assertEquals(State.TwoWay, v.state)
-        assertEquals("Two-way · confirmed just now", v.line)
+        assertEquals("Comunicação bidirecional · confirmada agora mesmo", v.line)
     }
 
     @Test
@@ -46,7 +46,7 @@ class ReachabilityTest {
         assertEquals(State.TwoWay, state(Evidence(repeatsUs = true, heardThem = true)))
         // ...but a fresh dated proof says more, so it wins the wording.
         val v = Reachability.of(Evidence(confirmedAt = now - 60, repeatsUs = true), now)
-        assertEquals("Two-way · confirmed 1 min ago", v.line)
+        assertEquals("Comunicação bidirecional · confirmada 1 min atrás", v.line)
         // And an old dated proof does not hide that it repeats us today.
         assertEquals(
             "Two-way · repeats your messages",
@@ -69,7 +69,7 @@ class ReachabilityTest {
         // The Chicago case.
         val v = Reachability.of(Evidence(heardThem = true), now)
         assertEquals(State.HeardOnly, v.state)
-        assertEquals("Heard only · nothing shows they can hear you", v.line)
+        assertEquals("Somente recebido · não há indicação de que o nó consiga receber seus sinais", v.line)
         assertFalse(v.isTwoWay)
         assertEquals(
             "Heard only · nothing you've sent has reached them",
@@ -130,16 +130,16 @@ class ReachabilityTest {
 
     @Test
     fun `the add warning says what is known and nothing more`() {
-        assertTrue(Reachability.addWarning(3, "151 mi").startsWith("This node is 3 hops, 151 mi away, and nothing"))
-        assertTrue(Reachability.addWarning(5, null).startsWith("This node is 5 hops, and nothing"))
-        assertTrue(Reachability.addWarning(1, null).startsWith("This node is 1 hop,"))
-        assertTrue(Reachability.addWarning(null, null).startsWith("Nothing shows"))
+        assertTrue(Reachability.addWarning(3, "151 mi").startsWith("Este nó está a 3 saltos, a 151 mi de distância, e nada"))
+        assertTrue(Reachability.addWarning(5, null).startsWith("Este nó está a 5 saltos, e nada"))
+        assertTrue(Reachability.addWarning(1, null).startsWith("Este nó está a 1 salto,"))
+        assertTrue(Reachability.addWarning(null, null).startsWith("Nada indica"))
     }
 
     @Test
     fun `a check that came back names both routes`() {
         assertEquals(
-            "Two-way. Your messages reach them through Hill, 13 Mile; theirs reach you directly.",
+            "Comunicação bidirecional. Suas mensagens chegam ao nó por meio de Hill, 13 Mile; as mensagens dele chegam até você diretamente.",
             Reachability.describeCheck(listOf("Hill", "13 Mile"), emptyList(), asksPermission = true),
         )
     }
@@ -147,10 +147,10 @@ class ReachabilityTest {
     @Test
     fun `silence from a person is explained and not called unreachable`() {
         val text = Reachability.describeCheck(null, null, asksPermission = true)
-        assertTrue(text.startsWith("No answer."))
-        assertTrue("allows it" in text)
+        assertTrue(text.startsWith("Sem resposta."))
+        assertTrue("quando o proprietário permite" in text)
         assertFalse("unreachable" in text.lowercase())
         val node = Reachability.describeCheck(null, null, asksPermission = false)
-        assertFalse("allows it" in node)
+        assertFalse("quando o proprietário permite" in node)
     }
 }

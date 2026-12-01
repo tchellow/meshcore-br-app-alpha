@@ -170,10 +170,10 @@ class NodeIdentityRepliesTest {
 
     @Test
     fun `a node that does not know the command reports nothing`() {
-        // "??o: board" is the firmware's unknown-command reply. Reading
+        // "??: board" is the firmware's unknown-command reply. Reading
         // it as a board name would send the picker looking for a build
-        // called "??o: board".
-        for (refusal in listOf("??o: board", "??o", "Error", "(ERR: whatever)", "", "   ")) {
+        // called "??: board".
+        for (refusal in listOf("??: board", "??", "Error", "(ERR: whatever)", "", "   ")) {
             val id = thread(true to "board", false to refusal)
             assertNull(id.board, "accepted \"$refusal\" as a board")
         }

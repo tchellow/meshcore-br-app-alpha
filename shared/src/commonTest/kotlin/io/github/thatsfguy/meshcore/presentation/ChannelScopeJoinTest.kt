@@ -87,7 +87,7 @@ class ChannelScopeJoinTest {
         val outcome =
             ChannelScopeJoin.decide("bayarea", currentRegion = "bayarea", knownRegions = known)
         assertEquals(ChannelScopeJoin.Outcome.AlreadyScoped("bayarea"), outcome)
-        assertEquals(", already scoped to #bayarea", ChannelScopeJoin.describe(outcome))
+        assertEquals(", já configurado para a região #bayarea", ChannelScopeJoin.describe(outcome))
     }
 
     @Test

@@ -56,13 +56,13 @@ class OtaReplyTest {
     fun `a node that did not take the command reports no address`() {
         // `Error` is what CommonCLI answers when startOTAUpdate returns
         // false; an ESP32 raises a WiFi hotspot and says something else
-        // entirely; and an unknown command comes back as `??o: …`.
+        // entirely; and an unknown command comes back as `??: …`.
         for (reply in listOf(
             null,
             "",
             "   ",
             "Error",
-            "??o: start ota",
+            "??: start ota",
             "OK",
             "OK - mac:",
             "OK - mac: C4:8A:1B:2D:3E",

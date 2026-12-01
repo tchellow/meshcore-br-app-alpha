@@ -43,7 +43,7 @@ class RemoteSettingsTest {
         f.edit(CliFormFields.RADIO_SF, "8")
         val s = f.saves(section(RemoteSettingsForm.RADIO))
         assertEquals(listOf("set radio 910.525,62.5,8,5"), s.commands)
-        assertEquals("The radio settings you saved", s.rebootNote)
+        assertEquals("As configurações de rádio salvas", s.rebootNote)
     }
 
     @Test

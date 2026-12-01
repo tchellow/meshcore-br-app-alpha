@@ -157,7 +157,7 @@ class PingTest {
         assertTrue("840 ms" in text, text)
         assertTrue("12 dB" in text, text)
         assertTrue("-5.5 dB" in text, text)
-        assertTrue("2 other known nodes share" in text, text)
+        assertTrue("2 other known nós compartilham" in text, text)
         // And not when there is none.
         assertTrue("share" !in Ping.describe(Outcome.Reached(12.0, -5.5, 840)))
     }
@@ -165,6 +165,6 @@ class PingTest {
     @Test
     fun `no reply does not claim the node is down`() {
         val text = Ping.describe(Outcome.NoReply)
-        assertTrue("not proof" in text, text)
+        assertTrue("não prova" in text, text)
     }
 }

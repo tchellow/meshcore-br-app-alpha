@@ -115,7 +115,7 @@ class RemoteScan private constructor(private val config: ShareUri.Decoded.RadioC
         val r = reply?.trim()
         return "$node não aceitou `$command`: " + when {
             r == null -> "no reply"
-            r.contains("??o") -> "$r (requer firmware 1.16 ou mais recente)"
+            r.contains("??") -> "$r (requer firmware 1.16 ou mais recente)"
             else -> r
         }
     }

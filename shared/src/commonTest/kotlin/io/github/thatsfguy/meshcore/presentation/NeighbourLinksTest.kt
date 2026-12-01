@@ -170,7 +170,7 @@ class NeighbourLinksTest {
             record(prefix = "aabbccddeeff", collectedAt = noon - 3_600_000 - 2_000),
             record(prefix = "112233445566", collectedAt = noon - 3_600_000),
         )
-        assertEquals("Collected 1 hour ago", collectedLabel(rows, noon))
+        assertEquals("Coletado: 1 hora atrás", collectedLabel(rows, noon))
     }
 
     @Test
@@ -179,7 +179,7 @@ class NeighbourLinksTest {
             record(prefix = "aabbccddeeff", collectedAt = noon - 86_400_000),
             record(prefix = "112233445566", collectedAt = noon - 60_000),
         )
-        assertEquals("Collected 1 day ago to 1 min ago", collectedLabel(rows, noon))
+        assertEquals("Coletado entre 1 dia atrás e 1 min atrás", collectedLabel(rows, noon))
     }
 
     @Test
@@ -205,7 +205,7 @@ class NeighbourLinksTest {
             isRepeater = true, connected = true, session = AdminSession.None,
             hasSavedPassword = false, storedCount = 0, collected = null,
         )!!
-        assertEquals("Fetch neighbours", offer.fetchLabel)
+        assertEquals("Consultar vizinhos", offer.fetchLabel)
         assertEquals("Signs in with a blank password, for read-only access.", offer.fetchHint)
         assertTrue(offer.canFetch)
     }
@@ -216,7 +216,7 @@ class NeighbourLinksTest {
             isRepeater = true, connected = true, session = AdminSession.None,
             hasSavedPassword = true, storedCount = 0, collected = null,
         )!!
-        assertEquals("Signs in with the password saved for this node.", offer.fetchHint)
+        assertEquals("Conecta usando a senha salva para este nó.", offer.fetchHint)
     }
 
     @Test
@@ -225,7 +225,7 @@ class NeighbourLinksTest {
             isRepeater = true, connected = true, session = AdminSession.Guest,
             hasSavedPassword = false, storedCount = 0, collected = null,
         )!!
-        assertEquals("Uses the session you are already signed in with.", offer.fetchHint)
+        assertEquals("Usa a sessão na qual você já está conectado.", offer.fetchHint)
     }
 
     @Test
@@ -238,7 +238,7 @@ class NeighbourLinksTest {
         )!!
         assertTrue(offer.hasStored)
         assertEquals(false, offer.canFetch)
-        assertEquals("Not connected to a radio.", offer.fetchHint)
+        assertEquals("Nenhum rádio conectado.", offer.fetchHint)
         assertEquals("Fetch again", offer.fetchLabel)
     }
 
@@ -251,36 +251,36 @@ class NeighbourLinksTest {
         // password and a node out of range are the same silence, and
         // claiming a refusal would send the user to fix the wrong thing.
         val silent = NeighbourFetch.SignInRefused(blank = true, answered = false).message
-        assertTrue(silent.contains("No answer"))
-        assertTrue(silent.contains("out of reach"))
-        assertTrue(!silent.startsWith("The node"), "silence must not be reported as a refusal")
+        assertTrue(silent.contains("não respondeu"))
+        assertTrue(silent.contains("fora de alcance"))
+        assertTrue(!silent.startsWith("O nó"), "silence must not be reported as a refusal")
 
         // A node that DID answer is the one case where refusal is a fact.
         val answered = NeighbourFetch.SignInRefused(blank = true, answered = true).message
-        assertTrue(answered.contains("would not take a blank password"))
+        assertTrue(answered.contains("não aceitou uma senha em branco"))
     }
 
     @Test
     fun `a refusal names the credential that was refused`() {
         assertTrue(
             NeighbourFetch.SignInRefused(blank = true, answered = true)
-                .message.contains("blank password"),
+                .message.contains("senha em branco"),
         )
         assertTrue(
             NeighbourFetch.SignInRefused(blank = false, answered = true)
-                .message.contains("saved password"),
+                .message.contains("senha salva"),
         )
     }
 
     @Test
     fun `a partial page says so and a rejection does not invite a retry`() {
         assertEquals(
-            "Recorded 2 of the 5 neighbours it knows.",
+            "Registrados 2 de 5 vizinhos conhecidos pelo nó.",
             NeighbourFetch.Collected(count = 2, total = 5).message,
         )
-        assertEquals("Recorded 1 neighbour.", NeighbourFetch.Collected(1, 1).message)
-        assertEquals("The node reported no neighbours.", NeighbourFetch.Collected(0, 0).message)
-        assertTrue(NeighbourFetch.Rejected(total = 2).message.contains("not a paged table"))
+        assertEquals("1 vizinho registrado.", NeighbourFetch.Collected(1, 1).message)
+        assertEquals("O nó informou que não possui vizinhos registrados.", NeighbourFetch.Collected(0, 0).message)
+        assertTrue(NeighbourFetch.Rejected(total = 2).message.contains("não é uma tabela paginada"))
     }
 }
 

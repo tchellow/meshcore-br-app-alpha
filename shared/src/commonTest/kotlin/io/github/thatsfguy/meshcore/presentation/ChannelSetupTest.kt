@@ -85,7 +85,7 @@ class ChannelSetupTest {
 
     @Test
     fun theSubtitleSaysWhoCanReadIt() {
-        assertEquals("Public · anyone can read it", channelSubtitle(ChannelKind.Public, null))
+        assertEquals("Público · qualquer pessoa pode ler", channelSubtitle(ChannelKind.Public, null))
         assertEquals("Hashtag · anyone can read it · #mi", channelSubtitle(ChannelKind.Hashtag, "mi"))
         assertEquals("Private · not secure", channelSubtitle(ChannelKind.Private, null))
         assertEquals("Obfuscated, not secure", channelSubtitle(null, null))

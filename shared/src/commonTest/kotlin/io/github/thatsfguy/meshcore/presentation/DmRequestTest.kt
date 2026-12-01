@@ -154,7 +154,7 @@ class DmRequestTest {
     fun `each side reads the exchange in its own words`() {
         val req = DmRequest.parse(DmRequest.request("Bob", alice)!!)!!
         val acc = DmRequest.parse(DmRequest.accept("Alice", alice, bob)!!)!!
-        assertEquals("You asked Bob to message privately.", DmRequest.describe(req, "Alice", true, "Alice", alice))
+        assertEquals("Você pediu para enviar uma mensagem privada a Bob.", DmRequest.describe(req, "Alice", true, "Alice", alice))
         assertEquals("Alice wants to message you privately.", DmRequest.describe(req, "Alice", false, "BOB", bob))
         assertEquals("Alice asked Bob to message privately.", DmRequest.describe(req, "Alice", false, "Carol", "c2".repeat(32)))
         assertEquals(

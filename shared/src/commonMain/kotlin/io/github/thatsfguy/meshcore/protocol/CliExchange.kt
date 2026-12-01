@@ -57,13 +57,13 @@ object CliExchange {
 
     /**
      * The firmware's ways of saying no: `Err - unknown region`,
-     * `Error, max 64`, `ERR: bad pubkey`, `(ERR: …)`, `??o: region`,
+     * `Error, max 64`, `ERR: bad pubkey`, `(ERR: …)`, `??: region`,
      * `unknown config: x`, `Unknown command`.
      */
     private fun isRefusal(t: String): Boolean =
         t.startsWith("Err", ignoreCase = true) ||
             t.startsWith("(ERR", ignoreCase = true) ||
-            t.startsWith("??o") ||
+            t.startsWith("??") ||
             t.startsWith("unknown config", ignoreCase = true) ||
             t.startsWith("Unknown command", ignoreCase = true)
 

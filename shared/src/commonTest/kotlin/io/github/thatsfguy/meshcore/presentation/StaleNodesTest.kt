@@ -184,7 +184,7 @@ class StaleNodesTest {
 
     @Test
     fun `the button says how many it will take`() {
-        assertEquals("Nothing to remove", StaleNodes.actionLabel(StaleNodes.sweep(emptyList(), 14, now)))
+        assertEquals("Nada para remover", StaleNodes.actionLabel(StaleNodes.sweep(emptyList(), 14, now)))
         assertEquals(
             "Remove 1 node",
             StaleNodes.actionLabel(StaleNodes.sweep(listOf(heard("a", 20)), 14, now)),
@@ -208,7 +208,7 @@ class StaleNodesTest {
             now,
         )
         assertEquals(
-            "Keeping 1 favourite, 1 never heard from and 1 heard since.",
+            "Serão mantidos: 1 favorito, 1 nó nunca ouvido e 1 nó ouvido dentro do período selecionado.",
             StaleNodes.keptNote(sweep),
         )
         assertNull(StaleNodes.keptNote(StaleNodes.sweep(listOf(heard("old", 20)), 14, now)))
@@ -224,7 +224,7 @@ class StaleNodesTest {
             14,
             now,
         )
-        assertEquals("Keeping 2 favourites.", StaleNodes.keptNote(sweep))
+        assertEquals("Serão mantidos: 2 favoritos.", StaleNodes.keptNote(sweep))
     }
 
     // --- The report afterwards ---------------------------------------
@@ -234,7 +234,7 @@ class StaleNodesTest {
         // The radio owns the contact list; a removal it declines has not
         // happened, and saying "removed 12" would be a lie the next
         // contact sync corrects.
-        assertEquals("Removed 12 nodes.", StaleNodes.outcome(removed = 12, failed = 0))
+        assertEquals("12 nós removidos.", StaleNodes.outcome(removed = 12, failed = 0))
         assertEquals("Removed 1 node.", StaleNodes.outcome(removed = 1, failed = 0))
         assertEquals(
             "Removed 10; the radio refused 2 nodes.",

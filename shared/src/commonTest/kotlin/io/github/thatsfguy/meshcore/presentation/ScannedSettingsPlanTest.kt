@@ -150,7 +150,7 @@ class ScannedSettingsPlanTest {
             listOf(
                 "Adds #mi-west",
                 "Moves #grr under #mi-west",
-                "Makes #mi its default region (now #grr)",
+                "Define #mi como região padrão (atualmente #grr)",
                 "Keeps #midwest refusing flood traffic, as now",
             ),
             ScannedSettingsPlan.describe(plan),

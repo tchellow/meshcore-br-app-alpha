@@ -237,10 +237,10 @@ class RegionsTest {
 
     @Test
     fun anythingNotShapedLikeTheTreeIsUnrecognised() {
-        // Firmware without regions answers "??o: region"; that must not be
+        // Firmware without regions answers "??: region"; that must not be
         // read as "this node has no regions".
-        assertNull(Regions.parseRegionTree("??o: region"))
-        assertNull(Regions.parseRegionTree("Err - ??o"))
+        assertNull(Regions.parseRegionTree("??: region"))
+        assertNull(Regions.parseRegionTree("Err - ??"))
         assertNull(Regions.parseRegionTree(""))
         assertNull(Regions.parseRegionTree(null))
         // The old guessed shape is not a tree either.
@@ -307,9 +307,9 @@ class RegionsTest {
 
     @Test
     fun anUnrecognisedDefaultScopeIsUnknownNotCleared() {
-        // Null is "unknown", never "" or "*": every word in "??o: region
+        // Null is "unknown", never "" or "*": every word in "??: region
         // default" is itself a valid region name.
-        assertNull(Regions.parseDefaultScope("??o: region default"))
+        assertNull(Regions.parseDefaultScope("??: region default"))
         assertNull(Regions.parseDefaultScope("> mi"))
         assertNull(Regions.parseDefaultScope("Err - region table full"))
         assertNull(Regions.parseDefaultScope(""))

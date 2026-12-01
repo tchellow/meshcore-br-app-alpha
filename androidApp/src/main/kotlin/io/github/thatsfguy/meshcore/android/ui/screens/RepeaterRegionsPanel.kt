@@ -283,7 +283,7 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
         if (parsed == null && rawReply != null) {
             HintText(
                 "A resposta do nó não contém uma estrutura de regiões. O firmware sem suporte a regiões responde " +
-                    "\"??o: region\" — resposta original:",
+                    "\"??: region\" — resposta original:",
             )
             rawReply?.lineSequence()?.filter { it.isNotBlank() }?.forEach { line ->
                 Text(

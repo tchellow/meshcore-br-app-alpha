@@ -39,7 +39,7 @@ class RekeyFlowTest {
         // The honest answer. A node keeps its old key until it reboots,
         // so there is nothing to read back that would settle it.
         val text = lines(RekeyFlow.Report())
-        assertTrue(text.contains("may or may not"), text)
+        assertTrue(text.contains("pode ou não"), text)
         assertFalse(RekeyFlow.succeeded(RekeyFlow.Report()))
     }
 
@@ -52,9 +52,9 @@ class RekeyFlowTest {
         val r = RekeyFlow.Report(newPublicKeyHex = newKey, mismatchedWith = expected)
         val text = lines(r)
         assertEquals(1, RekeyFlow.describe(r).size)
-        assertTrue(text.contains("Stop."), text)
+        assertTrue(text.contains("Pare."), text)
         assertTrue(text.contains(expected), text)
-        assertTrue(text.contains("Nothing has been changed"), text)
+        assertTrue(text.contains("Nada foi alterado"), text)
         assertFalse(RekeyFlow.succeeded(r))
     }
 
@@ -82,12 +82,12 @@ class RekeyFlowTest {
                     probe = probe,
                 ),
             )
-            assertFalse(text.contains("Rebooted:"), "claimed a reboot on $probe: $text")
-            assertTrue(text.contains("not yet confirmed"), text)
+            assertFalse(text.contains("Reiniciado:"), "claimed a reboot on $probe: $text")
+            assertTrue(text.contains("ainda sem confirmação"), text)
             // And it must not read as a failure either: silence is the
             // expected outcome, and a user who reads it as breakage will
             // send the command again.
-            assertTrue(text.contains("not yet a failure"), text)
+            assertTrue(text.contains("ainda não é uma falha"), text)
         }
     }
 
@@ -105,8 +105,8 @@ class RekeyFlowTest {
                 probe = RekeyFlow.Probe.CONFIRMED,
             ),
         )
-        assertTrue(text.contains("Rebooted:"), text)
-        assertTrue(text.contains("answered a sign-in"), text)
+        assertTrue(text.contains("Reiniciado:"), text)
+        assertTrue(text.contains("respondeu a um login"), text)
     }
 
     @Test
@@ -123,8 +123,8 @@ class RekeyFlowTest {
                 probe = RekeyFlow.Probe.REJECTED,
             ),
         )
-        assertTrue(text.contains("has rebooted"), text)
-        assertTrue(text.contains("sign in again"), text)
+        assertTrue(text.contains("O nó reiniciou"), text)
+        assertTrue(text.contains("entre novamente"), text)
     }
 
     @Test
@@ -140,14 +140,14 @@ class RekeyFlowTest {
                 probe = RekeyFlow.Probe.NO_PASSWORD,
             ),
         )
-        assertTrue(text.contains("no saved password"), text)
+        assertTrue(text.contains("Não há senha salva"), text)
     }
 
     @Test
     fun `declining the reboot says the node still runs the old key`() {
         val text = lines(RekeyFlow.Report(newPublicKeyHex = newKey, adopted = true))
-        assertTrue(text.contains("still running its old key"), text)
-        assertFalse(text.contains("Reboot sent"), text)
+        assertTrue(text.contains("continua usando a chave antiga"), text)
+        assertFalse(text.contains("Reinicialização enviada"), text)
     }
 
     @Test
@@ -163,8 +163,8 @@ class RekeyFlowTest {
                 rebootSent = false,
             ),
         )
-        assertTrue(text.contains("NOT sent"), text)
-        assertTrue(text.contains("still running its old key"), text)
+        assertTrue(text.contains("NÃO foi enviada"), text)
+        assertTrue(text.contains("continua usando a chave antiga"), text)
     }
 
     @Test
@@ -173,8 +173,8 @@ class RekeyFlowTest {
         // an advert. If it did not happen they are waiting after all and
         // need to know now.
         val text = lines(RekeyFlow.Report(newPublicKeyHex = newKey, adopted = false))
-        assertTrue(text.contains("could NOT be written"), text)
-        assertFalse(text.contains("The old entry is left alone"), text)
+        assertTrue(text.contains("NÃO pôde ser gravada"), text)
+        assertFalse(text.contains("O contato antigo foi mantido"), text)
     }
 
     @Test
@@ -183,7 +183,7 @@ class RekeyFlowTest {
         // the live one — and an unexplained duplicate in the node list
         // looks like a bug.
         val text = lines(RekeyFlow.Report(newPublicKeyHex = newKey, adopted = true))
-        assertTrue(text.contains("old entry is left alone"), text)
-        assertTrue(text.contains("Delete it once"), text)
+        assertTrue(text.contains("contato antigo foi mantido"), text)
+        assertTrue(text.contains("Apague-o quando"), text)
     }
 }

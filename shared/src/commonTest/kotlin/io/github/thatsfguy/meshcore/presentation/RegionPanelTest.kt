@@ -20,7 +20,7 @@ class RegionPanelTest {
     @Test
     fun destructiveStepsAreConfirmedAndOthersAreNot() {
         val deny = assertNotNull(RegionPanel.step(RegionAdmin.Action.DenyFlood, "mi"))
-        assertEquals("Deny flood for mi?", deny.confirmTitle)
+        assertEquals("Bloquear o tráfego Flood da região mi?", deny.confirmTitle)
         assertEquals(Regions.denyFlood("mi"), deny.command)
         val home = assertNotNull(RegionPanel.step(RegionAdmin.Action.SetHome, "mi"))
         assertNull(home.confirmTitle)
@@ -30,21 +30,21 @@ class RegionPanelTest {
     @Test
     fun aRefusalIsSilenceErrOrQuestionMarks() {
         assertNull(RegionPanel.refusal("region save", "OK"))
-        assertTrue(RegionPanel.refusal("region save", null)!!.startsWith("No reply"))
+        assertTrue(RegionPanel.refusal("region save", null)!!.startsWith("Nenhuma resposta"))
         assertTrue(RegionPanel.refusal("region save", "Err - not empty")!!.contains("Err - not empty"))
-        assertTrue(RegionPanel.refusal("region def mi", "??o: region")!!.endsWith("(it needs firmware 1.16 or newer)"))
+        assertTrue(RegionPanel.refusal("region def mi", "??: region")!!.endsWith("(é necessário firmware 1.16 ou superior)"))
     }
 
     @Test
     fun theDefaultLineSaysWhatTheNodeAnswered() {
-        assertEquals("Not read yet.", RegionPanel.defaultLine(false, null))
-        assertTrue(RegionPanel.defaultLine(true, null).startsWith("The node's answer wasn't recognised"))
+        assertEquals("Ainda não consultado.", RegionPanel.defaultLine(false, null))
+        assertTrue(RegionPanel.defaultLine(true, null).startsWith("A resposta do nó não foi reconhecida"))
     }
 
     @Test
     fun rowTagsNameDefaultHomeAndFlood() {
         val e = Regions.RegionEntry("mi", Regions.GLOBAL_SELECTOR, floodAllowed = false, depth = 1, home = true)
-        assertEquals("default · home · flood denied", RegionPanel.rowTags(e, "mi"))
+        assertEquals("padrão · principal · Flood bloqueado", RegionPanel.rowTags(e, "mi"))
         assertEquals("Top level", RegionPanel.parentLabel(Regions.GLOBAL_SELECTOR))
     }
 
@@ -56,7 +56,7 @@ class RegionPanelTest {
         // Already relaying all, no hop limit to fix: nothing to send.
         assertNull(RegionPanel.untaggedStep(RegionAdmin.Untagged.RelayAll, 3, true, 64, limitSupported = true))
         val refuse = assertNotNull(RegionPanel.untaggedStep(RegionAdmin.Untagged.Refuse, 3, true, 64, true))
-        assertEquals("Refuse untagged traffic?", refuse.single().confirmTitle)
+        assertEquals("Recusar tráfego sem região?", refuse.single().confirmTitle)
         val nearby = assertNotNull(RegionPanel.untaggedStep(RegionAdmin.Untagged.Nearby, 3, false, 64, true))
         assertEquals(listOf(Regions.allowFlood(Regions.GLOBAL_SELECTOR), "set flood.max.unscoped 3"), nearby.map { it.command })
         assertNull(nearby[0].confirmTitle)

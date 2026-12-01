@@ -33,7 +33,7 @@ class RepeaterReadoutTest {
     fun aRefusalOrSilenceGrantsNothingAndSaysWhich() {
         assertEquals(AdminSession.None, RepeaterReadout.session(Codes.ADV_TYPE_REPEATER, LoginOutcome.Rejected))
         assertEquals(AdminSession.None, RepeaterReadout.session(Codes.ADV_TYPE_REPEATER, LoginOutcome.NoAnswer))
-        assertEquals("The node refused that password.", RepeaterReadout.failure(LoginOutcome.Rejected))
+        assertEquals("O nó recusou essa senha.", RepeaterReadout.failure(LoginOutcome.Rejected))
         // Silence must not claim the password was wrong.
         assertTrue("may have refused" in RepeaterReadout.failure(LoginOutcome.NoAnswer)!!)
         assertNull(RepeaterReadout.failure(ok(true)))
@@ -49,10 +49,10 @@ class RepeaterReadoutTest {
             rxAirSeconds = 540,
         )
         val rows = RepeaterReadout.status(s).flatMap { it.rows }.associate { it.label to it.value }
-        assertEquals("-95 dBm / 7.3 dB", rows["Last RSSI / SNR"]) // fixed() rounds half up
-        assertEquals("-112 dBm", rows["Noise floor"])
-        assertEquals("2.5 %", rows["Channel utilisation"]) // (360+540)/36000
-        assertEquals("1200 / 800", rows["Received / sent"])
+        assertEquals("-95 dBm / 7.3 dB", rows["Último RSSI / SNR"]) // fixed() rounds half up
+        assertEquals("-112 dBm", rows["Nível de ruído"])
+        assertEquals("2.5 %", rows["Utilização do canal"]) // (360+540)/36000
+        assertEquals("1200 / 800", rows["Recebidos / enviados"])
         assertTrue(rows.getValue("Battery").startsWith("4.10 V"))
     }
 }

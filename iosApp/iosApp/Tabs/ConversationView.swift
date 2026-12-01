@@ -120,10 +120,8 @@ struct ConversationView: View {
             roomBanner
             if let target = replyingTo { replyBanner(target) }
             mentionSuggestions
-            if let counter = ComposerBudget.shared.counter(text: draft, budget: budget) {
-                Text(counter).font(.caption2).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 12)
-            }
+            Text(ComposerBudget.shared.counter(text: draft, budget: budget)).font(.caption2).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 12)
             HStack {
                 TextField(isChannel ? "Message channel…" : "Message…", text: $draft, axis: .vertical)
                     .lineLimit(1...4)

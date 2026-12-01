@@ -28,11 +28,11 @@ class RadioFactsTest {
     fun theRadioReadsAsItDoesOnHardware() {
         val f = facts(b = BatteryAndStorage(3920, null, null))
         // 910.525 MHz is the reading confirmed against a real radio.
-        assertEquals("910.525 MHz", f["Frequency"])
-        assertEquals("250 kHz", f["Bandwidth"])
-        assertEquals("SF10", f["Spreading factor"])
-        assertEquals("4/5", f["Coding rate"])
-        assertEquals("22 dBm (max 30)", f["TX power"])
+        assertEquals("910.525 MHz", f["Frequência"])
+        assertEquals("250 kHz", f["Largura de banda"])
+        assertEquals("SF10", f["Fator de espalhamento"])
+        assertEquals("4/5", f["Taxa de codificação"])
+        assertEquals("22 dBm (max 30)", f["Potência de transmissão"])
         assertEquals("3.92 V · ~76%", f["Battery"])
         assertEquals("RAK 4631 · v1.16.0", f["Device"])
         assertEquals("2 bytes", f["Hop hash"])
@@ -41,7 +41,7 @@ class RadioFactsTest {
 
     @Test
     fun aNarrowBandwidthKeepsItsFraction() {
-        assertEquals("62.5 kHz", facts(s = self(bwHz = 62_500))["Bandwidth"])
+        assertEquals("62.5 kHz", facts(s = self(bwHz = 62_500))["Largura de banda"])
     }
 
     @Test

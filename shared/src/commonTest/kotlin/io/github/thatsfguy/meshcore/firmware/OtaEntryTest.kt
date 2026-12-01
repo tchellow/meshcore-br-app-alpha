@@ -254,10 +254,10 @@ class OtaEntryTest {
     @Test
     fun `a node refusing a command is reported in its own words`() {
         val state = OtaEntry.ProvingTheNodeAnswers(sentAt = 1_000_000L)
-        val rows = listOf(sent("ver", 1_000_000L), heard("??o: ver", 1_000_400L))
+        val rows = listOf(sent("ver", 1_000_000L), heard("??: ver", 1_000_400L))
         val gaveUp = OtaEntry.advance(state, rows, now = 1_000_500L) as OtaEntry.GaveUp
         assertTrue(
-            gaveUp.reason.contains("??o: ver"),
+            gaveUp.reason.contains("??: ver"),
             "the node's own reply is missing: ${gaveUp.reason}",
         )
     }

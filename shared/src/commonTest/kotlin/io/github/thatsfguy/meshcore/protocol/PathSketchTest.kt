@@ -155,7 +155,7 @@ class PathSketchTest {
         val s = PathSketch.build(
             listOf(
                 known("R1", 43.0, -85.0),
-                unidentified("??o"),
+                unidentified("??"),
                 known("R3", 43.0, -84.0),
             ),
         )
@@ -173,7 +173,7 @@ class PathSketchTest {
     fun `an unidentified endpoint is not placed either`() {
         val s = PathSketch.build(
             listOf(
-                unidentified("??o"),
+                unidentified("??"),
                 known("R1", 43.0, -85.0),
                 known("R2", 43.0, -84.0),
             ),
@@ -215,10 +215,10 @@ class PathSketchTest {
 
     @Test
     fun `nothing placeable means no segments and an honest summary`() {
-        val s = PathSketch.build(listOf(noPosition("companion"), unidentified("??o")))
+        val s = PathSketch.build(listOf(noPosition("companion"), unidentified("??")))
         assertTrue(s.isEmpty)
         assertTrue(s.segments.isEmpty())
-        assertTrue(s.summary().contains("None"))
+        assertTrue(s.summary().contains("nenhum"))
     }
 
     @Test
@@ -226,7 +226,7 @@ class PathSketchTest {
         val s = PathSketch.build(emptyList())
         assertTrue(s.nodes.isEmpty())
         assertTrue(s.segments.isEmpty())
-        assertTrue(s.summary().contains("No route"))
+        assertTrue(s.summary().contains("Nenhuma rota"))
     }
 
     @Test
@@ -263,22 +263,22 @@ class PathSketchTest {
             listOf(
                 noPosition("companion"),
                 known("R1", 43.0, -85.0),
-                unidentified("??o"),
+                unidentified("??"),
                 known("R3", 43.0, -84.0),
             ),
         )
         val summary = s.summary()
-        assertTrue(summary.contains("2 of 4 located"), summary)
-        assertTrue(summary.contains("1 placed approximately"), summary)
-        assertTrue(summary.contains("1 not placed"), summary)
+        assertTrue(summary.contains("2 de 4 localizados"), summary)
+        assertTrue(summary.contains("1 posicionados aproximadamente"), summary)
+        assertTrue(summary.contains("1 sem localização"), summary)
     }
 
     @Test
     fun `the legend explains both non-solid styles`() {
         // A dotted line and a dashed line mean different things, and an
         // unexplained convention is its own kind of overclaim.
-        assertTrue(PathSketch.LEGEND.contains("dotted"))
-        assertTrue(PathSketch.LEGEND.contains("dashed"))
+        assertTrue(PathSketch.LEGEND.contains("pontilhada"))
+        assertTrue(PathSketch.LEGEND.contains("tracejada"))
     }
 
     @Test

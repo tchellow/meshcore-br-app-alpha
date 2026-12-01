@@ -89,7 +89,7 @@ class NodeTabsTest {
 
     @Test
     fun `the spoken label carries the count`() {
-        assertEquals("Repeaters, 3 new", NodeTabsModel.spokenLabel(NodeTab.Repeaters, 3))
+        assertEquals("Repetidores, 3 novos", NodeTabsModel.spokenLabel(NodeTab.Repeaters, 3))
         assertEquals("Repeaters", NodeTabsModel.spokenLabel(NodeTab.Repeaters, 0))
     }
 
@@ -117,7 +117,7 @@ class NodeTabsTest {
 
     @Test
     fun `the list keeps saying what it is hiding`() {
-        assertEquals("Hiding 2 nodes not added", NodeTabsModel.hiddenNote(NodeTab.Repeaters, all, hidden = true))
+        assertEquals("Ocultando 2 nós não adicionados", NodeTabsModel.hiddenNote(NodeTab.Repeaters, all, hidden = true))
         assertEquals("Hiding 1 node not added", NodeTabsModel.hiddenNote(NodeTab.Rooms, all, hidden = true))
         assertEquals("Hiding nodes not added", NodeTabsModel.hiddenNote(NodeTab.Sensors, all, hidden = true))
         assertEquals(null, NodeTabsModel.hiddenNote(NodeTab.Repeaters, all, hidden = false))

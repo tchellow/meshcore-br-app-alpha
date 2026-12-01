@@ -29,7 +29,7 @@ class HeardReachTest {
     @Test
     fun directWithoutADirectReadingSaysDirectAlone() {
         // Heard direct before the direct signal was recorded (pre-0.10.5).
-        assertEquals("direct", HeardReach.of(0, null))
+        assertEquals("direto", HeardReach.of(0, null))
     }
 
     @Test

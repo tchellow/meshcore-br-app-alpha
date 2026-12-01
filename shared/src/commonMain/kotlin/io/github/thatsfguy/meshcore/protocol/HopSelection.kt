@@ -180,7 +180,7 @@ object HopSelection {
 
     /** Free-text rendering of a selection, for the advanced field. */
     fun toTokens(hops: List<Hop>, hashWidth: Int): String =
-        hops.joinToString(" ") { it.hashHex(hashWidth) ?: (it.rawHash ?: "??o") }
+        hops.joinToString(" ") { it.hashHex(hashWidth) ?: (it.rawHash ?: "??") }
 
     private fun String.isHex(): Boolean =
         isNotEmpty() && all { it.digitToIntOrNull(16) != null }

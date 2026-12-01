@@ -84,19 +84,19 @@ object RegionPanel {
     /**
      * Null when [reply] means the write was taken; otherwise the sentence
      * saying it wasn't. One rule for every region write — silence, "Err"
-     * and "??o" all stop (Android's panel checked "Err" only).
+     * and "??" all stop (Android's panel checked "Err" only).
      */
     fun refusal(command: String, reply: String?): String? = when {
         reply == null -> "Nenhuma resposta ao comando `$command` — você está conectado e ao alcance?"
         RegionAdmin.treeStepRefused(reply) ->
-            "`$command`: ${reply.trim()}" + if (reply.trim().startsWith("??o")) " (é necessário firmware 1.16 ou superior)" else ""
+            "`$command`: ${reply.trim()}" + if (reply.trim().startsWith("??")) " (é necessário firmware 1.16 ou superior)" else ""
         else -> null
     }
 
     const val UNSAVED =
         "Não salvo: as alterações de região ficam na memória RAM até executar \"Salvar no nó\". Se o nó reiniciar antes disso, as alterações serão perdidas."
     const val NOT_A_TREE =
-        "A resposta do nó não contém uma estrutura de regiões. Firmwares sem suporte a regiões respondem \"??o: region\"."
+        "A resposta do nó não contém uma estrutura de regiões. Firmwares sem suporte a regiões respondem \"??: region\"."
     const val EMPTY = "Nenhuma região definida."
     const val TRUNCATED =
         "A lista ocupou todo o espaço da resposta do nó, por isso algumas regiões não foram exibidas. O comando `region list allowed` no console mostra todos os nomes."

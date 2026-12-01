@@ -26,8 +26,8 @@ class SignalReadoutTest {
 
     @Test
     fun `the firmware's clamp is not reported as a measurement`() {
-        assertEquals("-120 dBm or lower", SignalReadout.noiseFloor(-120))
-        assertEquals("-120 dBm or lower", SignalReadout.noiseFloor(-125))
+        assertEquals("-120 dBm ou menos", SignalReadout.noiseFloor(-120))
+        assertEquals("-120 dBm ou menos", SignalReadout.noiseFloor(-125))
     }
 
     @Test
@@ -40,19 +40,19 @@ class SignalReadoutTest {
         // With counters: zero received is decisive even if the radio's
         // fields hold leftovers.
         assertEquals(
-            "Nothing received since the radio started",
+            "Nada recebido desde que o rádio foi iniciado",
             SignalReadout.lastPacket(radio(), packets(received = 0)),
         )
         // Without counters: the untouched all-zero state.
         assertEquals(
-            "Nothing received since the radio started",
+            "Nada recebido desde que o rádio foi iniciado",
             SignalReadout.lastPacket(radio(rssi = 0, snr = 0.0), null),
         )
     }
 
     @Test
     fun `counters say errors in the singular and plural`() {
-        assertEquals("12 received · 5 sent · 1 receive error", SignalReadout.counters(packets(12, 1)))
+        assertEquals("12 recebidos · 5 enviados · 1 erro de recepção", SignalReadout.counters(packets(12, 1)))
         assertEquals("12 received · 5 sent · 3 receive errors", SignalReadout.counters(packets(12, 3)))
         assertNull(SignalReadout.counters(null))
     }
@@ -65,7 +65,7 @@ class SignalReadoutTest {
         assertNull(w.range())
         w.add(0)
         w.add(-104)
-        assertEquals("low -112 · high -104 dBm over 2 readings", w.range())
+        assertEquals("mín. -112 · máx. -104 dBm em 2 leituras", w.range())
     }
 
     @Test
@@ -73,6 +73,6 @@ class SignalReadoutTest {
         val w = SignalReadout.NoiseWatch()
         w.add(-90) // old spike, will fall out
         repeat(SignalReadout.NoiseWatch.MAX_SAMPLES) { w.add(-115) }
-        assertEquals("low -115 · high -115 dBm over 60 readings", w.range())
+        assertEquals("mín. -115 · máx. -115 dBm em 60 leituras", w.range())
     }
 }

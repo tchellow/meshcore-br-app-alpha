@@ -242,7 +242,7 @@ class RemoteSettingsForm {
          * Commands that change or erase something — confirmed first.
          * `start ota` is left out (firmware updates are not on iOS), and
          * `get acl` too: it answers only the serial console, so over the
-         * air it can only ever reply "??o" — the access list is the binary
+         * air it can only ever reply "??" — the access list is the binary
          * request on the Status screen.
          */
         val MAINTENANCE_DESTRUCTIVE: List<String> = listOf("reboot", "clear stats", "log erase", "erase")

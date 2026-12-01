@@ -12,10 +12,10 @@ class RegionAdminTreeTest {
     @Test
     fun aRefusalOrSilenceStopsTheSequence() {
         assertTrue(RegionAdmin.treeStepRefused(null))
-        assertTrue(RegionAdmin.treeStepRefused("Err - ??o")) // firmware before 1.16
+        assertTrue(RegionAdmin.treeStepRefused("Err - ??")) // firmware before 1.16
         assertTrue(RegionAdmin.treeStepRefused("Err - unknown jump: x"))
         assertTrue(RegionAdmin.treeStepRefused("Err - save failed"))
-        assertTrue(RegionAdmin.treeStepRefused("??o: region"))
+        assertTrue(RegionAdmin.treeStepRefused("??: region"))
         assertFalse(RegionAdmin.treeStepRefused("*\n midwest F\n  mi F"))
         assertFalse(RegionAdmin.treeStepRefused(" default scope is now mi"))
         assertFalse(RegionAdmin.treeStepRefused("OK"))

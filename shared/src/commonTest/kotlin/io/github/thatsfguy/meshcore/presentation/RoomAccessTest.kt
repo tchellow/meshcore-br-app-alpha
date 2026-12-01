@@ -112,12 +112,12 @@ class RoomAccessTest {
     @Test
     fun aRoomOpenedWithoutSigningInSaysSoAndOffersSignIn() {
         assertNotNull(roomAccessNotice(AdminSession.None))
-        assertEquals("Sign in", roomAccessAction(AdminSession.None))
+        assertEquals("Entrar", roomAccessAction(AdminSession.None))
     }
 
     @Test
     fun aReadOnlyGuestIsOfferedAnotherSignIn() {
-        assertEquals("Sign in again", roomAccessAction(AdminSession.Guest))
+        assertEquals("Entrar novamente", roomAccessAction(AdminSession.Guest))
     }
 
     @Test
@@ -130,7 +130,7 @@ class RoomAccessTest {
 
     @Test
     fun memberHasItsOwnChip() {
-        assertEquals("MEMBER", AdminSession.Member.chipLabel)
+        assertEquals("MEMBRO", AdminSession.Member.chipLabel)
     }
 
     @Test

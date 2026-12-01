@@ -43,17 +43,17 @@ class TelemetryFetchTest {
     @Test
     fun silenceAfterRepairPointsAtReachAndTheClientTable() {
         val m = TelemetryFetch.NoAnswer(clientTable = true).message!!
-        assertTrue("out of reach" in m, m)
+        assertTrue("fora de alcance" in m, m)
         // The one fix the user can make: be known to the node.
         assertTrue("sign in" in m, m)
         // Not the companion's per-contact permission story.
-        assertFalse("permission" in m, m)
+        assertFalse("permissão" in m, m)
     }
 
     @Test
     fun aCompanionsSilenceIsAboutItsPermissions() {
         val m = TelemetryFetch.NoAnswer(clientTable = false).message!!
-        assertTrue("permission" in m, m)
+        assertTrue("permissão" in m, m)
         assertNotEquals(TelemetryFetch.NoAnswer(clientTable = true).message, m)
     }
 

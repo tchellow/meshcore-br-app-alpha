@@ -887,7 +887,7 @@ fun RemoteSettingsForm(
                                 if (RegionAdmin.treeStepRefused(reply)) {
                                     refused = "$node não aceitou o comando `$command`: " +
                                         (reply?.trim()?.let { r ->
-                                            if (r.contains("??o")) "$r (requer firmware 1.16 ou superior)" else r
+                                            if (r.contains("??")) "$r (requer firmware 1.16 ou superior)" else r
                                         } ?: "sem resposta")
                                     break
                                 }

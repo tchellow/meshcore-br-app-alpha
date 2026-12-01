@@ -249,7 +249,7 @@ class ConfigBackupRepository(
             }
             if (ok) restored++
         }
-        if (restored < opened.size && skipped.none { it.startsWith("segredo desconhecido") }) {
+        if (restored < opened.size && skipped.none { it.startsWith("slot de segredo desconhecido") }) {
             // The Keystore refusing to seal is the usual cause; the app
             // does not fall back to plaintext, so say what happened.
             skipped += "${opened.size - restored} segredo(s) não puderam ser armazenados no Android Keystore"

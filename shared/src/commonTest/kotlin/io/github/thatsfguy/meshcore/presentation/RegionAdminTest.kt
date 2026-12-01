@@ -107,7 +107,7 @@ class RegionAdminTest {
         // v1.15.0's CommonCLI has no flood.max.unscoped.
         assertEquals(false, RegionAdmin.supportsHopLimit("v1.15.0-dee3e26 (Build: 1-Apr-2026)"))
         assertEquals(false, RegionAdmin.supportsHopLimit("v1.9.1"))
-        assertNull(RegionAdmin.supportsHopLimit("??o: ver"))
+        assertNull(RegionAdmin.supportsHopLimit("??: ver"))
         assertNull(RegionAdmin.supportsHopLimit(null))
     }
 
@@ -216,8 +216,8 @@ class RegionAdminTest {
     fun theLimitIsDescribedAsTheFirmwareAppliesIt() {
         // Dropped when hops already taken >= limit: 3 relays what came
         // through at most 2 repeaters.
-        assertEquals("Relayed only when it has come through 2 repeaters or fewer.", RegionAdmin.describeNearby(3))
-        assertEquals("Relayed only when it has come through 1 repeater or fewer.", RegionAdmin.describeNearby(2))
-        assertEquals("Relayed only when heard straight from the sender.", RegionAdmin.describeNearby(1))
+        assertEquals("Retransmitido somente quando tiver passado por 2 repeaters or fewer.", RegionAdmin.describeNearby(3))
+        assertEquals("Retransmitido somente quando tiver passado por 1 repeater or fewer.", RegionAdmin.describeNearby(2))
+        assertEquals("Retransmitido somente quando recebido diretamente do remetente.", RegionAdmin.describeNearby(1))
     }
 }

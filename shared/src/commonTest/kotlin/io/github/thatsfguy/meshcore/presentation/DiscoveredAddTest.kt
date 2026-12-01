@@ -19,13 +19,13 @@ class DiscoveredAddTest {
     @Test
     fun aFullRadioIsNotBlamedOnTheSignature() {
         val full = DiscoveredAdd.message(AddOutcome.TableFull, "Node")
-        assertTrue("full" in full)
+        assertTrue("cheia" in full)
         assertFalse("signature" in full)
         assertFalse("verify" in full)
     }
 
     @Test
     fun successNamesTheNode() {
-        assertEquals("Added Kent Hill", DiscoveredAdd.message(AddOutcome.Added, "Kent Hill"))
+        assertEquals("Kent Hill adicionado", DiscoveredAdd.message(AddOutcome.Added, "Kent Hill"))
     }
 }

@@ -66,64 +66,64 @@ object RekeyFlow {
         r.refusal?.let { return listOf(it) }
 
         val key = r.newPublicKeyHex ?: return listOf(
-            "Sem resposta. The change may or may not have applied — a node keeps its old key " +
-                "até que reinicie; por isso, não há como confirmar a alteração lendo os dados novamente.",
+            "Sem resposta. A alteração pode ou não ter sido aplicada — o nó mantém a chave antiga " +
+                "até reiniciar, então não há nada que possa ser lido de volta para confirmar.",
         )
 
         r.mismatchedWith?.let { expected ->
             return listOf(
-                "Atenção: o nó informou $key, mas a chave enviada deveria gerar " +
-                    "O resultado esperado era $expected. A resposta veio de outro nó ou a chave não corresponde " +
-                    "à identidade esperada, ou o comando foi alterado no caminho. Nenhuma alteração " +
-                    "foi feita neste aplicativo.",
+                "Pare. O nó informou $key, mas a chave enviada deveria ter gerado " +
+                    "$expected. Quem respondeu não é o nó para o qual esta chave foi " +
+                    "gerada, ou o comando foi alterado no caminho. Nada foi alterado " +
+                    "neste aplicativo.",
             )
         }
 
-        val lines = mutableListOf("O nó aceitou a chave. Sua nova identidade é $key.")
+        val lines = mutableListOf("O nó aceitou a chave. A nova identidade dele é $key.")
 
         if (r.adopted) {
-            lines += "Adicionada como novo contato, mantendo o nome antigo, " +
-                "favourite mark, its Bluetooth address and its saved password — so it " +
-                "É necessário aguardar que o nó seja detectado novamente."
+            lines += "Adicionado aqui como um novo contato, com o nome do antigo, a marca " +
+                "de favorito, o endereço Bluetooth e a senha salva — então não é preciso " +
+                "esperar que ele anuncie."
         } else {
-            lines += "The new identity could NOT be written to este rádio's contact " +
-                "ela só aparecerá quando o nó anunciar novamente."
+            lines += "A nova identidade NÃO pôde ser gravada na lista de contatos deste " +
+                "rádio, então ela só vai aparecer quando o nó anunciar novamente."
         }
 
         when {
             !r.rebootRequested ->
-                lines += "O nó não foi reiniciado e ainda está usando a chave antiga. A " +
-                    "nova chave será aplicada na próxima reinicialização."
+                lines += "Não reiniciado, então o nó continua usando a chave antiga. Ele " +
+                    "passa a usar a nova na próxima reinicialização."
 
             !r.rebootSent ->
-                lines += "The reboot was NOT sent — este rádio would not transmit it. The " +
+                lines += "A reinicialização NÃO foi enviada — este rádio não a transmitiu. O " +
                     "nó continua usando a chave antiga."
 
             else -> lines += when (r.probe) {
                 Probe.CONFIRMED ->
-                    "Reiniciado: a nova identidade respondeu ao login, confirmando que está " +
-                        "ativa e usando a nova chave."
+                    "Reiniciado: a nova identidade respondeu a um login, o que prova que ela " +
+                        "está ativa e usando a nova chave."
 
                 Probe.REJECTED ->
-                    "A nova identidade respondeu, mas recusou a senha. " +
-                        "O nó reiniciou; a senha não foi mantida. Entre " +
-                        "novamente de forma manual."
+                    "Algo respondeu como a nova identidade e recusou a senha. " +
+                        "O nó reiniciou; a senha não foi mantida, então entre " +
+                        "novamente à mão."
 
                 Probe.NO_PASSWORD ->
-                    "Reinicialização enviada. Não há senha salva para este nó, portanto não foi possível " +
-                        "not be checked — sign in to the new entry to confirm."
+                    "Reinicialização enviada. Não há senha salva para este nó, então não foi " +
+                        "possível verificar — entre no novo contato para confirmar."
 
                 Probe.SILENT, Probe.NOT_ATTEMPTED ->
-                    "Reboot sent, and not yet confirmed — nothing answered as the new " +
-                        "identidade. O nó pode demorar para voltar, e a reinicialização não " +
-                        "gera confirmação, portanto isso ainda não significa falha. Entre " +
-                        "na nova identificação dentro de um ou dois minutos."
+                    "Reinicialização enviada, ainda sem confirmação — nada respondeu como a nova " +
+                        "identidade. Um nó demora para voltar, e uma reinicialização nunca é " +
+                        "confirmada, então isso ainda não é uma falha. Entre no novo contato " +
+                        "em um ou dois minutos."
             }
         }
 
         if (r.adopted) {
-            lines += "A identificação antiga foi mantida: até que o nó reinicie de fato, ela " +
-                "continua ativa. Remova-a quando a nova identidade responder."
+            lines += "O contato antigo foi mantido: até o nó reiniciar de fato, ele ainda " +
+                "é o que está ativo. Apague-o quando a nova identidade estiver respondendo."
         }
         return lines
     }

@@ -33,7 +33,7 @@ object AccessList {
      * SERIAL console (`main.cpp` calls `handleCommand(0, …)`) — and it
      * writes its output with `Serial.println`, setting `reply[0] = 0`.
      * So over the air it matches nothing, answers nothing, and the node
-     * says `??o: acl`, which reads like a firmware that is too old rather
+     * says `??: acl`, which reads like a firmware that is too old rather
      * than a request that was never answerable.
      *
      * The binary request is the supported route

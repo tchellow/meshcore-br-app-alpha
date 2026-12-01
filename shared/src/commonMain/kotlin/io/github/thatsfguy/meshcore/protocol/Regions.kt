@@ -239,7 +239,7 @@ object Regions {
      *
      * One leading space per level, the wildcard `*` at the root, ` F` when
      * flood is allowed, `^` on the home region. Returns null for anything
-     * not in that shape — firmware without regions answers `??o: region`
+     * not in that shape — firmware without regions answers `??: region`
      * — and the caller shows the reply verbatim rather than as "no
      * regions", which is a different claim.
      *

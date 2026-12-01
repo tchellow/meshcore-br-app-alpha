@@ -80,13 +80,13 @@ class RoutingTest {
         val lines = Routing(FakeRadio()).trace(c, 2)
         assertTrue(lines.single().startsWith("No stored route to trace"))
         val silent = Routing(FakeRadio(trace = null)).trace(contact(0x42, "b389c985"), 2)
-        assertTrue(silent.single().startsWith("No reply."))
+        assertTrue(silent.single().startsWith("Sem resposta."))
     }
 
     @Test
     fun silenceFromAChatNodeIsNotTakenAsDeafness() = runTest {
         val chat = Routing(FakeRadio()).check(contact(0xFF), emptyMap())
-        assertTrue("most radios only answer" in chat, chat)
+        assertTrue("a maioria dos rádios só responde" in chat, chat)
         val rptr = Routing(FakeRadio()).check(contact(0xFF, type = Codes.ADV_TYPE_REPEATER), emptyMap())
         assertTrue("They may not hear you" in rptr, rptr)
     }
@@ -125,12 +125,12 @@ class RoutingTest {
     fun aPingWarnsWhenAnotherNodeSharesTheHash() = runTest {
         val r = FakeRadio(trace = TraceResult(1, 0, 1, 2, listOf("aaaa"), listOf(6.5, -1.0)))
         val line = Routing(r).ping(al, 2, listOf(al, "aaaa" + "bb".repeat(30))) { 0 }
-        assertTrue("1 other known node shares this hop hash" in line, line)
+        assertTrue("1 other known nó compartilha este hash de salto" in line, line)
     }
 
     @Test
     fun silenceOrAnUnexpressibleWidthIsSaid() = runTest {
-        assertTrue(Routing(FakeRadio(trace = null)).ping(al, 2, emptyList()) { 0 }.startsWith("No reply."))
+        assertTrue(Routing(FakeRadio(trace = null)).ping(al, 2, emptyList()) { 0 }.startsWith("Sem resposta."))
         assertTrue("3-byte hop hashes" in Routing(FakeRadio()).ping(al, 3, emptyList()) { 0 })
     }
 

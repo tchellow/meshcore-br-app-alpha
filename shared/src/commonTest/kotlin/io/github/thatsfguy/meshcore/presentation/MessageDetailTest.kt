@@ -33,7 +33,7 @@ class MessageDetailTest {
 
     @Test
     fun routedIsNeverCalledDirect() {
-        assertEquals("routed", MessageDetail.hopsLabel(-1))
+        assertEquals("Roteada: o remetente tinha uma rota, mas não foi registrado o número de saltos", MessageDetail.hopsLabel(-1))
         assertEquals("direct", MessageDetail.hopsLabel(0))
         assertEquals("1 hop", MessageDetail.hopsLabel(1))
         assertTrue(MessageDetail.arrivalLabel(-1)!!.startsWith("Routed"))
@@ -53,7 +53,7 @@ class MessageDetailTest {
         val r = MessageDetail.arrival(msg(hops = 2, path = "b389c985", width = 2), contacts, null, null)
         assertEquals("Arrived via 2 repeater(s), listed in the order it travelled.", r.summary)
         assertEquals("↑ sender", r.steps.first())
-        assertEquals("↓ this radio", r.steps.last())
+        assertEquals("↓ este rádio", r.steps.last())
         assertTrue(r.steps[1].startsWith("1. ") && "Ridge" in r.steps[1], r.steps.toString())
         assertTrue("13 Mile" in r.steps[2], r.steps.toString())
     }
@@ -70,7 +70,7 @@ class MessageDetailTest {
     @Test
     fun theFooterQualifiesSignalAndShowsRepeatsForOurOwn() {
         val inbound = MessageDetail.bubbleFooter(msg(hops = 2, snr = 6.5))!!
-        assertTrue(inbound.startsWith("2 hops"), inbound)
+        assertTrue(inbound.startsWith("2 saltos"), inbound)
         assertEquals(MessageSignal.bubble(6.5, 2), inbound.substringAfter(" · "))
         assertEquals("↻ 2", MessageDetail.bubbleFooter(msg(outgoing = true, repeats = "b389c985", repeatWidth = 2)))
         assertNull(MessageDetail.bubbleFooter(msg(outgoing = true)))
@@ -101,7 +101,7 @@ class MessageDetailTest {
         assertEquals("0000002a", MessageDetail.ackHex(42))
         assertEquals("deadbeef", MessageDetail.ackHex(0xDEADBEEFL))
         assertEquals(null, MessageDetail.ackHex(null))
-        assertEquals("(none) — unauthenticated", MessageDetail.senderLine(" "))
+        assertEquals("(nenhum) — não autenticada", MessageDetail.senderLine(" "))
         assertEquals("Bob — unauthenticated", MessageDetail.senderLine("Bob"))
         assertEquals("3 bytes", MessageDetail.lengthLine("hé"), "bytes on the wire, not characters")
     }

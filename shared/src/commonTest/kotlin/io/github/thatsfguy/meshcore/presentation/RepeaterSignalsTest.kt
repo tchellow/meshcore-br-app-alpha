@@ -80,7 +80,7 @@ class RepeaterSignalsTest {
         assertFalse(s.provenRelay)
         assertFalse(RepeaterSignals.matches(s, Rules(relaysMyTraffic = true, heardDirect = false)))
         assertEquals(
-            "its route hash is shared, so relays can't be credited",
+            "o hash da rota é compartilhado, então não é possível atribuir o mérito aos repetidores",
             RepeaterSignals.describe(s),
         )
     }
@@ -113,8 +113,8 @@ class RepeaterSignalsTest {
     @Test
     fun `a node with nothing to show says nothing`() {
         assertNull(RepeaterSignals.describe(RepeaterSignals.Signals(0, false, false)))
-        // One relay is below the threshold, so only "heard direct" is said.
-        assertEquals("heard direct", RepeaterSignals.describe(RepeaterSignals.Signals(1, false, true)))
+        // One relay is below the threshold, so only "ouvido diretamente" is said.
+        assertEquals("ouvido diretamente", RepeaterSignals.describe(RepeaterSignals.Signals(1, false, true)))
         assertEquals(
             "heard direct · relayed 4 messages you received",
             RepeaterSignals.describe(RepeaterSignals.Signals(4, false, true)),
