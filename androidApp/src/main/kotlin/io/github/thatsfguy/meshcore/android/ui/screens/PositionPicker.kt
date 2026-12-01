@@ -55,7 +55,7 @@ fun PositionPickerDialog(
     // A radio with no fix reports 0,0, and starting the map there drops
     // the user in the Gulf of Guinea — six thousand kilometres from the
     // only place the answer can be. It is not that we know nothing about
-    // where this radio is: it is on a mesh whose repeaters we CAN place,
+    // where este rádio is: it is on a mesh whose repeaters we CAN place,
     // and a LoRa mesh is tens of kilometres across. So fall back to the
     // last camera, then to the middle of the nodes we know, and only
     // then to the world view — which is what "we truly have no idea"
@@ -99,7 +99,7 @@ fun PositionPickerDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Pick a position") },
+        title = { Text("Escolher uma localização") },
         text = {
             Column {
                 Box(
@@ -138,15 +138,15 @@ fun PositionPickerDialog(
                     modifier = Modifier.padding(top = 8.dp),
                 )
                 Text(
-                    "This position is broadcast to the whole mesh in your adverts — " +
-                        "anyone in radio range, and anyone they relay to, can see it.",
+                    "Esta localização é transmitida para toda a rede mesh nos seus anúncios — " +
+                        "qualquer pessoa ao alcance do rádio, assim como quem receber a retransmissão, poderá vê-la.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
                 if (!tilesEnabled) {
                     Text(
-                        "Map tiles are off, so the canvas stays blank — the coordinates " +
-                            "above still track the crosshair.",
+                        "Os mapas estão desativados, por isso a área ficará em branco — as coordenadas " +
+                            "acima continuarão acompanhando o marcador central.",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -154,8 +154,8 @@ fun PositionPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = { onPick(centre.first, centre.second) }) { Text("Use this") }
+            TextButton(onClick = { onPick(centre.first, centre.second) }) { Text("Usar esta localização") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }

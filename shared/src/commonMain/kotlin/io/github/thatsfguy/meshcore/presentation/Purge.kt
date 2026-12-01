@@ -10,36 +10,36 @@ package io.github.thatsfguy.meshcore.presentation
  * word: "Are you sure?" is not consent when you can't see the list.
  */
 object Purge {
-    const val TITLE = "Purge local data"
-    const val HINT = "Deletes this phone's copy of everything. It does NOT touch the radio: its " +
-        "contact list, channel slots and identity are on the device and stay there."
-    const val CONFIRM_WORD = "PURGE"
+    const val TITLE = "Apagar dados locais"
+    const val HINT = "Apaga somente a cópia de todos os dados armazenados neste celular. O rádio NÃO é afetado: " +
+        "a lista de contatos, os canais e a identidade permanecem no dispositivo."
+    const val CONFIRM_WORD = "APAGAR"
 
     val DELETES = listOf(
-        "Every message, in every conversation",
-        "The cached contact list and channel names",
-        "Path history and the discovery inbox",
-        "Nicknames, pins, mutes, and region labels",
+        "Todas as mensagens, de todas as conversas",
+        "A lista de contatos em cache e os nomes dos canais",
+        "O histórico de rotas e a caixa de descoberta",
+        "Apelidos, itens fixados, conversas silenciadas e nomes das regiões",
     )
     val KEEPS = listOf(
-        "Anything on the radio — contacts, channels and its identity stay",
-        "Messages other people received from you",
+        "Nada que esteja no rádio — contatos, canais e identidade permanecem",
+        "Mensagens que outras pessoas receberam de você",
     )
-    const val NO_RECOVERY = "Your message history cannot be recovered — the radio does not keep a copy to re-sync from."
-    const val SECRETS_TOGGLE = "Also forget stored keys and passwords"
+    const val NO_RECOVERY = "O histórico de mensagens não pode ser recuperado — o rádio não mantém uma cópia para sincronização."
+    const val SECRETS_TOGGLE = "Apagar também as chaves e senhas armazenadas"
 
     fun secretsWarning(what: String): String =
-        "$what go too. Channels you have no other copy of the key for become unreadable."
+        "$what também serão apagados. Os canais cujas chaves não tenham outra cópia ficarão inacessíveis."
 
     /** Whether the typed confirmation arms the Purge button. */
     fun armed(typed: String): Boolean = typed.trim().equals(CONFIRM_WORD, ignoreCase = true)
 
     /** What a purge removed, as facts. Null counts are stores this phone doesn't keep. */
     fun result(messages: Int, contacts: Int?, channels: Int?, alsoSecrets: Boolean): String = buildString {
-        val parts = listOfNotNull("$messages message(s)", contacts?.let { "$it contact(s)" }, channels?.let { "$it channel(s)" })
-        append("Purged ")
+        val parts = listOfNotNull("$messages mensagem(ns)", contacts?.let { "$it contato(s)" }, channels?.let { "$it canal(is)" })
+        append("Dados apagados: ")
         append(parts.joinToString(", "))
-        if (alsoSecrets) append(", and all stored keys and passwords")
-        append(". The radio was not touched.")
+        if (alsoSecrets) append(", incluindo todas as chaves e senhas armazenadas")
+        append(". O rádio não foi afetado.")
     }
 }

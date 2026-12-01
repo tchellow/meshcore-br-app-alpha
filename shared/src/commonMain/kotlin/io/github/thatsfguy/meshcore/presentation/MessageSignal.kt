@@ -8,7 +8,7 @@ import kotlin.math.roundToLong
  *
  * The SNR the radio reports is the signal of the LAST TRANSMISSION it
  * heard — `pkt->getSNR()` on the packet as it arrived. After a relay that
- * is the last repeater's signal at this radio, not the sender's; the
+ * is the last repeater's signal at este rádio, not the sender's; the
  * sender's own signal is only ever seen when it was heard direct. A bubble
  * reading "2 hops · 6.5 dB" invited the wrong reading, so anything not
  * known to be direct says "last hop". Same rule as [HeardReach] uses for

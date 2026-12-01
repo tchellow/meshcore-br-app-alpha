@@ -69,7 +69,7 @@ fun CliHelpPanel(
         SearchField(
             query = query,
             onQueryChange = { query = it },
-            label = "Search commands",
+            label = "Buscar comandos",
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         )
         HintText(cliHelpSummary(total, role, session))
@@ -108,9 +108,9 @@ private fun CommandRow(command: CliCommand, onUse: (() -> Unit)?) {
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier.weight(1f),
             )
-            if (command.requiresConfirm) Badge("destructive", MaterialTheme.colorScheme.error)
-            if (command.sensitive) Badge("secret", MaterialTheme.colorScheme.error)
-            if (command.changesState) Badge("changes node", MaterialTheme.colorScheme.primary)
+            if (command.requiresConfirm) Badge("Destrutivo", MaterialTheme.colorScheme.error)
+            if (command.sensitive) Badge("Segredo", MaterialTheme.colorScheme.error)
+            if (command.changesState) Badge("Altera o nó", MaterialTheme.colorScheme.primary)
         }
         Text(
             command.description,
@@ -121,7 +121,7 @@ private fun CommandRow(command: CliCommand, onUse: (() -> Unit)?) {
             // Worth stating: for these the app uses a binary frame, so the
             // CLI form is documentation rather than the path we take.
             Text(
-                "app uses $it",
+                "O aplicativo usa $it",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

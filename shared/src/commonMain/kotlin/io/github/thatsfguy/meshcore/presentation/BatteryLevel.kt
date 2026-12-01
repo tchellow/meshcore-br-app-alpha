@@ -16,19 +16,17 @@ import kotlin.math.roundToInt
  * sensor and companion siblings), and `RESP_CODE_BATT_AND_STORAGE`.
  * Checked against firmware `main` at a366955 (2026-09-30).
  *
- * The number shown here is the one the node draws on its own screen:
- * `renderBatteryIndicator` in `examples/companion_radio/ui-new/UITask.cpp`
- * is a straight line from `BATT_MIN_MILLIVOLTS` 3000 to
- * `BATT_MAX_MILLIVOLTS` 4200, integer-truncated and clamped. Matching it
- * exactly means the phone and the OLED agree, which matters more than a
- * cleverer curve that would disagree with the device in your hand. It is
- * still a single-cell Li-ion assumption, so the UI marks it with `~`.
+ * Without a saved app profile, the fallback is a straight line from
+ * 3000 to 4200 mV, matching the firmware's default build values. Firmware
+ * variants can override these limits, so an app-local [BatteryProfile]
+ * lets the operator select chemistry and pack range without pretending
+ * that the firmware itself was changed. The estimate remains linear and
+ * is marked with `~`.
  *
- * Outside a plausible single-cell window there is no percentage at all.
- * The firmware itself overrides the range to 6000–8400 for a 2S board
- * (`variants/lilygo_tbeam_1w/platformio.ini`), and a 1S line would read
- * that pack as 100% until it died. A board with no battery sense
- * reports 0. Either way the honest answer is the voltage alone.
+ * The default profile only accepts a plausible single-cell range. A
+ * custom profile supplies its own plausible window for multi-cell packs;
+ * a board with no battery sense reports 0, for which voltage alone is
+ * the honest answer.
  */
 object BatteryLevel {
 
@@ -51,9 +49,20 @@ object BatteryLevel {
 
     /** 0–100, or null when the voltage does not look like one cell. */
     fun percent(millivolts: Int): Int? {
-        if (millivolts < PLAUSIBLE_MIN_MV || millivolts > PLAUSIBLE_MAX_MV) return null
+        if (millivolts !in PLAUSIBLE_MIN_MV..PLAUSIBLE_MAX_MV) return null
+        return percent(millivolts, BatteryProfile.defaults(BatteryChemistry.LI_ION_1S))
+    }
+
+    /** Estimate charge from a locally selected pack-voltage range. */
+    fun percent(millivolts: Int, profile: BatteryProfile): Int? {
+        if (millivolts <= 0 || !profile.isValid) return null
+        val headroom = 500
+        if (millivolts < profile.emptyMillivolts - headroom ||
+            millivolts > profile.fullMillivolts + headroom
+        ) return null
         // Same integer arithmetic as the firmware, truncation included.
-        val p = ((millivolts - EMPTY_MV) * 100) / (FULL_MV - EMPTY_MV)
+        val p = ((millivolts - profile.emptyMillivolts) * 100) /
+            (profile.fullMillivolts - profile.emptyMillivolts)
         return p.coerceIn(0, 100)
     }
 
@@ -61,6 +70,12 @@ object BatteryLevel {
     fun label(millivolts: Int): String {
         val volts = fixed(millivolts / 1000.0, 2) + " V"
         val p = percent(millivolts) ?: return volts
+        return "$volts · ~$p%"
+    }
+
+    fun label(millivolts: Int, profile: BatteryProfile): String {
+        val volts = fixed(millivolts / 1000.0, 2) + " V"
+        val p = percent(millivolts, profile) ?: return volts
         return "$volts · ~$p%"
     }
 

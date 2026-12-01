@@ -32,7 +32,7 @@ import io.github.thatsfguy.meshcore.engine.EngineState
 import io.github.thatsfguy.meshcore.protocol.HeardRepeats
 
 /**
- * "Who repeats me" — the repeaters carrying this node's traffic
+ * "Quem retransmite meus pacotes" — the repeaters carrying this node's traffic
  * (PARITY.md §2, `HeardRepeatsScreen`).
  *
  * The mirror of the message sheet's "Arrived via". That one is passive
@@ -64,12 +64,12 @@ fun HeardRepeatsScreen(vm: MeshCoreViewModel, nav: NavController) {
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Who repeats me",
+                title = "Quem retransmite meus pacotes",
                 vm = vm,
                 nav = nav,
                 menuActions = listOf(
-                    MenuAction("Send flood advert") { vm.sendSelfAdvert(flood = true) },
-                    MenuAction("Clear", destructive = true) { vm.clearHeardRepeats() },
+                    MenuAction("Enviar anúncio Flood") { vm.sendSelfAdvert(flood = true) },
+                    MenuAction("Limpar", destructive = true) { vm.clearHeardRepeats() },
                 ),
             )
         },
@@ -87,17 +87,17 @@ fun HeardRepeatsScreen(vm: MeshCoreViewModel, nav: NavController) {
                 onClick = { vm.sendSelfAdvert(flood = true) },
                 enabled = connected,
                 modifier = Modifier.fillMaxWidth(),
-            ) { Text("Send a flood advert") }
+            ) { Text("Enviar anúncio Flood") }
             Spacer(Modifier.height(4.dp))
             Text(
                 if (connected) {
-                    "Repeaters that relay it will appear below as their copies reach this " +
-                        "radio. Give it a minute — an advert has to travel out and come back."
+                    "Os repetidores que retransmitirem o anúncio aparecerão abaixo quando as cópias chegarem a este " +
+                        "rádio. Aguarde um minuto — o anúncio precisa percorrer a rede e retornar."
                 } else {
                     // An enabled button that cannot work reads as a broken
                     // feature rather than a missing radio.
-                    "Connect a radio first — this measures what the mesh does with your " +
-                        "transmissions, so there has to be one."
+                    "Conecte um rádio primeiro — esta função mede o que a rede mesh faz com suas " +
+                        "transmissões, portanto é necessário haver um rádio conectado."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -150,7 +150,7 @@ private fun RepeatCard(row: RepeatRow) {
                         color = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
                         Text(
-                            "Two-way",
+                            "Bidirecional",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -167,7 +167,7 @@ private fun RepeatCard(row: RepeatRow) {
             Spacer(Modifier.height(4.dp))
             Text(
                 buildString {
-                    append("Carried ${row.relayed} of your packet(s)")
+                    append("Retransmitiu ${row.relayed} pacote(s) seu(s)")
                     row.snrText?.let { append(" · $it") }
                     append(" · ${row.ageText}")
                 },

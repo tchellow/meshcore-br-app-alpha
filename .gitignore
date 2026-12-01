@@ -24,3 +24,10 @@ Thumbs.db
 
 # Unredacted screenshot originals — never commit these
 docs/screenshots/raw/
+
+# Backups locais de edição — não versionar
+*.bak
+*.bak-*
+*.bak-*.kt
+.backups/
+backups/

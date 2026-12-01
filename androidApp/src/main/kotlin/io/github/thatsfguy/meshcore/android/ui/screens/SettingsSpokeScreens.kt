@@ -85,7 +85,7 @@ private fun QueryOnEntry(
 @Composable
 fun SettingsConnectionScreen(vm: MeshCoreViewModel, nav: NavController) {
     var showAddNode by remember { mutableStateOf(false) }
-    SettingsSpoke("Connection", vm, nav) {
+    SettingsSpoke("Conexão", vm, nav) {
         ConnectionSection(vm, onAddNode = { showAddNode = true })
     }
     if (showAddNode) {
@@ -97,7 +97,7 @@ fun SettingsConnectionScreen(vm: MeshCoreViewModel, nav: NavController) {
 fun SettingsTransportsScreen(vm: MeshCoreViewModel, nav: NavController) {
     var tcpEnabled by remember { mutableStateOf(vm.prefs.tcpEnabled) }
     var showTcpWarning by remember { mutableStateOf(false) }
-    SettingsSpoke("Transports", vm, nav) {
+    SettingsSpoke("Meios de conexão", vm, nav) {
         TransportsSection(
             vm,
             tcpEnabled = tcpEnabled,
@@ -126,7 +126,7 @@ fun SettingsTransportsScreen(vm: MeshCoreViewModel, nav: NavController) {
 
 @Composable
 fun SettingsDevicePinScreen(vm: MeshCoreViewModel, nav: NavController) {
-    SettingsSpoke("Bluetooth PIN", vm, nav) { DevicePinSection(vm) }
+    SettingsSpoke("PIN do Bluetooth", vm, nav) { DevicePinSection(vm) }
 }
 
 // --- This node ---------------------------------------------------------
@@ -135,13 +135,13 @@ fun SettingsDevicePinScreen(vm: MeshCoreViewModel, nav: NavController) {
 fun SettingsIdentityScreen(vm: MeshCoreViewModel, nav: NavController) {
     var showSelfQr by remember { mutableStateOf(false) }
     SettingsSpoke(
-        "Identity",
+        "Identidade",
         vm,
         nav,
         menuActions = listOf(
-            MenuAction("Send advert (0-hop)") { vm.sendSelfAdvert(flood = false) },
-            MenuAction("Send advert (flood)") { vm.sendSelfAdvert(flood = true) },
-            MenuAction("Share my node QR…") { showSelfQr = true },
+            MenuAction("Enviar anúncio (0 saltos)") { vm.sendSelfAdvert(flood = false) },
+            MenuAction("Enviar anúncio (inundação)") { vm.sendSelfAdvert(flood = true) },
+            MenuAction("Compartilhar QR Code do meu nó…") { showSelfQr = true },
         ),
     ) {
         QueryOnEntry(vm, query = { vm.querySelfInfo() }) {
@@ -155,19 +155,28 @@ fun SettingsIdentityScreen(vm: MeshCoreViewModel, nav: NavController) {
 
 @Composable
 fun SettingsRadioScreen(vm: MeshCoreViewModel, nav: NavController) {
-    SettingsSpoke("Radio", vm, nav) {
+    SettingsSpoke("Rádio", vm, nav) {
         QueryOnEntry(vm, query = { vm.querySelfInfo() }) { RadioSection(vm) }
     }
 }
 
 @Composable
+fun SettingsBatteryScreen(vm: MeshCoreViewModel, nav: NavController) {
+    SettingsSpoke("Bateria", vm, nav) {
+        QueryOnEntry(vm, query = { vm.querySelfInfo() }) {
+            BatterySection(vm)
+        }
+    }
+}
+
+@Composable
 fun SettingsClockScreen(vm: MeshCoreViewModel, nav: NavController) {
-    SettingsSpoke("Clock", vm, nav) { ClockSection(vm) }
+    SettingsSpoke("Relógio", vm, nav) { ClockSection(vm) }
 }
 
 @Composable
 fun SettingsPoliciesScreen(vm: MeshCoreViewModel, nav: NavController) {
-    SettingsSpoke("Mesh policies", vm, nav) {
+    SettingsSpoke("Políticas da rede Mesh", vm, nav) {
         // Policies span two frames: SELF_INFO (telemetry/advert/multi-ack
         // bytes) and DEVICE_INFO (path-hash width).
         QueryOnEntry(
@@ -182,14 +191,14 @@ fun SettingsPoliciesScreen(vm: MeshCoreViewModel, nav: NavController) {
 
 @Composable
 fun SettingsAutoAddScreen(vm: MeshCoreViewModel, nav: NavController) {
-    SettingsSpoke("Auto-add contacts", vm, nav) {
+    SettingsSpoke("Adicionar contatos automaticamente", vm, nav) {
         QueryOnEntry(vm, query = { vm.queryAutoAddConfig() }) { AutoAddSection(vm) }
     }
 }
 
 @Composable
 fun SettingsCustomVarsScreen(vm: MeshCoreViewModel, nav: NavController) {
-    SettingsSpoke("Custom variables", vm, nav) {
+    SettingsSpoke("Variáveis personalizadas", vm, nav) {
         QueryOnEntry(vm, query = { vm.queryCustomVars() }) { CustomVarsSection(vm) }
     }
 }
@@ -199,7 +208,7 @@ fun SettingsCustomVarsScreen(vm: MeshCoreViewModel, nav: NavController) {
 @Composable
 fun SettingsChannelsScreen(vm: MeshCoreViewModel, nav: NavController) {
     var editChannel by remember { mutableStateOf<ChannelEntity?>(null) }
-    SettingsSpoke("Channels", vm, nav) {
+    SettingsSpoke("Canais", vm, nav) {
         ChannelsSection(vm, onEdit = { editChannel = it })
     }
     editChannel?.let { ch ->
@@ -209,7 +218,7 @@ fun SettingsChannelsScreen(vm: MeshCoreViewModel, nav: NavController) {
 
 @Composable
 fun SettingsBlockingScreen(vm: MeshCoreViewModel, nav: NavController) {
-    SettingsSpoke("Blocked senders", vm, nav) { BlockingSection(vm) }
+    SettingsSpoke("Remetentes bloqueados", vm, nav) { BlockingSection(vm) }
 }
 
 // --- App ---------------------------------------------------------------
@@ -227,19 +236,19 @@ fun SettingsBlockingScreen(vm: MeshCoreViewModel, nav: NavController) {
  */
 @Composable
 fun SettingsAppScreen(vm: MeshCoreViewModel, nav: NavController) {
-    SettingsSpoke("Appearance and alerts", vm, nav, scroll = false) {
+    SettingsSpoke("Aparência e notificações", vm, nav, scroll = false) {
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState()),
         ) {
-            SettingsGroupHeader("Appearance")
+            SettingsGroupHeader("Aparência")
             AppearanceSection(vm)
-            SettingsGroupHeader("Notifications")
+            SettingsGroupHeader("Notificações")
             NotificationsSection(vm)
-            SettingsGroupHeader("Privacy and network")
+            SettingsGroupHeader("Privacidade e rede")
             PrivacySection(vm)
-            SettingsGroupHeader("Diagnostics")
+            SettingsGroupHeader("Diagnósticos")
             DiagnosticsSection(vm)
             Spacer(Modifier.height(24.dp))
         }
@@ -264,10 +273,20 @@ fun SettingsBackupScreen(vm: MeshCoreViewModel, nav: NavController) {
 
 @Composable
 fun SettingsDataScreen(vm: MeshCoreViewModel, nav: NavController) {
-    SettingsSpoke("Data and storage", vm, nav) { DataSection(vm) }
+    SettingsSpoke("Dados e armazenamento", vm, nav) { DataSection(vm) }
 }
 
 @Composable
 fun SettingsAboutScreen(vm: MeshCoreViewModel, nav: NavController) {
-    SettingsSpoke("About", vm, nav) { AboutSection(vm) }
+    SettingsSpoke("Sobre", vm, nav) { AboutSection(vm) }
+}
+
+@Composable
+fun SettingsHelpScreen(vm: MeshCoreViewModel, nav: NavController) {
+    SettingsSpoke("Ajuda", vm, nav) { HelpSection() }
+}
+
+@Composable
+fun SettingsCrashLogsScreen(vm: MeshCoreViewModel, nav: NavController) {
+    SettingsSpoke("Crash Logs", vm, nav) { CrashLogsSection() }
 }

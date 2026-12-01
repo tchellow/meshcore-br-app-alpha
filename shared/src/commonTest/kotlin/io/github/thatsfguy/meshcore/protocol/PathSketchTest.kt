@@ -155,7 +155,7 @@ class PathSketchTest {
         val s = PathSketch.build(
             listOf(
                 known("R1", 43.0, -85.0),
-                unidentified("??"),
+                unidentified("??o"),
                 known("R3", 43.0, -84.0),
             ),
         )
@@ -173,7 +173,7 @@ class PathSketchTest {
     fun `an unidentified endpoint is not placed either`() {
         val s = PathSketch.build(
             listOf(
-                unidentified("??"),
+                unidentified("??o"),
                 known("R1", 43.0, -85.0),
                 known("R2", 43.0, -84.0),
             ),
@@ -215,7 +215,7 @@ class PathSketchTest {
 
     @Test
     fun `nothing placeable means no segments and an honest summary`() {
-        val s = PathSketch.build(listOf(noPosition("companion"), unidentified("??")))
+        val s = PathSketch.build(listOf(noPosition("companion"), unidentified("??o")))
         assertTrue(s.isEmpty)
         assertTrue(s.segments.isEmpty())
         assertTrue(s.summary().contains("None"))
@@ -263,7 +263,7 @@ class PathSketchTest {
             listOf(
                 noPosition("companion"),
                 known("R1", 43.0, -85.0),
-                unidentified("??"),
+                unidentified("??o"),
                 known("R3", 43.0, -84.0),
             ),
         )

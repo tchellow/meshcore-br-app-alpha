@@ -4,7 +4,8 @@
 
     <!-- BLE permissions (Android 12+) -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN"
-                     android:usesPermissionFlags="neverForLocation" />
+                     android:usesPermissionFlags="neverForLocation"
+                     tools:targetApi="s" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="true" />
 
@@ -15,6 +16,8 @@
                      android:maxSdkVersion="30" />
     <!-- Pre-12 BLE scanning requires location. -->
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"
+                     android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"
                      android:maxSdkVersion="30" />
 
     <!-- Foreground service holding the BLE/USB/TCP radio link. -->
@@ -48,7 +51,10 @@
         (its audit HIGH-1).
     -->
     <application
+        android:name=".CAIRNApplication"
         android:allowBackup="false"
+        android:fullBackupContent="@xml/full_backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"

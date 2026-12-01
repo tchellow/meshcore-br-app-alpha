@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Launcher label: kept short so it doesn't truncate under the
-         icon. The full name lives in app_name_full (About, notifications). -->
-    <string name="app_name">MC Hardened</string>
-    <string name="app_name_full">MeshCore Hardened</string>
+    <!-- Nome exibido no Android e nas notificações. -->
+    <string name="app_name">MeshCore BR α</string>
+    <string name="app_name_full">MeshCore BR Alpha</string>
 </resources>

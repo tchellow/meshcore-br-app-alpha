@@ -223,7 +223,7 @@ fun RepeaterFirmwarePanel(
             .padding(horizontal = 16.dp),
     ) {
         Spacer(Modifier.height(8.dp))
-        Text("Update this node", style = MaterialTheme.typography.titleMedium)
+        Text("Atualizar este nó", style = MaterialTheme.typography.titleMedium)
         // The stored record fills what the thread cannot: a `ver` from
         // before the last update-mode entry is deliberately not trusted,
         // and a node in update mode is not asked again.
@@ -272,7 +272,7 @@ fun RepeaterFirmwarePanel(
         Spacer(Modifier.height(16.dp))
 
         if (inUpdateMode) {
-            Text("This node is in update mode", style = MaterialTheme.typography.titleSmall)
+            Text("Este nó está no modo de atualização", style = MaterialTheme.typography.titleSmall)
             // Always say when it was recorded, and always offer the
             // correction. This is a tracked state, not a reading: nothing
             // reachable from here can see a node that was reflashed over
@@ -287,15 +287,15 @@ fun RepeaterFirmwarePanel(
                     ". Sending the command again does nothing.",
             )
             Spacer(Modifier.height(12.dp))
-            Button(onClick = { nav.navigate(flashRoute) }) { Text("Flash this node") }
+            Button(onClick = { nav.navigate(flashRoute) }) { Text("Gravar firmware neste nó") }
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = { vm.setUpdateMode(keyHex, false) }) {
-                Text("It is not in update mode")
+                Text("O nó não está no modo de atualização")
             }
         } else {
             when (val step = entry) {
                 is OtaEntry.Queued -> {
-                    Text("Waiting for the console…", style = MaterialTheme.typography.titleSmall)
+                    Text("Aguardando o console…", style = MaterialTheme.typography.titleSmall)
                     HintText(
                         "The node still owes an answer to the last command. Only one can be " +
                             "in flight at a time, or there is no telling which reply belongs " +
@@ -304,7 +304,7 @@ fun RepeaterFirmwarePanel(
                 }
 
                 is OtaEntry.ProvingTheNodeAnswers -> {
-                    Text("Checking the node is there…", style = MaterialTheme.typography.titleSmall)
+                    Text("Verificando se o nó está disponível…", style = MaterialTheme.typography.titleSmall)
                     HintText(
                         "Asking it for its firmware version. `start ota` is only sent if it " +
                             "answers — a node that has stopped listening cannot be told to " +
@@ -313,7 +313,7 @@ fun RepeaterFirmwarePanel(
                 }
 
                 is OtaEntry.AwaitingUpdateMode -> {
-                    Text("Waiting for the node…", style = MaterialTheme.typography.titleSmall)
+                    Text("Aguardando o nó…", style = MaterialTheme.typography.titleSmall)
                     HintText(
                         "It answered as ${step.version}, and `start ota` has gone out. It is " +
                             "in update mode once it reports the Bluetooth address it is " +
@@ -322,22 +322,22 @@ fun RepeaterFirmwarePanel(
                 }
 
                 is OtaEntry.GaveUp -> {
-                    Text("Not in update mode", style = MaterialTheme.typography.titleSmall)
+                    Text("Fora do modo de atualização", style = MaterialTheme.typography.titleSmall)
                     HintText(step.reason)
                     Spacer(Modifier.height(12.dp))
-                    Button(onClick = { entry = OtaEntry.Idle }) { Text("Try again") }
+                    Button(onClick = { entry = OtaEntry.Idle }) { Text("Tentar novamente") }
                 }
 
                 else -> {
                     Button(onClick = { confirming = true }) {
-                        Text("Send `start ota` to this node")
+                        Text("Envie `start ota` para este nó")
                     }
-                    HintText("The node keeps repeating; it just switches its Bluetooth on.")
+                    HintText("O nó continua retransmitindo normalmente; apenas ativa o Bluetooth.")
                 }
             }
             Spacer(Modifier.height(12.dp))
             OutlinedButton(onClick = { nav.navigate(flashRoute) }) {
-                Text("It is already in update mode")
+                Text("O nó já está no modo de atualização")
             }
             // The address is kept whatever the state — it is hardware,
             // and it is what lets a flash pick this node out of
@@ -345,7 +345,7 @@ fun RepeaterFirmwarePanel(
             // here so it is visible that the app still holds it.
             advertisingMac?.let { mac ->
                 Spacer(Modifier.height(16.dp))
-                DetailText("Bluetooth address on file for this node: $mac.")
+                DetailText("Endereço Bluetooth registrado para este nó: $mac.")
             }
         }
         Spacer(Modifier.height(32.dp))
@@ -354,7 +354,7 @@ fun RepeaterFirmwarePanel(
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text("Send `start ota`?") },
+            title = { Text("Enviar `start ota`?") },
             text = {
                 Text(
                     "The node switches its Bluetooth on and advertises for an update. It " +
@@ -375,10 +375,10 @@ fun RepeaterFirmwarePanel(
                     // answer, and only from it.
                     entry = OtaEntry.Queued(System.currentTimeMillis())
                     confirming = false
-                }) { Text("Send") }
+                }) { Text("Enviar") }
             },
             dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text("Cancel") }
+                TextButton(onClick = { confirming = false }) { Text("Cancelar") }
             },
         )
     }

@@ -95,19 +95,19 @@ fun RepeaterLoginDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Sign in to $nodeName") },
+        title = { Text("Conectar a $nodeName") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     if (isRoom) {
                         // The room password is the one its members share;
                         // an admin password also opens the room's tools.
-                        "Enter the room's password to read and post. The room " +
-                            "decides what it grants and says so when it replies."
+                        "Digite a senha da sala para ler e enviar mensagens. A própria sala " +
+                            "define as permissões concedidas e informa isso na resposta."
                     } else {
-                        "The node decides what this password unlocks and says so " +
-                            "when it replies. Many nodes accept a blank password " +
-                            "for read-only access."
+                        "O nó define quais permissões esta senha concede e informa isso " +
+                            "na resposta. Muitos nós aceitam uma senha em branco " +
+                            "para acesso somente de leitura."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -127,7 +127,7 @@ fun RepeaterLoginDialog(
                         password = it
                         if (error != null) vm.clearLoginError(keyHex)
                     },
-                    label = { Text(if (prefilled) "Password (saved)" else "Password") },
+                    label = { Text(if (prefilled) "Senha (salva)" else "Senha") },
                     singleLine = true,
                     enabled = !busy,
                     isError = error != null,
@@ -138,7 +138,7 @@ fun RepeaterLoginDialog(
                     // (REBUILD-PLAYBOOK §0.5, budget per dependency).
                     trailingIcon = {
                         TextButton(onClick = { reveal = !reveal }) {
-                            Text(if (reveal) "Hide" else "Show")
+                            Text(if (reveal) "Ocultar" else "Mostrar")
                         }
                     },
                     visualTransformation = if (reveal) {
@@ -163,7 +163,7 @@ fun RepeaterLoginDialog(
                         enabled = !busy,
                     )
                     Text(
-                        "Keep in the keystore",
+                        "Manter no armazenamento seguro",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 }
@@ -177,14 +177,14 @@ fun RepeaterLoginDialog(
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Signing in…")
+                    Text("Conectando…")
                 } else {
-                    Text("Sign in")
+                    Text("Conectar")
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancelar") }
         },
     )
 }

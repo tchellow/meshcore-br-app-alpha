@@ -106,17 +106,19 @@ object DirectSend {
                 onStatus(Update(MessageStatus.Sent, sent.ackHash, attempt + 1))
 
                 val timeout = AckTimeout.waitFor(sent.timeoutMs, sent.isFlood, knownHops)
-                if (watch.awaitAny(ourHashes, timeout)) {
+                val matchedHash = watch.awaitMatching(ourHashes, timeout)
+                if (matchedHash != null) {
                     onAttempt?.invoke(attempt, route, true)
-                    onStatus(Update(MessageStatus.Delivered, sent.ackHash, attempt + 1))
+                    onStatus(Update(MessageStatus.Delivered, matchedHash, attempt + 1))
                     return@coroutineScope MessageStatus.Delivered
                 }
                 onAttempt?.invoke(attempt, route, false)
                 attempt++
                 if (attempt < maxAttempts) {
                     delay(1_000L * attempt)
-                    if (watch.awaitAny(ourHashes, 0)) {
-                        onStatus(Update(MessageStatus.Delivered, ourHashes.last(), attempt))
+                    val matchedHash = watch.awaitMatching(ourHashes, 0)
+                    if (matchedHash != null) {
+                        onStatus(Update(MessageStatus.Delivered, matchedHash, attempt))
                         return@coroutineScope MessageStatus.Delivered
                     }
                 }
@@ -137,8 +139,9 @@ object DirectSend {
         onStatus: (Update) -> Unit,
     ): MessageStatus {
         if (hashes.isEmpty()) return MessageStatus.Failed
-        return if (watch.awaitAny(hashes, SendRetry.LATE_ACK_GRACE_MS)) {
-            onStatus(Update(MessageStatus.Delivered, hashes.last(), attempts))
+        val matchedHash = watch.awaitMatching(hashes, SendRetry.LATE_ACK_GRACE_MS)
+        return if (matchedHash != null) {
+            onStatus(Update(MessageStatus.Delivered, matchedHash, attempts))
             MessageStatus.Delivered
         } else {
             MessageStatus.Failed

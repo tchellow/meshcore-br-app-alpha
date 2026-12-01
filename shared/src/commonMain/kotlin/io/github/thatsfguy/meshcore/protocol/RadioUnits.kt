@@ -23,7 +23,7 @@ import kotlin.math.floor
  * screens sit one tap apart.
  *
  * **The wire is unchanged.** MESHCORE_PROTOCOL.md is explicit that the
- * asymmetry is real — "Bandwidth really is Hz … Do not 'correct' one to
+ * asymmetry is real — "Largura de banda really is Hz … Do not 'correct' one to
  * match the other" — and it cost this project every regional preset
  * once. Conversion happens at the edge, for display and entry only.
  *

@@ -22,6 +22,7 @@ object CliIds {
     const val ADVERT: String = "advert"
     const val ADVERT_INTERVAL: String = "advert.interval"
     const val ALLOW_READ_ONLY: String = "allow.read.only"
+    const val ADC_MULTIPLIER: String = "adc.multiplier"
     const val BOARD: String = "board"
     const val CLOCK: String = "clock"
     const val DIRECT_TXDELAY: String = "direct.txdelay"
@@ -56,6 +57,7 @@ object CliIds {
         ADVERT,
         ADVERT_INTERVAL,
         ALLOW_READ_ONLY,
+        ADC_MULTIPLIER,
         BOARD,
         CLOCK,
         DIRECT_TXDELAY,

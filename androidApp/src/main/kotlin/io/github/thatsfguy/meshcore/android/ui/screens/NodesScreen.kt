@@ -4,8 +4,10 @@ import io.github.thatsfguy.meshcore.presentation.AdminSession
 import android.graphics.Bitmap
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,12 +18,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -34,6 +41,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Text
@@ -52,10 +60,14 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -100,7 +112,20 @@ import java.util.Date
 @Composable
 fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
     val contacts by vm.dbContacts.collectAsState()
+    val receivedSignalSamples by vm.receivedSignalSamples.collectAsState()
+    val receivedPackets by vm.rxPacketHistory.collectAsState()
+    val signalRevision by vm.nodeSignalRevision.collectAsState()
+    val savedSignals = remember(contacts, signalRevision) {
+        contacts.mapNotNull { contact ->
+            vm.nodeSignal(contact.keyHex)?.let { contact.keyHex.lowercase() to it }
+        }.toMap()
+    }
+    val savedRelaySignals = remember(signalRevision) { vm.relaySignalReadings() }
+    val receivedSnrByNode = remember(contacts, receivedSignalSamples, savedSignals, savedRelaySignals, receivedPackets) {
+        latestContactSnr(contacts, receivedSignalSamples, savedSignals, savedRelaySignals, receivedPackets)
+    }
     var detail by remember { mutableStateOf<ContactEntity?>(null) }
+    var quickActionsFor by remember { mutableStateOf<ContactEntity?>(null) }
     // A room being signed into on the way to its conversation.
     var roomSignIn by remember { mutableStateOf<ContactEntity?>(null) }
     // A room is one thing — sign in, then read and post — so it opens
@@ -136,7 +161,7 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
         }
     }
     var staleOpen by remember { mutableStateOf(false) }
-    // A far heard-only node waiting on "Add anyway?".
+    // A far heard-only node waiting on "Adicionar anyway?".
     var confirmFarAdd by remember {
         mutableStateOf<io.github.thatsfguy.meshcore.android.storage.DiscoveredEntity?>(null)
     }
@@ -162,49 +187,49 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Nodes",
+                title = "Nós",
                 vm = vm,
                 menuActions = listOf(
-                    MenuAction("Import contact QR…") {
+                    MenuAction("Importar QR Code de contato…") {
                         scanLauncher.launch(
-                            meshScanOptions("Scan a MeshCore QR — contact, channel or community"),
+                            meshScanOptions("Ler QR Code MeshCore — contato, canal ou comunidade"),
                         )
                     },
                     // The camera is not the only way a code arrives, and
                     // for contacts shared between clients it is not even
                     // the usual one — they get copied as a link. Same
                     // decoder, same confirmations; only the way in is new.
-                    MenuAction("Paste a code") {
+                    MenuAction("Colar um código") {
                         vm.importPastedText(clipboard.getText()?.text)
                     },
-                    MenuAction("Share my node QR…") { showSelfQr = true },
+                    MenuAction("Compartilhar QR Code do meu nó…") { showSelfQr = true },
                     // Active discovery (PARITY §2): a broadcast asking
                     // nearby repeaters to speak up, as opposed to the
                     // passive advert inbox shown on each type's tab.
-                    MenuAction("Discover nearby repeaters") { discovering = true },
+                    MenuAction("Descobrir repetidores próximos") { discovering = true },
                     // The other direction from "Discover": not who is
                     // out there, but who is carrying MY traffic.
-                    MenuAction("Who repeats me") { nav.navigate(HEARD_REPEATS_ROUTE) },
+                    MenuAction("Quem retransmite minhas mensagens") { nav.navigate(HEARD_REPEATS_ROUTE) },
                     // The only bulk-destructive action in the app, and
                     // it lives where the list it prunes is.
-                    MenuAction("Remove stale nodes…") { staleOpen = true },
+                    MenuAction("Remover nós antigos…") { staleOpen = true },
                 ),
             )
         },
         floatingActionButton = {
             FloatingActionButton(onClick = {
                 scanLauncher.launch(
-                    meshScanOptions("Scan a MeshCore QR — contact, channel or community"),
+                    meshScanOptions("Ler QR Code MeshCore — contato, canal ou comunidade"),
                 )
             }) {
-                Icon(Icons.Filled.Add, contentDescription = "Import contact QR")
+                Icon(Icons.Filled.Add, contentDescription = "Importar QR Code de contato")
             }
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding)) {
             // Selection persists across tab switches and restarts. A
             // position saved for the retired "New" tab opens on Contacts.
-            var tab by remember { mutableStateOf(NodeTab.fromSaved(vm.prefs.nodesTab)) }
+            var tab by remember { mutableStateOf(NodeTab.fromSalvo(vm.prefs.nodesTab)) }
             val discovered by vm.discovered.collectAsState()
             // Saveable, not remember: opening a node or a conversation takes this
             // screen off the composition, and coming back used to start the search
@@ -333,7 +358,7 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
             if (sort == NodeListModel.Sort.Distance && !selfPos.isKnown) {
                 // Otherwise "Nearest" silently becomes A–Z and looks broken.
                 Text(
-                    "Your radio has no position set, so nothing can be ordered by distance.",
+                    "O rádio não tem posição configurada; não é possível ordenar por distância.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -347,17 +372,17 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
                     // broken. Say which it is, and say what to undo.
                     text = when {
                         filters.isNotEmpty() && ofThisType.isNotEmpty() ->
-                            "Nothing here matches " +
-                                filters.joinToString(" and ") { it.label.lowercase() } +
-                                ".\nClear the filters from the list menu beside the search box."
+                            "Não há resultados para " +
+                                filters.joinToString(" e ") { it.label.lowercase() } +
+                                ".\nLimpe os filtros no menu ao lado da busca."
                         query.isNotBlank() && ofThisType.isNotEmpty() ->
-                            "Nothing here matches \"$query\"."
+                            "Nenhum resultado corresponde a \"$query\"."
                         hideHeard && discovered.any { NodeTab.of(it.type) == tab } ->
-                            "Nothing added here yet, and nodes not added are hidden.\n" +
-                                "Tap Show above to see them."
-                        tab == NodeTab.Repeaters -> "No repeaters heard yet."
-                        tab == NodeTab.Rooms -> "No room servers heard yet."
-                        else -> "No contacts yet.\nContacts appear when nearby nodes advertise, or scan a contact QR with +."
+                            "Ainda não há itens aqui, e os nós não adicionados estão ocultos.\n" +
+                                "Toque em Mostrar acima para visualizá-los."
+                        tab == NodeTab.Repeaters -> "Nenhum repetidor detectado ainda."
+                        tab == NodeTab.Rooms -> "Nenhum servidor de sala detectado ainda."
+                        else -> "Nenhum contato ainda.\nOs contatos aparecem quando nós próximos enviam anúncios ou quando você lê um QR Code de contato pelo botão +."
                     },
                 )
             } else {
@@ -390,6 +415,7 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
                                 DiscoveredRow(
                                     node = d,
                                     distance = distanceOf(d.latitude, d.longitude),
+                                    signalSnr = d.directSnr,
                                     signals = signals[d.keyHex],
                                     verdict = reach[d.keyHex],
                                     onOpen = { heardDetail = d },
@@ -413,6 +439,7 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
                                         DiscoveredRow(
                                             node = d,
                                             distance = distanceOf(d.latitude, d.longitude),
+                                            signalSnr = d.directSnr,
                                             signals = signals[d.keyHex],
                                             verdict = reach[d.keyHex],
                                             onOpen = { heardDetail = d },
@@ -443,6 +470,7 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
                         ContactRow(
                             c = c,
                             distance = distanceOf(c.latitude, c.longitude),
+                            signalSnr = receivedSnrByNode[c.keyHex.lowercase()],
                             verdict = reach[c.keyHex],
                             onClick = {
                                 when {
@@ -451,7 +479,7 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
                                     else -> detail = c
                                 }
                             },
-                            onLongClick = { detail = c },
+                            onLongClick = { quickActionsFor = c },
                         )
                     }
                 }
@@ -467,6 +495,31 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
     }
     if (staleOpen) {
         StaleNodesDialog(vm, onDismiss = { staleOpen = false })
+    }
+
+    quickActionsFor?.let { contact ->
+        ContactQuickActionsSheet(
+            contact = contact,
+            onDismiss = { quickActionsFor = null },
+            onShowMap = {
+                quickActionsFor = null
+                if (isPlausiblePosition(contact.latitude, contact.longitude)) {
+                    vm.requestMapFocus(contact.keyHex)
+                    nav.navigate("map") { launchSingleTop = true }
+                } else {
+                    vm.transientMessage.value = "Este nó ainda não anunciou uma localização GPS."
+                }
+            },
+            onSendMessage = {
+                quickActionsFor = null
+                if (contact.type == Codes.ADV_TYPE_ROOM) openRoom(contact)
+                else nav.navigate(conversationRoute(MessageRepository.KIND_DM, contact.keyHex))
+            },
+            onDetails = {
+                quickActionsFor = null
+                detail = contact
+            },
+        )
     }
 
     heardDetail?.let { node ->
@@ -495,7 +548,7 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
     confirmFarAdd?.let { node ->
         AlertDialog(
             onDismissRequest = { confirmFarAdd = null },
-            title = { Text("Add ${node.name.ifBlank { "this node" }}?") },
+            title = { Text("Adicionar ${node.name.ifBlank { "este nó" }}?") },
             text = {
                 Text(
                     io.github.thatsfguy.meshcore.presentation.Reachability.addWarning(
@@ -510,10 +563,10 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
                     confirmFarAdd = null
                     openWhenAdded = node.keyHex
                     vm.addDiscovered(node.keyHex)
-                }) { Text("Add anyway") }
+                }) { Text("Adicionar mesmo assim") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmFarAdd = null }) { Text("Cancel") }
+                TextButton(onClick = { confirmFarAdd = null }) { Text("Cancelar") }
             },
         )
     }
@@ -608,17 +661,17 @@ private fun NodeListControls(
         SearchField(
             query = query,
             onQueryChange = onQueryChange,
-            label = "Search name or key",
+            label = "Buscar nome ou chave",
             modifier = Modifier.weight(1f),
         )
         Box {
             IconButton(onClick = { open = true }) {
                 Icon(
                     Icons.AutoMirrored.Filled.List,
-                    contentDescription = "Sort and filter — " +
+                    contentDescription = "Ordenar e filtrar — " +
                         sort.label.lowercase() +
-                        (if (filters.isEmpty()) "" else ", ${filters.size} filter on") +
-                        (if (hideHeard) ", nodes not added hidden" else ""),
+                        (if (filters.isEmpty()) "" else ", ${filters.size} filtro(s) ativo(s)") +
+                        (if (hideHeard) ", nós não adicionados ocultos" else ""),
                     // Tinted when something is hidden, so the state is
                     // visible without opening the menu.
                     tint = if (filters.isEmpty() && !hideHeard) MaterialTheme.colorScheme.onSurfaceVariant
@@ -626,7 +679,7 @@ private fun NodeListControls(
                 )
             }
             DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                MenuHeading("Sort by")
+                MenuHeading("Ordenar por")
                 for (option in NodeListModel.Sort.entries) {
                     DropdownMenuItem(
                         text = { Text(option.label) },
@@ -638,7 +691,7 @@ private fun NodeListControls(
                     )
                 }
                 HorizontalDivider()
-                MenuHeading("Show only")
+                MenuHeading("Mostrar apenas")
                 for (option in NodeListModel.Filter.entries) {
                     DropdownMenuItem(
                         text = { Text(option.label) },
@@ -650,18 +703,18 @@ private fun NodeListControls(
                     )
                 }
                 HorizontalDivider()
-                MenuHeading("New nodes")
+                MenuHeading("Nós novos")
                 // A standing choice rather than a filter: Clear filters
                 // leaves it alone, and the list says so while it is on.
                 DropdownMenuItem(
-                    text = { Text("Hide nodes not added") },
+                    text = { Text("Ocultar nós não adicionados") },
                     onClick = { onHideHeardChange(!hideHeard) },
                     trailingIcon = { if (hideHeard) SelectedTick() },
                 )
                 if (filters.isNotEmpty()) {
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Clear filters") },
+                        text = { Text("Limpar filtros") },
                         onClick = {
                             onClearFilters()
                             open = false
@@ -673,7 +726,7 @@ private fun NodeListControls(
     }
     if (filters.isNotEmpty()) {
         Text(
-            "Showing " + filters.joinToString(" and ") { it.label.lowercase() },
+            "Exibindo " + filters.joinToString(" e ") { it.label.lowercase() },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 4.dp),
@@ -692,7 +745,7 @@ private fun NodeListControls(
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f),
             )
-            TextButton(onClick = { onHideHeardChange(false) }) { Text("Show") }
+            TextButton(onClick = { onHideHeardChange(false) }) { Text("Mostrar") }
         }
     }
 }
@@ -709,7 +762,7 @@ private fun MenuHeading(text: String) {
 
 @Composable
 private fun SelectedTick() {
-    Icon(Icons.Filled.Check, contentDescription = "Selected", modifier = Modifier.size(18.dp))
+    Icon(Icons.Filled.Check, contentDescription = "Selecionado", modifier = Modifier.size(18.dp))
 }
 
 @Composable
@@ -717,6 +770,7 @@ private fun SelectedTick() {
 private fun DiscoveredRow(
     node: io.github.thatsfguy.meshcore.android.storage.DiscoveredEntity,
     distance: String? = null,
+    signalSnr: Double? = null,
     signals: io.github.thatsfguy.meshcore.presentation.RepeaterSignals.Signals? = null,
     verdict: io.github.thatsfguy.meshcore.presentation.Reachability.Verdict? = null,
     onOpen: () -> Unit,
@@ -740,12 +794,14 @@ private fun DiscoveredRow(
         )
         Spacer(Modifier.size(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                node.name.ifBlank { node.keyHex.take(12) },
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SignalQualityIndicator(signalSnr)
+                Spacer(Modifier.width(4.dp))
+                NodeNameText(
+                    node.name.ifBlank { node.keyHex.take(12) },
+                    Modifier.weight(1f),
+                )
+            }
             // Hops, not the latest copy's SNR: after a relay that is the
             // last repeater's signal, not the node's (HeardReach).
             Text(
@@ -777,7 +833,7 @@ private fun DiscoveredRow(
                 ReachLine(it)
             }
         }
-        TextButton(onClick = onAdd) { Text("Add") }
+        TextButton(onClick = onAdd) { Text("Adicionar") }
         TextButton(onClick = onDismiss) { Text("×", color = MaterialTheme.colorScheme.error) }
     }
 }
@@ -805,22 +861,22 @@ private fun HeardHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Heard, not added · $count",
+                "Detectados, não adicionados · $count",
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onDismissAll) {
-                Text("Dismiss all", color = MaterialTheme.colorScheme.error)
+                Text("Dispensar todos", color = MaterialTheme.colorScheme.error)
             }
             Icon(
                 if (collapsed) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
-                contentDescription = if (collapsed) "Show them" else "Hide them",
+                contentDescription = if (collapsed) "Mostrar nós" else "Ocultar nós",
             )
         }
         if (radioFull) {
             Text(
-                "The radio's contact list is full, so it isn't adding new nodes. " +
-                    "Remove some (⋮ → Remove stale nodes) to make room.",
+                "A lista de contatos do rádio está cheia e não permite adicionar novos nós. " +
+                    "Remova alguns nós (⋮ → Remover nós antigos) para liberar espaço.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -840,16 +896,16 @@ private fun FarHeader(count: Int, collapsed: Boolean, onToggle: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Far away, heard only · $count", style = MaterialTheme.typography.titleSmall)
+            Text("Distantes, apenas detectados · $count", style = MaterialTheme.typography.titleSmall)
             Text(
-                "Many hops or a long way off, and nothing shows they can hear you.",
+                "Muitos saltos ou grande distância, sem indicação de que conseguem ouvir você.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Icon(
             if (collapsed) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowUp,
-            contentDescription = if (collapsed) "Show them" else "Hide them",
+            contentDescription = if (collapsed) "Mostrar nós" else "Ocultar nós",
         )
     }
 }
@@ -878,11 +934,11 @@ private fun ReachLine(
 }
 
 internal fun typeLabel(type: Int): String = when (type) {
-    Codes.ADV_TYPE_CHAT -> "Contacts"
-    Codes.ADV_TYPE_REPEATER -> "Repeaters"
-    Codes.ADV_TYPE_ROOM -> "Room servers"
-    Codes.ADV_TYPE_SENSOR -> "Sensors"
-    else -> "Other"
+    Codes.ADV_TYPE_CHAT -> "Contatos"
+    Codes.ADV_TYPE_REPEATER -> "Repetidores"
+    Codes.ADV_TYPE_ROOM -> "Servidores de sala"
+    Codes.ADV_TYPE_SENSOR -> "Sensores"
+    else -> "Outros"
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -890,6 +946,7 @@ internal fun typeLabel(type: Int): String = when (type) {
 private fun ContactRow(
     c: ContactEntity,
     distance: String? = null,
+    signalSnr: Double? = null,
     verdict: io.github.thatsfguy.meshcore.presentation.Reachability.Verdict? = null,
     onClick: () -> Unit,
     onLongClick: (() -> Unit)? = null,
@@ -908,13 +965,16 @@ private fun ContactRow(
         )
         Spacer(Modifier.size(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                (if (c.flags and Codes.CONTACT_FLAG_FAVORITE != 0) "★ " else "") +
-                    c.name.ifBlank { c.keyHex.take(12) },
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SignalQualityIndicator(signalSnr)
+                Spacer(Modifier.width(4.dp))
+                NodeNameText(
+                    (if (c.flags and Codes.CONTACT_FLAG_FAVORITE != 0) "★ " else "") +
+                        c.name.ifBlank { c.keyHex.take(12) },
+                    Modifier.weight(1f),
+                    androidx.compose.ui.text.font.FontWeight.SemiBold,
+                )
+            }
             Text(
                 buildString {
                     append(c.keyHex.take(12))
@@ -951,6 +1011,279 @@ private fun ContactRow(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ContactQuickActionsSheet(
+    contact: ContactEntity,
+    onDismiss: () -> Unit,
+    onShowMap: () -> Unit,
+    onSendMessage: () -> Unit,
+    onDetails: () -> Unit,
+) {
+    val hasLocation = isPlausiblePosition(contact.latitude, contact.longitude)
+    val canMessage = contact.type == Codes.ADV_TYPE_CHAT ||
+        contact.type == Codes.ADV_TYPE_REPEATER ||
+        contact.type == Codes.ADV_TYPE_ROOM
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant,
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    NodeAvatar(
+                        seed = contact.keyHex,
+                        label = contact.name.ifBlank { contact.keyHex },
+                        type = contact.type,
+                        size = 54.dp,
+                    )
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            contact.name.ifBlank { "Nó sem nome" },
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            typeLabel(contact.type),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (LastHeard.seconds(contact) > 0) {
+                            Text(
+                                "Ouvido ${relativeAge(LastHeard.seconds(contact))}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+            }
+
+            Text(
+                "Ações rápidas",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+            )
+            QuickActionTile(
+                title = "Ver no mapa",
+                subtitle = if (hasLocation) "Centralizar na localização anunciada" else "Este nó ainda não informou a localização GPS",
+                icon = Icons.Filled.LocationOn,
+                enabled = hasLocation,
+                emphasized = false,
+                onClick = onShowMap,
+            )
+            QuickActionTile(
+                title = if (contact.type == Codes.ADV_TYPE_ROOM) "Abrir sala" else "Enviar mensagem",
+                subtitle = if (canMessage) "Iniciar uma conversa com este nó" else "Este tipo de nó não recebe mensagens diretas",
+                icon = Icons.AutoMirrored.Filled.Send,
+                enabled = canMessage,
+                emphasized = true,
+                onClick = onSendMessage,
+            )
+            QuickActionTile(
+                title = "Mais detalhes",
+                subtitle = "Sinal, rota, localização e opções do nó",
+                icon = Icons.Filled.Info,
+                enabled = true,
+                emphasized = false,
+                onClick = onDetails,
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuickActionTile(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    enabled: Boolean,
+    emphasized: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(20.dp)
+    val background = when {
+        emphasized && enabled -> MaterialTheme.colorScheme.primaryContainer
+        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = if (enabled) 0.82f else 0.42f)
+    }
+    val foreground = if (enabled) MaterialTheme.colorScheme.onSurface
+    else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.62f)
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = shape,
+        color = background,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (emphasized && enabled) MaterialTheme.colorScheme.primary else foreground,
+                modifier = Modifier.size(26.dp),
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = foreground)
+                Text(
+                    subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = foreground.copy(alpha = 0.78f),
+                )
+            }
+        }
+    }
+}
+
+/** Draw bars only when this node has a real received reading from the last week. */
+@Composable
+private fun SignalQualityIndicator(snr: Double?) {
+    val validSnr = snr?.takeIf { it.isFinite() }
+    val level = when {
+        validSnr == null -> 0
+        validSnr >= 7.0 -> 4
+        validSnr >= 2.0 -> 3
+        validSnr >= -3.0 -> 2
+        else -> 1
+    }
+    val description = when (level) {
+        4 -> "muito bom"
+        3 -> "bom"
+        2 -> "regular"
+        1 -> "fraco"
+        else -> "sem leitura recente"
+    }
+    Row(
+        modifier = Modifier
+            .padding(start = 6.dp, end = 2.dp)
+            .semantics {
+                contentDescription = validSnr?.let { "Sinal $description, SNR ${it.toInt()} dB" }
+                    ?: "Sem leitura recente do sinal"
+            },
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        val heights = listOf(5.dp, 8.dp, 11.dp, 14.dp)
+        heights.forEachIndexed { index, height ->
+            Box(
+                Modifier
+                    .width(3.dp)
+                    .height(height)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(
+                        if (index < level) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.24f),
+                    ),
+            )
+        }
+    }
+}
+
+/** Shrink only this label when needed so long node names remain on one line. */
+@Composable
+private fun NodeNameText(
+    text: String,
+    modifier: Modifier = Modifier,
+    weight: androidx.compose.ui.text.font.FontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+) {
+    var fontSize by remember(text) { mutableStateOf(14.sp) }
+    Text(
+        text = text,
+        modifier = modifier,
+        style = MaterialTheme.typography.bodyMedium,
+        fontSize = fontSize,
+        fontWeight = weight,
+        maxLines = 1,
+        softWrap = false,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Clip,
+        onTextLayout = { layout ->
+            if (layout.didOverflowWidth && fontSize > 10.sp) {
+                fontSize = (fontSize.value - 0.5f).sp
+            }
+        },
+    )
+}
+
+/** Match a sample only to a direct peer or an unambiguous final repeater hop. */
+private fun latestContactSnr(
+    contacts: List<ContactEntity>,
+    samples: List<io.github.thatsfguy.meshcore.android.storage.ReceivedSignalSample>,
+    savedSignals: Map<String, io.github.thatsfguy.meshcore.android.storage.NodeSignalReading>,
+    savedRelaySignals: Map<String, io.github.thatsfguy.meshcore.android.storage.NodeSignalReading>,
+    packets: List<io.github.thatsfguy.meshcore.engine.RxPacketRecord>,
+): Map<String, Double> {
+    val readings = LinkedHashMap<String, Pair<Long, Double>>()
+    fun keepIfNewer(key: String, at: Long, snr: Double) {
+        if (snr.isFinite() && at > (readings[key]?.first ?: 0L)) readings[key] = at to snr
+    }
+
+    val repeaters = contacts.filter { it.type == Codes.ADV_TYPE_REPEATER }
+    val knownContacts = contacts.associateBy { it.keyHex.lowercase() }
+    val now = System.currentTimeMillis()
+    savedSignals.forEach { (key, reading) ->
+        if (now - reading.receivedAtMillis <= 30L * 24 * 60 * 60 * 1000) {
+            keepIfNewer(key, reading.receivedAtMillis, reading.snr)
+        }
+    }
+    savedRelaySignals.forEach { (lastHop, reading) ->
+        if (now - reading.receivedAtMillis <= 30L * 24 * 60 * 60 * 1000) {
+            val matches = repeaters.filter { it.keyHex.lowercase().startsWith(lastHop) }
+            if (matches.size == 1) {
+                keepIfNewer(matches.single().keyHex.lowercase(), reading.receivedAtMillis, reading.snr)
+            }
+        }
+    }
+
+    for (sample in samples) {
+        val snr = sample.snr ?: continue
+        if (sample.kind == MessageRepository.KIND_DM && sample.hops == 0) {
+            val peer = sample.peerKey.lowercase()
+            if (peer in knownContacts) keepIfNewer(peer, sample.receivedAt, snr)
+        }
+
+        if ((sample.hops ?: 0) > 0) {
+            val path = sample.arrivalPathHex ?: continue
+            val width = sample.arrivalHashWidth ?: continue
+            val lastHop = io.github.thatsfguy.meshcore.presentation.RepeaterSignals
+                .hopHashes(path, width).lastOrNull() ?: continue
+            val matches = repeaters.filter { it.keyHex.lowercase().startsWith(lastHop) }
+            if (matches.size == 1) keepIfNewer(matches.single().keyHex.lowercase(), sample.receivedAt, snr)
+        }
+    }
+
+    // The raw RX log is authoritative for a repeater row: SNR/RSSI belong
+    // to the last hop heard by this radio, not the packet's origin node.
+    for (record in packets) {
+        val packet = record.packet
+        val lastHop = packet.lastHopHashHex?.lowercase() ?: continue
+        if (!packet.parsed || packet.hopCount <= 0 || !packet.snr.isFinite()) continue
+        val matches = repeaters.filter { it.keyHex.lowercase().startsWith(lastHop) }
+        if (matches.size == 1) {
+            keepIfNewer(matches.single().keyHex.lowercase(), packet.receivedAtMillis, packet.snr)
+        }
+    }
+    return readings.mapValues { it.value.second }
+}
+
 /**
  * Whether a node of advert [type] can answer a ping. A ping is a trace,
  * and only a node that forwards packets passes a trace on: repeaters and
@@ -975,8 +1308,8 @@ private fun PingSection(vm: MeshCoreViewModel, keyHex: String) {
     Spacer(Modifier.height(12.dp))
     Text("Ping", style = MaterialTheme.typography.titleSmall)
     HintText(
-        "Checks whether this node can hear you directly and you can hear it, " +
-            "with the signal each way. Useful for choosing the first hop of a path.",
+        "Verifica se este nó consegue ouvir você diretamente e se você também consegue ouvi-lo, " +
+            "medindo o sinal nos dois sentidos. Útil para escolher o primeiro salto de uma rota.",
     )
     TextButton(
         enabled = !pinging,
@@ -997,8 +1330,8 @@ private fun PingSection(vm: MeshCoreViewModel, keyHex: String) {
                 pinging = false
             }
         },
-    ) { Text(if (pinging) "Pinging…" else "Ping") }
-    if (pinging) SectionSpinner("Waiting for a reply…")
+    ) { Text(if (pinging) "Enviando ping…" else "Ping") }
+    if (pinging) SectionSpinner("Aguardando resposta…")
     result?.let {
         Text(it, style = MaterialTheme.typography.bodyMedium)
     }
@@ -1024,8 +1357,8 @@ private fun CheckSection(vm: MeshCoreViewModel, keyHex: String, type: Int) {
                 checking = false
             }
         },
-    ) { Text(if (checking) "Checking…" else "Check if they can hear you") }
-    if (checking) SectionSpinner("Asking them for the route both ways…")
+    ) { Text(if (checking) "Verificando…" else "Verificar se consegue ouvir você") }
+    if (checking) SectionSpinner("Solicitando a rota nos dois sentidos…")
     result?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
 }
 
@@ -1033,7 +1366,7 @@ private fun CheckSection(vm: MeshCoreViewModel, keyHex: String, type: Int) {
  * Position and distance, for either node sheet. One copy on purpose: the
  * two rows once used different rules and contradicted each other in the
  * same sheet (a node a few microdegrees from Null Island printed
- * "0.00000, 0.00000" over a Distance of "Unknown"; reported 2026-09-07).
+ * "0.00000, 0.00000" over a Distance of "Desconhecida"; reported 2026-09-07).
  */
 @Composable
 private fun PositionRows(
@@ -1045,13 +1378,13 @@ private fun PositionRows(
 ) {
     if (!isPlausiblePosition(lat, lon)) return
     Spacer(Modifier.height(8.dp))
-    DetailRow("Position", "%.5f, %.5f".format(lat, lon))
+    DetailRow("Posição", "%.5f, %.5f".format(lat, lon))
     val distance = if (isPlausiblePosition(selfLat, selfLon)) {
         Units.distance(haversineMetres(selfLat!!, selfLon!!, lat!!, lon!!), units)
     } else {
-        "Unknown"
+        "Desconhecida"
     }
-    DetailRow("Distance away", distance)
+    DetailRow("Distância", distance)
 }
 
 /**
@@ -1086,7 +1419,7 @@ private fun HeardDetailSheet(
                 .padding(bottom = 32.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text(node.name.ifBlank { "Unnamed node" }, style = MaterialTheme.typography.headlineSmall)
+            Text(node.name.ifBlank { "Nó sem nome" }, style = MaterialTheme.typography.headlineSmall)
             Text(
                 io.github.thatsfguy.meshcore.messaging.DiscoveredBook.kindLine(node.type),
                 style = MaterialTheme.typography.labelMedium,
@@ -1100,12 +1433,12 @@ private fun HeardDetailSheet(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Public key", style = MaterialTheme.typography.labelLarge)
+                    Text("Chave pública", style = MaterialTheme.typography.labelLarge)
                     Text(node.keyHex, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                 }
                 TextButton(onClick = {
                     clipboard.setText(androidx.compose.ui.text.AnnotatedString(node.keyHex))
-                }) { Text("Copy") }
+                }) { Text("Copiar") }
             }
 
             PositionRows(node.latitude, node.longitude, self?.latitude, self?.longitude, units)
@@ -1113,21 +1446,21 @@ private fun HeardDetailSheet(
             // Local arrival times — never the advert's own timestamp,
             // which is the node's clock (see LastHeard).
             DetailRow(
-                "Last heard",
+                "Última detecção",
                 relativeAge(node.lastHeardAt / 1000) + " · " + stamp.format(Date(node.lastHeardAt)),
             )
             if (node.firstHeardAt in 1 until node.lastHeardAt) {
-                DetailRow("First heard", stamp.format(Date(node.firstHeardAt)))
+                DetailRow("Primeira detecção", stamp.format(Date(node.firstHeardAt)))
             }
             // Hops, and the node's own signal only when heard direct: after
             // a relay the latest SNR is the last repeater's (HeardReach).
             io.github.thatsfguy.meshcore.presentation.HeardReach.of(node.minHops, node.directSnr)
-                ?.let { DetailRow("Hops away", it) }
+                ?.let { DetailRow("Saltos de distância", it) }
             signals?.let {
                 (if (node.type == Codes.ADV_TYPE_REPEATER) it else it.copy(relayed = 0))
                     .copy(heardDirect = false)
             }?.let { io.github.thatsfguy.meshcore.presentation.RepeaterSignals.describe(it) }
-                ?.let { DetailRow("Why add it", it) }
+                ?.let { DetailRow("Por que adicionar", it) }
 
             // Before Add, not after: whether you can reach it directly is
             // the question that decides whether it is worth adding.
@@ -1139,9 +1472,9 @@ private fun HeardDetailSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TextButton(onClick = onAdd) { Text("Add to contacts") }
+            TextButton(onClick = onAdd) { Text("Adicionar aos contatos") }
             TextButton(onClick = onForget) {
-                Text("Forget this node", color = MaterialTheme.colorScheme.error)
+                Text("Esquecer este nó", color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -1184,7 +1517,7 @@ fun ContactDetailSheet(
                 .verticalScroll(rememberScrollState()),
         ) {
             Text(
-                contact.name.ifBlank { "Unnamed node" },
+                contact.name.ifBlank { "Nó sem nome" },
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
@@ -1204,7 +1537,7 @@ fun ContactDetailSheet(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text("Public key", style = MaterialTheme.typography.labelLarge)
+                    Text("Chave pública", style = MaterialTheme.typography.labelLarge)
                     Text(
                         contact.keyHex,
                         style = MaterialTheme.typography.bodySmall,
@@ -1213,14 +1546,14 @@ fun ContactDetailSheet(
                 }
                 TextButton(onClick = {
                     clipboard.setText(androidx.compose.ui.text.AnnotatedString(contact.keyHex))
-                }) { Text("Copy") }
+                }) { Text("Copiar") }
             }
 
             // `isPlausiblePosition`, not a null check. These two rows
             // used different rules and contradicted each other in the
             // same sheet: a node a few microdegrees from Null Island is
             // non-null, so Position printed "0.00000, 0.00000" while
-            // Distance directly underneath it said "Unknown". Reported
+            // Distance directly underneath it said "Desconhecida". Reported
             // from the Public channel, 2026-09-07.
             PositionRows(contact.latitude, contact.longitude, self?.latitude, self?.longitude, units)
 
@@ -1228,7 +1561,7 @@ fun ContactDetailSheet(
 
             if (LastHeard.seconds(contact) > 0) {
                 DetailRow(
-                    "Last heard",
+                    "Última detecção",
                     relativeAge(LastHeard.seconds(contact)) + " · " +
                         DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
                             .format(Date(LastHeard.seconds(contact) * 1000)),
@@ -1241,9 +1574,9 @@ fun ContactDetailSheet(
             // every client they try.
             if (LastHeard.claimDisagrees(contact)) {
                 DetailRow(
-                    "Its own clock says",
+                    "O relógio do próprio nó indica",
                     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-                        .format(Date(contact.lastSeen * 1000)) + " — this node's clock is wrong",
+                        .format(Date(contact.lastSeen * 1000)) + " — o relógio deste nó está incorreto",
                 )
             }
 
@@ -1251,12 +1584,12 @@ fun ContactDetailSheet(
             // contact rather than what we last asked for.
             val pathInfo = PathCodec.decodePathLen(live?.pathLen ?: contact.pathLen)
             DetailRow(
-                "Hops away",
+                "Saltos de distância",
                 when {
-                    pathInfo.isFlood -> "Flood (no stored path)"
-                    pathInfo.hops == 0 -> "Direct (0 hops)"
-                    pathInfo.hops == 1 -> "1 hop"
-                    else -> "${pathInfo.hops} hops"
+                    pathInfo.isFlood -> "Flood (sem rota armazenada)"
+                    pathInfo.hops == 0 -> "Direta (0 saltos)"
+                    pathInfo.hops == 1 -> "1 salto"
+                    else -> "${pathInfo.hops} saltos"
                 },
             )
             live?.storedPath?.takeIf { it.isNotEmpty() }?.let { bytes ->
@@ -1264,7 +1597,7 @@ fun ContactDetailSheet(
                     .mapValues { (_, c) -> c.name }
                 val hops = PathCodec.resolveHops(bytes, pathInfo.hashWidth, known)
                 Column(Modifier.padding(top = 8.dp)) {
-                    Text("Out path", style = MaterialTheme.typography.labelLarge)
+                    Text("Rota de saída", style = MaterialTheme.typography.labelLarge)
                     for ((index, hop) in hops.withIndex()) {
                         Text(
                             "${index + 1}. ${hop.label}",
@@ -1281,7 +1614,7 @@ fun ContactDetailSheet(
                         // asserting one of them is the hop.
                         if (hop.isAmbiguous) {
                             Text(
-                                "   " + hop.candidates.joinToString(" or "),
+                                "   " + hop.candidates.joinToString(" ou "),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -1292,21 +1625,21 @@ fun ContactDetailSheet(
             // The contact's own record says how wide ITS hashes are; the
             // device setting only applies to new paths.
             val width = if (pathInfo.isFlood) hashWidth else pathInfo.hashWidth
-            width?.let { DetailRow("Path hash size", "$it-byte${if (it == 1) "" else "s"} per hop") }
+            width?.let { DetailRow("Tamanho do hash da rota", "$it-byte${if (it == 1) "" else "s"} por salto") }
 
             Spacer(Modifier.height(16.dp))
 
             if (contact.type == Codes.ADV_TYPE_CHAT) {
-                TextButton(onClick = onOpenChat) { Text("Open conversation") }
+                TextButton(onClick = onOpenChat) { Text("Abrir conversa") }
             }
             // A room is where you read and post, so that comes first —
             // but it is also a node someone configures (and may run as
             // a repeater too), so its owner keeps a direct way in.
             if (contact.type == Codes.ADV_TYPE_ROOM) {
-                TextButton(onClick = onOpenChat) { Text("Open room") }
+                TextButton(onClick = onOpenChat) { Text("Abrir sala") }
             }
             if (isAdminable) {
-                TextButton(onClick = onOpenAdmin) { Text("Administer this node") }
+                TextButton(onClick = onOpenAdmin) { Text("Administrar este nó") }
             }
             // Recovery lives here, on the node, because this is where
             // someone looks for it — and because everything else that
@@ -1322,26 +1655,26 @@ fun ContactDetailSheet(
                 // a statement about the node's current state; it is the
                 // node's Bluetooth address, learned in update mode and
                 // true whatever the node is doing now.
-                contact.otaAddress?.let { DetailRow("Bluetooth address", it) }
+                contact.otaAddress?.let { DetailRow("Endereço Bluetooth", it) }
                 TextButton(onClick = { updateModeOpen = true }) {
-                    Text("Recover / firmware…")
+                    Text("Recuperação / firmware…")
                 }
             }
             val isFav = contact.flags and Codes.CONTACT_FLAG_FAVORITE != 0
             TextButton(onClick = {
                 vm.setFavourite(contact.keyHex, !isFav)
                 onDismiss()
-            }) { Text(if (isFav) "★ Remove favourite" else "☆ Add favourite") }
+            }) { Text(if (isFav) "★ Remover dos favoritos" else "☆ Adicionar aos favoritos") }
             TextButton(onClick = { permissionsOpen = !permissionsOpen }) {
-                Text(if (permissionsOpen) "Hide permissions" else "Permissions…")
+                Text(if (permissionsOpen) "Ocultar permissões" else "Permissões…")
             }
             if (permissionsOpen) {
                 ContactPermissions(vm, contact)
             }
-            TextButton(onClick = { shareQrOpen = true }) { Text("Share contact QR…") }
-            TextButton(onClick = { telemetryOpen = true }) { Text("Telemetry…") }
-            TextButton(onClick = { routingOpen = true }) { Text("Routing / paths…") }
-            TextButton(onClick = { renameOpen = true }) { Text("Rename") }
+            TextButton(onClick = { shareQrOpen = true }) { Text("Compartilhar QR Code do contato…") }
+            TextButton(onClick = { telemetryOpen = true }) { Text("Telemetria…") }
+            TextButton(onClick = { routingOpen = true }) { Text("Roteamento / rotas…") }
+            TextButton(onClick = { renameOpen = true }) { Text("Renomear") }
             // Blocking is local and key-based: it drops their direct
             // messages before they are written down. Removing the
             // contact does NOT block them — the radio would happily
@@ -1354,13 +1687,13 @@ fun ContactDetailSheet(
             // nobody wanted: swallow the node's console replies.
             // ...but never hidden while a block is in force, or a
             // repeater blocked by an older build would have no way back.
-            // Hiding the only "Unblock" is how a setting becomes
+            // Hiding the only "Desbloquear" is how a setting becomes
             // permanent by accident.
             val blocked = vm.isBlocked(contact.keyHex)
             if (BlockList.isBlockableNodeType(contact.type) || blocked) {
                 TextButton(onClick = { vm.setBlocked(contact.keyHex, !blocked) }) {
                     Text(
-                        if (blocked) "Unblock" else "Block",
+                        if (blocked) "Desbloquear" else "Bloquear",
                         color = if (blocked) {
                             MaterialTheme.colorScheme.primary
                         } else {
@@ -1370,7 +1703,7 @@ fun ContactDetailSheet(
                 }
             }
             TextButton(onClick = { removeConfirm = true }) {
-                Text("Remove contact", color = MaterialTheme.colorScheme.error)
+                Text("Remover contato", color = MaterialTheme.colorScheme.error)
             }
         }
     }
@@ -1379,29 +1712,29 @@ fun ContactDetailSheet(
         val otaAddress = contact.otaAddress
         AlertDialog(
             onDismissRequest = { if (!updateModeBusy) updateModeOpen = false },
-            title = { Text("Recover ${contact.name.ifBlank { "this node" }}") },
+            title = { Text("Recuperar ${contact.name.ifBlank { "este nó" }}") },
             text = {
                 Column {
                     Text(
                         if (otaAddress != null) {
-                            "This node announced $otaAddress when it was told to update, so " +
-                                "it can be identified exactly."
+                            "Este nó informou o endereço $otaAddress quando recebeu a solicitação de atualização, portanto " +
+                                "pode ser identificado com precisão."
                         } else {
-                            "No update-mode address was recorded for this node, so it will " +
-                                "be identified by what it advertises — and named before " +
-                                "anything is written to it."
+                            "Nenhum endereço do modo de atualização foi registrado para este nó. Portanto, ele será " +
+                                "identificado pelo anúncio que transmitir — e terá sua identidade confirmada antes que " +
+                                "qualquer gravação seja realizada nele."
                         } +
-                            "\n\nA node in update mode is off the mesh and can only be " +
-                            "reached over Bluetooth, from within range of it.\n\n" +
-                            "\"Restart it\" asks its bootloader to boot the firmware it " +
-                            "already has. That works when the transfer never got as far as " +
-                            "erasing anything — the usual case for an update that failed " +
-                            "early. If the firmware was already erased, what happens " +
-                            "depends on the bootloader: OTAFIX comes back in update mode, " +
-                            "ready to be flashed again, but the standard bootloader comes " +
-                            "back as a USB drive and stops answering over Bluetooth. On a " +
-                            "standard bootloader, do not use this on a node whose transfer " +
-                            "had started.",
+                            "\n\nUm nó no modo de atualização fica fora da rede Mesh e só pode ser " +
+                            "acessado por Bluetooth, estando dentro do alcance.\n\n" +
+                            "A opção \"Reiniciar\" solicita ao bootloader que inicialize o firmware que " +
+                            "já está instalado. Isso funciona quando a transferência não chegou a " +
+                            "apagar nada — situação comum quando uma atualização falha " +
+                            "no início. Se o firmware já tiver sido apagado, o resultado " +
+                            "depende do bootloader: o OTAFIX retorna ao modo de atualização, " +
+                            "pronto para receber o firmware novamente, mas o bootloader padrão retorna " +
+                            "como uma unidade USB e deixa de responder via Bluetooth. Em um " +
+                            "bootloader padrão, não use esta opção em um nó cuja transferência " +
+                            "já tenha sido iniciada.",
                     )
                     updateModeNote?.let {
                         Spacer(Modifier.height(8.dp))
@@ -1414,13 +1747,13 @@ fun ContactDetailSheet(
                     enabled = !updateModeBusy,
                     onClick = {
                         updateModeBusy = true
-                        updateModeNote = "Looking for the node…"
+                        updateModeNote = "Procurando o nó…"
                         vm.exitUpdateMode(contact.keyHex) { result ->
                             updateModeNote = result
                             updateModeBusy = false
                         }
                     },
-                ) { Text(if (updateModeBusy) "Working…" else "Restart it") }
+                ) { Text(if (updateModeBusy) "Processando…" else "Reiniciar") }
             },
             dismissButton = {
                 Row {
@@ -1430,9 +1763,9 @@ fun ContactDetailSheet(
                             updateModeOpen = false
                             onFlashFirmware()
                         },
-                    ) { Text("Flash it…") }
+                    ) { Text("Gravar firmware…") }
                     TextButton(enabled = !updateModeBusy, onClick = { updateModeOpen = false }) {
-                        Text("Close")
+                        Text("Fechar")
                     }
                 }
             },
@@ -1453,7 +1786,7 @@ fun ContactDetailSheet(
         var name by remember { mutableStateOf(contact.name) }
         AlertDialog(
             onDismissRequest = { renameOpen = false },
-            title = { Text("Rename contact") },
+            title = { Text("Renomear contato") },
             text = {
                 OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true)
             },
@@ -1462,10 +1795,10 @@ fun ContactDetailSheet(
                     vm.renameContact(contact, name.trim())
                     renameOpen = false
                     onDismiss()
-                }) { Text("Save") }
+                }) { Text("Salvar") }
             },
             dismissButton = {
-                TextButton(onClick = { renameOpen = false }) { Text("Cancel") }
+                TextButton(onClick = { renameOpen = false }) { Text("Cancelar") }
             },
         )
     }
@@ -1473,17 +1806,17 @@ fun ContactDetailSheet(
     if (removeConfirm) {
         AlertDialog(
             onDismissRequest = { removeConfirm = false },
-            title = { Text("Remove contact?") },
-            text = { Text("Removes ${contact.name.ifBlank { contact.keyHex.take(12) }} from the radio's contact list.") },
+            title = { Text("Remover contato?") },
+            text = { Text("Remover ${contact.name.ifBlank { contact.keyHex.take(12) }} da lista de contatos do rádio.") },
             confirmButton = {
                 TextButton(onClick = {
                     vm.removeContact(contact.keyHex)
                     removeConfirm = false
                     onDismiss()
-                }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Remover", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { removeConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { removeConfirm = false }) { Text("Cancelar") }
             },
         )
     }
@@ -1526,6 +1859,10 @@ private fun ContactTelemetryDialog(
     var loading by remember { mutableStateOf(true) }
     var attempt by remember { mutableIntStateOf(0) }
     val units by vm.unitSystem.collectAsState()
+    val batteryProfileRevision by vm.batteryProfileRevision.collectAsState()
+    val batteryProfile = remember(contact.keyHex, batteryProfileRevision) {
+        vm.batteryProfile(contact.keyHex)
+    }
     LaunchedEffect(contact.keyHex, attempt) {
         loading = true
         when (val r = vm.fetchTelemetry(contact.keyHex, contact.type)) {
@@ -1536,7 +1873,7 @@ private fun ContactTelemetryDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Telemetry", maxLines = 1) },
+        title = { Text("Telemetria", maxLines = 1) },
         text = {
             Column {
                 Text(
@@ -1547,13 +1884,13 @@ private fun ContactTelemetryDialog(
                 when {
                     loading -> Column {
                         Text(
-                            "Asking the node…",
+                            "Consultando o nó…",
                             style = MaterialTheme.typography.bodySmall,
                         )
                         RequestProgressHint(vm, contact.keyHex)
                     }
                     readings.isNullOrEmpty() -> Text(
-                        failure ?: "No reply.",
+                        failure ?: "Sem resposta.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1568,7 +1905,7 @@ private fun ContactTelemetryDialog(
                                 // Converted here and only here: the reading
                                 // keeps the unit the sensor encoded.
                                 if (BatteryLevel.isSelfBattery(r)) {
-                                    BatteryLevel.label(BatteryLevel.millivolts(r))
+                                    BatteryLevel.label(BatteryLevel.millivolts(r), batteryProfile)
                                 } else {
                                     Units.reading(r.value, r.unit, units).let { (v, u) ->
                                         formatReading(v) + (if (u.isBlank()) "" else " $u")
@@ -1582,10 +1919,10 @@ private fun ContactTelemetryDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar") } },
         dismissButton = if (!loading) {
             {
-                TextButton(onClick = { attempt++ }) { Text("Retry") }
+                TextButton(onClick = { attempt++ }) { Text("Tentar novamente") }
             }
         } else {
             null
@@ -1601,9 +1938,9 @@ private fun formatReading(value: Double): String =
 @Composable
 fun SelfQrDialog(vm: MeshCoreViewModel, onDismiss: () -> Unit) =
     ShareQrDialog(
-        title = "Share this node",
-        hint = "Scan with another MeshCore app to add this node as a contact, or send " +
-            "the link in a text.",
+        title = "Compartilhar este nó",
+        hint = "Leia com outro aplicativo MeshCore para adicionar este nó como contato ou envie " +
+            "o link por mensagem de texto.",
         load = { vm.selfShareUri() },
         onDismiss = onDismiss,
         sendable = true,
@@ -1613,8 +1950,8 @@ fun SelfQrDialog(vm: MeshCoreViewModel, onDismiss: () -> Unit) =
 @Composable
 fun ContactQrDialog(vm: MeshCoreViewModel, contact: ContactEntity, onDismiss: () -> Unit) =
     ShareQrDialog(
-        title = "Share ${contact.name.ifBlank { "contact" }}",
-        hint = "Scan with any MeshCore app to add this node as a contact.",
+        title = "Compartilhar ${contact.name.ifBlank { "contato" }}",
+        hint = "Leia com qualquer aplicativo MeshCore para adicionar este nó como contato.",
         load = { vm.contactShareUri(contact) },
         onDismiss = onDismiss,
     )
@@ -1634,11 +1971,11 @@ internal fun ContactCardConfirmDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add contact?") },
+        title = { Text("Adicionar contato?") },
         text = {
             Column {
                 Text(
-                    card.name.ifBlank { "(unnamed)" },
+                    card.name.ifBlank { "(sem nome)" },
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
@@ -1647,7 +1984,7 @@ internal fun ContactCardConfirmDialog(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Spacer(Modifier.height(12.dp))
-                Text("Public key", style = MaterialTheme.typography.labelLarge)
+                Text("Chave pública", style = MaterialTheme.typography.labelLarge)
                 Text(
                     card.pubKeyHex,
                     style = MaterialTheme.typography.bodySmall,
@@ -1656,21 +1993,21 @@ internal fun ContactCardConfirmDialog(
                 Spacer(Modifier.height(12.dp))
                 Text(
                     if (card.signed) {
-                        "This code is signed by its key, so it came from whoever holds " +
-                            "that key — but anyone can choose any name. Only add it if it " +
-                            "came from someone you trust, and check the key matches theirs."
+                        "Este código é assinado pela chave, portanto veio de quem possui " +
+                            "essa chave — mas qualquer pessoa pode escolher qualquer nome. Adicione somente se " +
+                            "veio de alguém em quem você confia e confirme se a chave corresponde à dessa pessoa."
                     } else {
-                        "This code carries no signature — the name is whatever " +
-                            "the sender typed. Only add it if it came from " +
-                            "someone you trust, and check the key matches theirs."
+                        "Este código não possui assinatura — o nome foi definido " +
+                            "por quem o enviou. Adicione somente se ele veio de " +
+                            "alguém em quem você confia e confirme se a chave corresponde à dessa pessoa."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onConfirm) { Text("Add contact") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Adicionar contato") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
 
@@ -1709,16 +2046,16 @@ private fun ShareQrDialog(
                 qr?.let {
                     Image(
                         it.asImageBitmap(),
-                        contentDescription = "Contact QR",
+                        contentDescription = "QR Code do contato",
                         modifier = Modifier.size(280.dp),
                     )
                     Text(hint, style = MaterialTheme.typography.bodySmall)
                 }
-                if (failed) Text("Radio didn't return an export blob — is it connected?")
-                if (qr == null && !failed) Text("Requesting export from radio…")
+                if (failed) Text("O rádio não retornou os dados para exportação. Ele está conectado?")
+                if (qr == null && !failed) Text("Solicitando exportação do rádio…")
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Concluído") } },
         dismissButton = {
             uri?.let { text ->
                 Row {
@@ -1730,12 +2067,12 @@ private fun ShareQrDialog(
                                 type = "text/plain"
                                 putExtra(android.content.Intent.EXTRA_TEXT, text)
                             }
-                            context.startActivity(android.content.Intent.createChooser(send, "Send your link"))
-                        }) { Text("Send link") }
+                            context.startActivity(android.content.Intent.createChooser(send, "Enviar seu link"))
+                        }) { Text("Enviar link") }
                     }
                     TextButton(onClick = {
                         clipboard.setText(androidx.compose.ui.text.AnnotatedString(text))
-                    }) { Text("Copy link") }
+                    }) { Text("Copiar link") }
                 }
             }
         },
@@ -1763,24 +2100,24 @@ private fun ContactPermissions(
     val flags = live[contact.keyHex]?.flags ?: contact.flags
 
     HintText(
-        "Which of YOUR telemetry this contact may read. Also mute their notifications " +
-            "here — that part is local and never leaves this phone.",
+        "Quais dados da sua telemetria este contato pode consultar. Você também pode silenciar as notificações " +
+            "aqui — essa configuração é local e não sai deste telefone.",
     )
     for ((label, flag, shift) in listOf(
         Triple("Battery", Codes.CONTACT_FLAG_TELE_BASE, 0),
-        Triple("Location", Codes.CONTACT_FLAG_TELE_LOC, 2),
-        Triple("Environment", Codes.CONTACT_FLAG_TELE_ENV, 4),
+        Triple("Localização", Codes.CONTACT_FLAG_TELE_LOC, 2),
+        Triple("Ambiente", Codes.CONTACT_FLAG_TELE_ENV, 4),
     )) {
         val globalMode = (modes shr shift) and 0x03
-        SettingRow("$label telemetry", flags and flag != 0) {
+        SettingRow("Telemetria: $label", flags and flag != 0) {
             vm.setContactTelemetryFlag(contact.keyHex, flag, it)
         }
         // 0 = Deny everyone, 1 = per-contact flags, 2 = allow all.
         HintText(
             when (globalMode) {
-                1 -> "Global policy is Flags — this switch decides."
-                2 -> "Global policy is All: everyone can read this regardless of the switch."
-                else -> "Global policy is Deny: nobody can read this, switch or not."
+                1 -> "A política global é Flags — esta opção define a permissão."
+                2 -> "A política global é All: todos podem consultar, independentemente desta opção."
+                else -> "A política global é Deny: ninguém pode consultar, independentemente desta opção."
             },
         )
     }
@@ -1788,7 +2125,7 @@ private fun ContactPermissions(
     var muted by remember(contact.keyHex) {
         mutableStateOf(vm.prefs.isContactMuted(contact.keyHex))
     }
-    SettingRow("Mute notifications", muted) {
+    SettingRow("Silenciar notificações", muted) {
         muted = it
         vm.prefs.setContactMuted(contact.keyHex, it)
     }
@@ -1814,23 +2151,23 @@ private fun DiscoverNodesDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nearby repeaters") },
+        title = { Text("Repetidores próximos") },
         text = {
             val list = found
             Column {
                 when {
-                    list == null -> SectionSpinner("Listening for answers…")
+                    list == null -> SectionSpinner("Aguardando respostas…")
                     list.isEmpty() -> Text(
-                        "Nothing answered. That can mean none are in range, that they " +
-                            "answered with a key prefix matching no contact you hold, or " +
-                            "that they run firmware without discovery.",
+                        "Nenhum nó respondeu. Isso pode significar que não há repetidores ao alcance, que eles " +
+                            "responderam com um prefixo de chave que não corresponde a nenhum contato salvo ou " +
+                            "que estão usando um firmware sem suporte à descoberta.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     else -> {
                         Text(
-                            "Answered within range. These are contacts you already hold " +
-                                "whose key matched a responder's prefix — a prefix is not " +
-                                "proof of identity.",
+                            "Responderam dentro do alcance. Estes são contatos que você já possui " +
+                                "e cujas chaves correspondem ao prefixo de um respondente — esse prefixo não " +
+                                "é uma prova de identidade.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1847,6 +2184,6 @@ private fun DiscoverNodesDialog(
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fechar") } },
     )
 }

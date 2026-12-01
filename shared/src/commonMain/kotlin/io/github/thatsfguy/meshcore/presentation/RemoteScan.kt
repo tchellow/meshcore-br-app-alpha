@@ -15,7 +15,7 @@ import io.github.thatsfguy.meshcore.protocol.ShareUri
  * Read what the node runs first, so a node already on these settings is
  * neither sent them again nor told to reboot; regions are written only
  * when the person ticks them and only as the shared [ScannedSettingsPlan]
- * says. TX power is never taken from a code. Everything a screen needs
+ * says. Potência de transmissão is never taken from a code. Everything a screen needs
  * is a String, Boolean or list of them, so Swift never names the plan's
  * three-deep types.
  */
@@ -23,7 +23,7 @@ class RemoteScan private constructor(private val config: ShareUri.Decoded.RadioC
 
     private val replies = HashMap<String, String?>()
 
-    val name: String get() = config.name.ifBlank { "(unnamed mesh)" }
+    val name: String get() = config.name.ifBlank { "(malha sem nome)" }
     val summary: String get() = config.summary()
     val needsRegions: Boolean get() = config.regionChoices().isNotEmpty()
 
@@ -58,11 +58,11 @@ class RemoteScan private constructor(private val config: ShareUri.Decoded.RadioC
     fun radioLine(node: String): String = if (radioSame) {
         "$node already runs these radio settings, so they won't be sent again and it doesn't need a reboot."
     } else {
-        "This is a remote node. The settings save now and take effect when $node reboots; after that this radio must be on the same settings to reach it again."
+        "This is a remote node. The settings save now and take effect when $node reboots; after that este rádio must be on the same settings to reach it again."
     }
 
     val warning: String
-        get() = "Anyone can make one of these codes; nothing in it is signed. " + RadioPresets.REGULATORY_CAVEAT
+        get() = "Qualquer pessoa pode criar um destes códigos; seu conteúdo não é assinado. " + RadioPresets.REGULATORY_CAVEAT
 
     /** True when there are region changes the person may choose to write. */
     val canWriteRegions: Boolean get() = plan is ScannedSettingsPlan.RegionPlan.Changes
@@ -75,7 +75,7 @@ class RemoteScan private constructor(private val config: ShareUri.Decoded.RadioC
     fun regionLine(node: String): String? {
         if (!needsRegions) return null
         return when (val p = plan) {
-            null -> "This code's regions can't be written to a node."
+            null -> "As regi?es deste c?digo n?o podem ser gravadas no n?."
             ScannedSettingsPlan.RegionPlan.AlreadyApplied ->
                 "$node already has these regions" + (config.region?.let { " and #$it as its default" } ?: "") + ". Nothing to send."
             is ScannedSettingsPlan.RegionPlan.Changes ->
@@ -85,7 +85,7 @@ class RemoteScan private constructor(private val config: ShareUri.Decoded.RadioC
                 "Couldn't read $node's current regions, so they can't be checked and won't be written. Cancel and scan again, or use Regions."
             ScannedSettingsPlan.RegionPlan.TooManyToRead ->
                 "$node holds more regions than one reply shows, so these can't be checked here; add them under Regions."
-            ScannedSettingsPlan.RegionPlan.TooLong -> "Too long to write in one node command; add these under Regions."
+            ScannedSettingsPlan.RegionPlan.TooLong -> "O comando do n? n?o comporta todas as regi?es; adicione-as pela tela Regi?es."
         }
     }
 
@@ -113,9 +113,9 @@ class RemoteScan private constructor(private val config: ShareUri.Decoded.RadioC
         val refused = if (isRegion) RegionAdmin.treeStepRefused(reply) else reply == null
         if (!refused) return null
         val r = reply?.trim()
-        return "$node didn't take `$command`: " + when {
+        return "$node não aceitou `$command`: " + when {
             r == null -> "no reply"
-            r.contains("??") -> "$r (it needs firmware 1.16 or newer)"
+            r.contains("??o") -> "$r (requer firmware 1.16 ou mais recente)"
             else -> r
         }
     }

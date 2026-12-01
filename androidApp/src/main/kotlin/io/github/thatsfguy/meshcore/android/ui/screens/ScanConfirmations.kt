@@ -51,11 +51,11 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
     pendingChannel?.let { share ->
         AlertDialog(
             onDismissRequest = { vm.dismissChannelShare() },
-            title = { Text("Join this channel?") },
+            title = { Text("Entrar neste canal?") },
             text = {
                 Column {
                     Text(
-                        share.name.ifBlank { "(unnamed channel)" },
+                        share.name.ifBlank { "(canal sem nome)" },
                         style = MaterialTheme.typography.titleMedium,
                     )
                     // A scope is a routing decision, so it is stated
@@ -66,8 +66,8 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
                     if (share.regionScope.isNotBlank()) {
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "Scoped to region ${share.regionScope} — messages here will " +
-                                "only be flooded within it.",
+                            "Limitado à região ${share.regionScope} — as mensagens deste canal serão " +
+                                "retransmitidas por Flood somente dentro dela.",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     } else if (share.rawRegionScope.isNotBlank()) {
@@ -78,28 +78,28 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
                         // join reported plain success.
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            "This code asks for region \"${share.rawRegionScope}\", which this " +
-                                "app can't use. Joining anyway means messages here flood the " +
-                                "whole mesh — wider than the person sharing it intended.",
+                            "Este código solicita a região \"${share.rawRegionScope}\", que este " +
+                                "aplicativo não consegue utilizar. Entrar mesmo assim fará com que as mensagens " +
+                                "sejam retransmitidas por Flood em toda a rede mesh — um alcance maior do que a pessoa que compartilhou pretendia.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
                     }
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "This code carries the channel's secret key, so joining lets you " +
-                            "read everything on it — and everyone else with the key can read " +
-                            "what you send. Channel traffic is obfuscated (AES-ECB with a " +
-                            "2-byte MAC), not secure.",
+                        "Este código contém a chave secreta do canal. Ao entrar, você poderá " +
+                            "ler todas as mensagens do canal, e todas as outras pessoas que possuem a chave poderão ler " +
+                            "o que você enviar. O tráfego do canal é ofuscado (AES-ECB com " +
+                            "MAC de 2 bytes), mas não é seguro.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
             },
             confirmButton = {
-                TextButton(onClick = { vm.confirmChannelShare(share) }) { Text("Join channel") }
+                TextButton(onClick = { vm.confirmChannelShare(share) }) { Text("Entrar no canal") }
             },
             dismissButton = {
-                TextButton(onClick = { vm.dismissChannelShare() }) { Text("Cancel") }
+                TextButton(onClick = { vm.dismissChannelShare() }) { Text("Cancelar") }
             },
         )
     }
@@ -112,7 +112,7 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
         val channels by vm.dbChannels.collectAsState()
         val kinds by vm.channelKinds.collectAsState()
         val mode by vm.prefs.appModeFlow.collectAsState()
-        // Simple mode hides Public everywhere, so it is not offered here
+        // Modo simples hides Public everywhere, so it is not offered here
         // either (presentation/AppMode).
         val ordered = channels.filter {
             io.github.thatsfguy.meshcore.presentation.AppModes.showsThread(mode, true, kinds[it.idx], null)
@@ -125,28 +125,28 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
         }
         AlertDialog(
             onDismissRequest = { vm.pendingTellBack.value = null },
-            title = { Text("Let ${card.name.ifBlank { "them" }} know?") },
+            title = { Text("Avisar ${card.name.ifBlank { "essa pessoa" }}?") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(
-                        "They can't message you until they add you too. Post a short note " +
-                            "with your key on a channel you both use, and their app will add " +
-                            "you. Everyone on that channel will see it.",
+                        "Essa pessoa não poderá enviar mensagens privadas até adicionar você também. Publique uma mensagem curta " +
+                            "com sua chave em um canal que ambos utilizam. O aplicativo dela adicionará " +
+                            "você. Todas as pessoas nesse canal poderão ver a mensagem.",
                     )
                     Spacer(Modifier.height(8.dp))
                     if (ordered.isEmpty()) {
-                        Text("Join your group's channel first; there is nowhere to post yet.")
+                        Text("Entre primeiro no canal do seu grupo; ainda não há nenhum canal disponível para publicar.")
                     }
                     for (ch in ordered) {
                         TextButton(onClick = { vm.tellBack(card, ch.idx) }) {
-                            Text("Post on ${ch.name.ifBlank { "Channel ${ch.idx}" }}")
+                            Text("Publicar em ${ch.name.ifBlank { "Canal ${ch.idx}" }}")
                         }
                     }
                 }
             },
             confirmButton = {},
             dismissButton = {
-                TextButton(onClick = { vm.pendingTellBack.value = null }) { Text("Not now") }
+                TextButton(onClick = { vm.pendingTellBack.value = null }) { Text("Agora não") }
             },
         )
     }
@@ -162,7 +162,7 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
 
     // A scanned settings code. This dialog is the whole safety story:
     // nothing about the code is authenticated, and applying it decides
-    // whether this radio is on a mesh at all — and what frequency it
+    // whether este rádio is on a mesh at all — and what frequency it
     // transmits on, which is a legal question wherever you are standing.
     // So every value is shown, and the regulatory caveat comes with it.
     val pendingRadio by vm.pendingRadioConfig.collectAsState()
@@ -178,32 +178,32 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
         var picked by remember(config) { mutableStateOf(config.region ?: choices.lastOrNull()) }
         AlertDialog(
             onDismissRequest = { vm.pendingRadioConfig.value = null },
-            title = { Text("Apply these radio settings?") },
+            title = { Text("Aplicar estas configurações de rádio?") },
             text = {
                 // Scrolls: a region tree adds a row per level.
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(
-                        config.name.ifBlank { "(unnamed mesh)" },
+                        config.name.ifBlank { "(rede mesh sem nome)" },
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(config.summary(), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        "This retunes your radio. If these values are wrong you will not " +
-                            "see errors — you will see an empty mesh.",
+                        "Estas configurações alterarão a sintonia do rádio. Se os valores estiverem incorretos, você não verá " +
+                            "mensagens de erro: verá apenas uma rede mesh vazia.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Anyone can make one of these codes; nothing in it is signed. " +
+                        "Qualquer pessoa pode criar um desses códigos; nenhum dado nele possui assinatura digital. " +
                             io.github.thatsfguy.meshcore.protocol.RadioPresets.REGULATORY_CAVEAT,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                     picked?.takeIf { choices.isNotEmpty() }?.let { current ->
                         Spacer(Modifier.height(12.dp))
-                        Text("Region", style = MaterialTheme.typography.titleSmall)
+                        Text("Região", style = MaterialTheme.typography.titleSmall)
                         config.regionHeadline()?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         }
@@ -220,8 +220,8 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
                             Checkbox(checked = applyRegion, onCheckedChange = null)
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                if (choices.size > 1) "Set this phone's region to:"
-                                else "Also set this phone's region to #$current",
+                                if (choices.size > 1) "Definir a região deste celular como:"
+                                else "Também definir a região deste celular como #$current",
                             )
                         }
                         if (choices.size > 1) {
@@ -254,7 +254,7 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
                                     if (choice == config.region) {
                                         Spacer(Modifier.width(8.dp))
                                         Text(
-                                            "default",
+                                            "padrão",
                                             style = MaterialTheme.typography.labelMedium,
                                             color = MaterialTheme.colorScheme.primary,
                                         )
@@ -270,17 +270,17 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
                         // relay #mi — which is why the tree is offered
                         // rather than assumed.
                         Text(
-                            "Your messages then travel only through repeaters that carry " +
-                                "#$current. Change it later under Mesh policies → Regions.",
+                            "Depois disso, suas mensagens passarão somente por repetidores que retransmitam " +
+                                "#$current. Você poderá alterar essa opção em Políticas da rede → Regiões.",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     config.rejectedRegionTree?.let {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "It also lists regions \"$it\", which isn't a list this app can use " +
-                                "(up to ${io.github.thatsfguy.meshcore.protocol.ShareUri.MAX_REGION_TREE} " +
-                                "valid names, each once, including the default), so it is ignored.",
+                            "O código também lista as regiões \"$it\", mas essa lista não pode ser utilizada pelo aplicativo " +
+                                "(são permitidos até ${io.github.thatsfguy.meshcore.protocol.ShareUri.MAX_REGION_TREE} " +
+                                "nomes válidos, sem repetições e incluindo a região padrão). Por isso, essa lista será ignorada.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -288,8 +288,8 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
                     config.rejectedRegion?.let {
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            "It also names region \"$it\", which isn't a valid region name " +
-                                "(lowercase letters, digits and dashes), so it won't be set.",
+                            "O código também informa a região \"$it\", mas esse nome não é válido " +
+                                "(use letras minúsculas, números e hífens). Por isso, ela não será definida.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -298,11 +298,11 @@ fun ScanConfirmations(vm: MeshCoreViewModel) {
             },
             confirmButton = {
                 TextButton(onClick = { vm.confirmRadioConfig(config, picked.takeIf { applyRegion }) }) {
-                    Text("Apply", color = MaterialTheme.colorScheme.error)
+                    Text("Aplicar", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { vm.pendingRadioConfig.value = null }) { Text("Cancel") }
+                TextButton(onClick = { vm.pendingRadioConfig.value = null }) { Text("Cancelar") }
             },
         )
     }

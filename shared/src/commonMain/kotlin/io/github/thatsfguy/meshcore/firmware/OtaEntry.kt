@@ -37,7 +37,7 @@ object OtaEvidence {
      * since [sentAfter].
      *
      * Returns the reply verbatim, including a refusal — telling a node
-     * that said "??" apart from one that said nothing is the difference
+     * that said "??o" apart from one that said nothing is the difference
      * between "this firmware is too old" and "go closer to it", and the
      * caller needs both.
      */
@@ -260,7 +260,7 @@ sealed class OtaEntry {
                         else -> state
                     }
                     // A node that says anything at all is running its
-                    // application firmware, so `??: ver` still proves
+                    // application firmware, so `??o: ver` still proves
                     // the point — but it also means the console is not
                     // going to tell us the version, and an operator
                     // watching a sequence stall deserves the reason.

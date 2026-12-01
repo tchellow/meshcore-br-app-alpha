@@ -39,7 +39,7 @@ object RadioStats {
 
     /**
      * STATS_TYPE_PACKETS (2): seven u32 counters since boot.
-     * Only the totals and receive errors are shown; the rest are kept so
+     * Only the totals and erro de recepçãos are shown; the rest are kept so
      * the frame is read whole and its length checked.
      */
     data class Packets(

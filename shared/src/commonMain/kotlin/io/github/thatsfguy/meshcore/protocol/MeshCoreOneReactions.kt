@@ -11,7 +11,7 @@ package io.github.thatsfguy.meshcore.protocol
  *    and what its forks (Meshtrax, SigurdOS) understand.
  *  - this one — `{emoji}@[{sender}]\n{hash}`, from **MeshCore One**
  *    (`Avi0n/MeshCoreOne`, `docs/Reactions.md`, a document explicitly
- *    written for interoperability). Understood here, not emitted.
+ *    written for interoperability). Abaixo destood here, not emitted.
  *
  * Their hash is the better design and it is worth saying why, because
  * the choice not to adopt it is about neighbours rather than merit:
@@ -197,7 +197,7 @@ object CrockfordBase32 {
  * reads.
  *
  * The display sites do not care whose convention it is; they care that
- * `r:1a2b:00` and `😂@[Someone]\nb0c26wb5` are both reactions and
+ * `r:1a2b:00` and `😂@[Alguém]\nb0c26wb5` are both reactions and
  * neither should be shown to a human as typed words. Asking here rather
  * than at each site is what stops a third format being understood by
  * the receiver and still rendered as wire text in the chat list, the

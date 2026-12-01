@@ -49,39 +49,45 @@ data class SettingsGroup(
  */
 fun settingsGroups(): List<SettingsGroup> = listOf(
     SettingsGroup(
-        "Radio link",
+        "Conexão com o rádio",
         listOf(
-            SettingsTile("connection", "Connection", "Connect, disconnect, saved radios"),
-            SettingsTile("transports", "Transports", "Which link types may be used"),
-            // Under Radio link rather than This node: someone hunting
+            SettingsTile("connection", "Conexão", "Conectar, desconectar e rádios salvos"),
+            SettingsTile("transports", "Meios de conexão", "Tipos de conexão que podem ser utilizados"),
+            // Abaixo de Radio link rather than This node: someone hunting
             // for the Bluetooth PIN is thinking about how they connect,
             // not about the node's identity. Thin screen, but the
             // thinness is earned — it is a credential with a public
             // default and a consequence that needs room to state.
-            SettingsTile("pin", "Bluetooth PIN", "Pairing PIN for this radio", needsRadio = true),
+            SettingsTile("pin", "PIN do Bluetooth", "PIN de pareamento deste rádio", needsRadio = true),
         ),
     ),
     SettingsGroup(
-        "This node",
+        "Este rádio",
         listOf(
-            SettingsTile("identity", "Identity", "Name, position, advert, QR", needsRadio = true),
-            SettingsTile("radio", "Radio", "Frequency, bandwidth, spreading, power", needsRadio = true),
-            SettingsTile("clock", "Clock", "Read and correct the radio's clock", needsRadio = true),
-            SettingsTile("policies", "Mesh policies", "Adverts, telemetry access, regions", needsRadio = true),
-            SettingsTile("autoadd", "Auto-add contacts", "Which adverts become contacts", needsRadio = true),
-            SettingsTile("customvars", "Custom variables", "GPS and other firmware variables", needsRadio = true),
-            SettingsTile("firmware", "Firmware", "Update this radio over Bluetooth", needsRadio = true),
+            SettingsTile("identity", "Identidade", "Nome, posição, anúncio e QR Code", needsRadio = true),
+            SettingsTile("policies", "Políticas da rede Mesh", "Anúncios, acesso à telemetria e regiões", needsRadio = true),
+            SettingsTile("autoadd", "Adicionar contatos automaticamente", "Quais anúncios serão adicionados como contatos", needsRadio = true),
+            SettingsTile("customvars", "Variáveis personalizadas", "GPS e outras variáveis do firmware", needsRadio = true),
+            SettingsTile("firmware", "Firmware", "Atualizar este rádio via Bluetooth", needsRadio = true),
         ),
     ),
     SettingsGroup(
-        "Messaging",
+        "Rádio e energia",
         listOf(
-            SettingsTile("channels", "Channels", "Shared-key groups"),
-            SettingsTile("blocking", "Blocked senders", "Whose messages are dropped"),
+            SettingsTile("battery", "Bateria", "Tipo, tensão e estimativa de carga", needsRadio = true),
+            SettingsTile("radio", "Rádio", "Frequência, largura de banda, espalhamento e potência", needsRadio = true),
+            SettingsTile("clock", "Relógio", "Consultar e corrigir o relógio do rádio", needsRadio = true),
         ),
     ),
     SettingsGroup(
-        "App",
+        "Mensagens",
+        listOf(
+            SettingsTile("channels", "Canais", "Grupos com chave compartilhada"),
+            SettingsTile("blocking", "Remetentes bloqueados", "Mensagens de quem serão descartadas"),
+        ),
+    ),
+    SettingsGroup(
+        "Aplicativo",
         listOf(
             // Appearance, notifications, privacy and the diagnostics
             // switch are one screen, not four.
@@ -92,10 +98,12 @@ fun settingsGroups(): List<SettingsGroup> = listOf(
             // than the tile that led to it. Splitting a mega-screen is
             // right; splitting past the content is just a different way
             // to make someone tap more.
-            SettingsTile("app", "Appearance and alerts", "Theme, notifications, privacy, logs"),
-            SettingsTile("backup", "Backup", "Export or restore configuration"),
-            SettingsTile("data", "Data and storage", "How long messages are kept"),
-            SettingsTile("about", "About", "Version, licences, what this app is"),
+            SettingsTile("app", "Aparência e notificações", "Tema, notificações, privacidade e registros"),
+            SettingsTile("backup", "Backup", "Exportar ou restaurar a configuração"),
+            SettingsTile("data", "Dados e armazenamento", "Por quanto tempo as mensagens são mantidas"),
+            SettingsTile("about", "Sobre", "Versão, licenças e informações sobre o aplicativo"),
+            SettingsTile("help", "Ajuda", "Site e comunidade MeshCore Brasil"),
+            SettingsTile("crashlogs", "Crash Logs", "Registros locais de falhas e encerramentos inesperados"),
         ),
     ),
 )
@@ -114,10 +122,10 @@ fun settingsRoutes(): List<String> = settingsGroups().flatMap { it.tiles }.map {
 // ----------------------------------------------------------------------
 
 fun connectionSubtitle(state: EngineState, label: String?): String = when (state) {
-    EngineState.Ready -> "Connected to ${label ?: "a radio"}"
-    EngineState.Handshaking -> "Handshaking with ${label ?: "a radio"}…"
-    EngineState.Connecting -> "Connecting…"
-    EngineState.Detached -> "Not connected"
+    EngineState.Ready -> "Conectado a ${label ?: "um rádio"}"
+    EngineState.Handshaking -> "Negociando conexão com ${label ?: "um rádio"}…"
+    EngineState.Connecting -> "Conectando…"
+    EngineState.Detached -> "Desconectado"
 }
 
 fun transportsSubtitle(ble: Boolean, usb: Boolean, tcp: Boolean): String {
@@ -127,20 +135,20 @@ fun transportsSubtitle(ble: Boolean, usb: Boolean, tcp: Boolean): String {
         if (tcp) add("TCP")
     }
     return when {
-        on.isEmpty() -> "All transports disabled"
+        on.isEmpty() -> "Todos os meios de conexão estão desativados"
         // TCP is named last and named explicitly: it is the only one
         // that is plaintext, and the hub is the place a user scans for
         // "is anything unsafe switched on".
-        tcp -> on.joinToString(", ") + " — TCP is unencrypted"
+        tcp -> on.joinToString(", ") + " — TCP não é criptografado"
         else -> on.joinToString(", ")
     }
 }
 
 fun identitySubtitle(name: String?): String =
-    if (name.isNullOrBlank()) "No advertised name set" else name
+    if (name.isNullOrBlank()) "Nenhum nome de identificação configurado" else name
 
 /**
- * Frequency in **kHz**, rendered as MHz.
+ * Frequência in **kHz**, rendered as MHz.
  *
  * `freqKhz` is kHz because the reference client computes it
  * `freqMHz * 1000` — the field is named `freqHz` across the ecosystem
@@ -148,7 +156,7 @@ fun identitySubtitle(name: String?): String =
  * (LESSONS §5). Dividing by 1000 here is the only correct reading.
  */
 fun radioSubtitle(freqKhz: Long?, sf: Int?, txPowerDbm: Int?): String {
-    if (freqKhz == null || freqKhz <= 0) return "Connect to read radio parameters"
+    if (freqKhz == null || freqKhz <= 0) return "Conecte-se a um rádio para consultar os parâmetros"
     val mhz = freqKhz / 1000.0
     return buildString {
         append(fixed(mhz, 3) + " MHz")
@@ -161,7 +169,7 @@ fun radioSubtitle(freqKhz: Long?, sf: Int?, txPowerDbm: Int?): String {
  * The Firmware row.
  *
  * It reports the version the radio is running, and says plainly when
- * this radio cannot be updated over the air at all rather than leading
+ * este rádio cannot be updated over the air at all rather than leading
  * someone into a screen that ends in "not supported". Only nRF52 boards
  * on companion v1.15+ carry the DFU service, and [updateCapable] is the
  * honest answer to that: whether the service is actually there on the
@@ -177,35 +185,35 @@ fun firmwareSubtitle(
     updateCapable: Boolean,
     connected: Boolean,
 ): String {
-    if (!connected) return "Connect to a radio"
+    if (!connected) return "Conecte-se a um rádio"
     val current = currentVersion?.takeIf { it.isNotBlank() }
     if (!updateCapable) {
         val prefix = current?.let { "$it · " } ?: ""
-        return "${prefix}This radio has no over-the-air update service"
+        return "${prefix}Este rádio não oferece atualização sem fio"
     }
-    if (current == null) return "This radio does not report its firmware version"
+    if (current == null) return "Este rádio não informa a versão do firmware"
     if (latestVersion != null && VersionOrder.isNewer(latestVersion, current)) {
-        return "$current · $latestVersion is available"
+        return "$current · versão $latestVersion disponível"
     }
-    return if (latestVersion == null) current else "$current · up to date"
+    return if (latestVersion == null) current else "$current · atualizado"
 }
 
 fun channelsSubtitle(count: Int): String = when (count) {
-    0 -> "None configured"
-    1 -> "1 channel"
-    else -> "$count channels"
+    0 -> "Nenhum canal configurado"
+    1 -> "1 canal"
+    else -> "$count canais"
 }
 
 fun blockingSubtitle(count: Int): String = when (count) {
-    0 -> "Nobody blocked"
-    1 -> "1 sender blocked"
-    else -> "$count senders blocked"
+    0 -> "Ninguém bloqueado"
+    1 -> "1 remetente bloqueado"
+    else -> "$count remetentes bloqueados"
 }
 
 fun appearanceSubtitle(theme: String): String = when (theme) {
-    "light" -> "Light"
-    "dark" -> "Dark"
-    else -> "Follow the system"
+    "light" -> "Claro"
+    "dark" -> "Escuro"
+    else -> "Seguir o sistema"
 }
 
 /**
@@ -222,7 +230,7 @@ fun appSubtitle(
     notificationsEnabled: Boolean,
     storageEncrypted: Boolean,
 ): String {
-    if (!storageEncrypted) return "⚠ Message storage is NOT encrypted"
-    val alerts = if (notificationsEnabled) "notifications on" else "notifications off"
+    if (!storageEncrypted) return "⚠ O armazenamento de mensagens NÃO está criptografado"
+    val alerts = if (notificationsEnabled) "notificações ativadas" else "notificações desativadas"
     return "${appearanceSubtitle(theme)} · $alerts"
 }

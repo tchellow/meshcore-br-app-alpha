@@ -15,8 +15,9 @@ import java.io.File
     entities = [
         MessageEntity::class, ContactEntity::class, ChannelEntity::class,
         PathHistoryEntity::class, DiscoveredEntity::class, NeighbourEntity::class,
+        MessageAckHashEntity::class,
     ],
-    version = 20,
+    version = 21,
     exportSchema = true,
 )
 abstract class MeshCoreDatabase : RoomDatabase() {
@@ -314,7 +315,7 @@ abstract class MeshCoreDatabase : RoomDatabase() {
 
         /**
          * The fewest hops a heard node's advert has arrived with. Zero is
-         * "heard direct" — a node within this radio's own range — one of
+         * "heard direct" — a node within este rádio's own range — one of
          * the two signals for which repeaters are worth adding.
          * Nullable: rows from before this was recorded never had it.
          */
@@ -332,6 +333,32 @@ abstract class MeshCoreDatabase : RoomDatabase() {
         private val MIGRATION_19_20 = object : Migration(19, 20) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE `discovered` ADD COLUMN `directSnr` REAL")
+            }
+        }
+
+        private val MIGRATION_20_21 = object : Migration(20, 21) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `message_ack_hashes` (" +
+                        "`selfKey` TEXT NOT NULL, `messageId` INTEGER NOT NULL, " +
+                        "`ackHash` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`selfKey`, `messageId`, `ackHash`), " +
+                        "FOREIGN KEY(`messageId`) REFERENCES `messages`(`id`) " +
+                        "ON UPDATE NO ACTION ON DELETE CASCADE)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_message_ack_hashes_messageId` " +
+                        "ON `message_ack_hashes` (`messageId`)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_message_ack_hashes_selfKey_ackHash` " +
+                        "ON `message_ack_hashes` (`selfKey`, `ackHash`)",
+                )
+                db.execSQL(
+                    "INSERT OR IGNORE INTO `message_ack_hashes` (`selfKey`, `messageId`, `ackHash`) " +
+                        "SELECT `selfKey`, `id`, `ackHash` FROM `messages` " +
+                        "WHERE `outgoing` = 1 AND `ackHash` IS NOT NULL",
+                )
             }
         }
 
@@ -383,6 +410,7 @@ abstract class MeshCoreDatabase : RoomDatabase() {
                         MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
                         MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17,
                         MIGRATION_17_18, MIGRATION_18_19, MIGRATION_19_20,
+                        MIGRATION_20_21,
                     )
 
             if (key == null) {

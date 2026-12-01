@@ -3,7 +3,7 @@ package io.github.thatsfguy.meshcore.presentation
 import io.github.thatsfguy.meshcore.protocol.Codes
 
 /**
- * A node whose signed advert this radio heard but which is not in its
+ * A node whose signed advert este rádio heard but which is not in its
  * contact list — what the radio turned away because auto-add is off for
  * its type, or because the list is full.
  */
@@ -14,7 +14,7 @@ interface HeardNode {
     /** Advert type ([Codes.ADV_TYPE_CHAT] and the rest). */
     val type: Int
 
-    /** When this radio last heard it, epoch milliseconds. */
+    /** When este rádio last heard it, epoch milliseconds. */
     val lastHeardAt: Long
 
     /** Advertised position; null or 0,0 when it has none. */
@@ -38,10 +38,10 @@ interface HeardNode {
  * not added automatically.
  */
 enum class NodeTab(val title: String) {
-    Contacts("Contacts"),
-    Repeaters("Repeaters"),
-    Rooms("Rooms"),
-    Sensors("Sensors"),
+    Contacts("Contatos"),
+    Repeaters("Repetidores"),
+    Rooms("Salas"),
+    Sensors("Sensores"),
     ;
 
     companion object {
@@ -58,7 +58,7 @@ enum class NodeTab(val title: String) {
          * position 4; anything saved there, or anything else unknown,
          * opens on Contacts rather than on nothing.
          */
-        fun fromSaved(index: Int): NodeTab = entries.getOrNull(index) ?: Contacts
+        fun fromSalvo(index: Int): NodeTab = entries.getOrNull(index) ?: Contacts
     }
 }
 
@@ -80,12 +80,12 @@ object NodeTabsModel {
     fun <T : HeardNode> hiddenNote(tab: NodeTab, heard: List<T>, hidden: Boolean): String? {
         if (!hidden) return null
         val n = heard.count { NodeTab.of(it.type) == tab }
-        return if (n == 0) "Hiding nodes not added" else "Hiding $n ${if (n == 1) "node" else "nodes"} not added"
+        return if (n == 0) "Ocultando nós não adicionados" else "Ocultando $n ${if (n == 1) "nó não adicionado" else "nós não adicionados"}"
     }
 
     /** Read aloud for a tab: "Repeaters, 3 new". */
     fun spokenLabel(tab: NodeTab, newCount: Int): String =
-        if (newCount <= 0) tab.title else "${tab.title}, $newCount new"
+        if (newCount <= 0) tab.title else "${tab.title}, $newCount novos"
 
     /**
      * The heard nodes [tab] shows, in [sort] order — newest first for

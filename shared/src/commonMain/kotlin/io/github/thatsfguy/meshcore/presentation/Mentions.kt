@@ -13,6 +13,8 @@ import io.github.thatsfguy.meshcore.protocol.Codes
  * formats, whereas `@[Name]` is one form, introduced by the official
  * MeshCore app (`@` opens an autocomplete over names seen on the
  * channel; Reply prefills `@[Sender]: `) and followed by the others.
+ * This app's Reply action uses that mention-only form and does not copy
+ * the previous message into the outgoing text.
  *
  * Two consequences of it being text, both of which the UI has to
  * respect rather than paper over:
@@ -202,14 +204,9 @@ object Mentions {
     }
 
     /**
-     * What Reply seeds the composer with, or "" when there is nobody to
-     * name.
-     *
-     * This is the official app's shape (`@[Sender]: `) and it is worth
-     * being explicit that it is NOT this app's quote-reply: a quote
-     * carries the text being answered and costs that many bytes out of
-     * a ~150-byte frame, while this costs the name and a colon. They
-     * answer different questions and the composer offers both.
+     * What Reply prepends to the outgoing text, or "" when there is
+     * nobody to name. It cites only the sender (`@[Sender]: `); the
+     * previous message's body is not attached.
      */
     fun replyPrefix(senderName: String?): String {
         val name = senderName?.trim().orEmpty()

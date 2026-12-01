@@ -109,7 +109,7 @@ data class NeighbourEndpoint(
 /** Why a neighbour the repeater reported cannot be drawn. */
 enum class UndrawableLink(val reason: String) {
     /** No contact starts with that prefix — a node we don't know. */
-    Unknown("not a known node"),
+    Unknown("não ? um nó conhecido"),
 
     /** More than one contact matches the prefix; picking one would lie. */
     Ambiguous("prefix matches more than one node"),
@@ -208,8 +208,8 @@ fun collectedLabel(records: List<NeighbourRecord>, nowMillis: Long): String? {
     val newest = records.maxOf { it.collectedAt }
     val oldest = records.minOf { it.collectedAt }
     val newestAgo = RelativeTime.agoMillis(nowMillis - newest)
-    if (newest - oldest < SPAN_TOLERANCE_MS) return "Collected $newestAgo"
-    return "Collected ${RelativeTime.agoMillis(nowMillis - oldest)} to $newestAgo"
+    if (newest - oldest < SPAN_TOLERANCE_MS) return "Coletado: $newestAgo"
+    return "Coletado entre ${RelativeTime.agoMillis(nowMillis - oldest)} e $newestAgo"
 }
 
 /** Two pages of one sweep land within a few seconds of each other. */
@@ -254,7 +254,7 @@ fun neighbourOffer(
     isRepeater: Boolean,
     connected: Boolean,
     session: AdminSession,
-    hasSavedPassword: Boolean,
+    hasSalvoPassword: Boolean,
     storedCount: Int,
     collected: String?,
 ): NeighbourOffer? {
@@ -263,24 +263,24 @@ fun neighbourOffer(
         storedCount = storedCount,
         collected = collected,
         canFetch = connected,
-        fetchLabel = if (storedCount > 0) "Fetch again" else "Fetch neighbours",
+        fetchLabel = if (storedCount > 0) "Consultar novamente" else "Consultar vizinhos",
         // Say which credential is about to be spent, before it is spent.
         // A blank password is the ordinary way in — the firmware falls
         // through to the guest slot, which ships empty — but it is still
         // a login attempt against someone's repeater, and the reading is
         // guest-readable either way (no `isAdmin()` gate on `0x06`).
         fetchHint = when {
-            !connected -> "Not connected to a radio."
-            session.signedIn -> "Uses the session you are already signed in with."
-            hasSavedPassword -> "Signs in with the password saved for this node."
-            else -> "Signs in with a blank password, for read-only access."
+            !connected -> "Nenhum rádio conectado."
+            session.signedIn -> "Usa a sessão na qual você já está conectado."
+            hasSalvoPassword -> "Conecta usando a senha salva para este nó."
+            else -> "Conecta sem senha, com acesso somente para leitura."
         },
     )
 }
 
 /** The outcome of one neighbour collection, as the user should hear it. */
 sealed class NeighbourFetch(val message: String) {
-    data object NotConnected : NeighbourFetch("Not connected to a radio.")
+    data object NotConnected : NeighbourFetch("Nenhum rádio conectado.")
 
     /**
      * The login did not produce a session.
@@ -302,7 +302,7 @@ sealed class NeighbourFetch(val message: String) {
         signInRefusedMessage(blank, answered),
     )
 
-    data object NoAnswer : NeighbourFetch("No reply from the node — is it in range?")
+    data object NoAnswer : NeighbourFetch("O nó não respondeu. Ele está ao alcance?")
 
     /**
      * The node claims rows and returned an empty first page. A correct
@@ -310,17 +310,17 @@ sealed class NeighbourFetch(val message: String) {
      * inviting a retry that cannot help.
      */
     class Rejected(total: Int) : NeighbourFetch(
-        "The node says it knows $total neighbour(s) but returned none. " +
-            "That is a rejected request, not a paged table.",
+        "O nó informa conhecer $total vizinho(s), mas não retornou nenhum. " +
+            "A solicitação foi rejeitada; não é uma tabela paginada.",
     )
 
     /** Answered. [count] rows recorded; [total] is what it claims to know. */
     class Collected(val count: Int, val total: Int) : NeighbourFetch(
         when {
-            count == 0 -> "The node reported no neighbours."
-            count < total -> "Recorded $count of the $total neighbours it knows."
-            count == 1 -> "Recorded 1 neighbour."
-            else -> "Recorded $count neighbours."
+            count == 0 -> "O nó informou que não possui vizinhos registrados."
+            count < total -> "Registrados $count de $total vizinhos conhecidos pelo nó."
+            count == 1 -> "1 vizinho registrado."
+            else -> "$count vizinhos registrados."
         },
     )
 }
@@ -358,12 +358,12 @@ fun neighbourWrite(offset: Int, entryCount: Int, rejected: Boolean): NeighbourWr
  * refusal and a silence read the same.
  */
 fun signInRefusedMessage(blank: Boolean, answered: Boolean): String = when {
-    answered && blank -> "The node answered but would not take a blank password."
-    answered -> "The node answered but refused the saved password."
+    answered && blank -> "O nó respondeu, mas não aceitou uma senha em branco."
+    answered -> "O nó respondeu, mas recusou a senha salva."
     blank ->
-        "No answer to a blank password. A repeater stays silent when it refuses one, " +
-            "so it may want a guest password — or be out of reach."
+        "O repetidor não respondeu à tentativa com senha em branco. Quando recusa uma senha, ele permanece em silêncio, " +
+            "portanto, pode exigir uma senha de convidado ou estar fora de alcance."
     else ->
-        "No answer to the saved password. A repeater stays silent when it refuses one, " +
-            "so it may be the wrong password — or out of reach."
+        "O repetidor não respondeu à tentativa com a senha salva. Quando recusa uma senha, ele permanece em silêncio, " +
+            "portanto, a senha pode estar incorreta ou o repetidor pode estar fora de alcance."
 }

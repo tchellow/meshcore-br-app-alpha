@@ -17,18 +17,18 @@ object RelativeTime {
     fun ago(elapsedSeconds: Long): String {
         val s = elapsedSeconds.coerceAtLeast(0)
         return when {
-            s < 60 -> "just now"
+            s < 60 -> "agora mesmo"
             // "min" is the abbreviation and does not take an s; the
             // spelt-out units do. It read "1 hours ago" for the whole
             // hour after every advert, which is the most-looked-at hour.
-            s < 3600 -> "${s / 60} min ago"
-            s < 86_400 -> plural(s / 3600, "hour")
-            else -> plural(s / 86_400, "day")
+            s < 3600 -> "${s / 60} min atrás"
+            s < 86_400 -> plural(s / 3600, "hora")
+            else -> plural(s / 86_400, "dia")
         }
     }
 
     private fun plural(n: Long, unit: String): String =
-        "$n $unit${if (n == 1L) "" else "s"} ago"
+        "$n $unit${if (n == 1L) "" else "s"} atrás"
 
     /** [ago] for a duration measured in milliseconds. */
     fun agoMillis(elapsedMillis: Long): String = ago(elapsedMillis / 1000)

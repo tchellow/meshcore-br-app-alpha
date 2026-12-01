@@ -1,0 +1,416 @@
+package io.github.thatsfguy.meshcore.android.ui.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import io.github.thatsfguy.meshcore.android.ui.MeshCoreViewModel
+import io.github.thatsfguy.meshcore.engine.RxPacketRecord
+import io.github.thatsfguy.meshcore.engine.TxPacketRecord
+import io.github.thatsfguy.meshcore.protocol.Codes
+import io.github.thatsfguy.meshcore.protocol.NodeDiscovery
+import io.github.thatsfguy.meshcore.protocol.PathCodec
+import io.github.thatsfguy.meshcore.util.hexToBytesOrNull
+import kotlinx.coroutines.delay
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+private data class TrafficHistoryItem(
+    val key: String,
+    val transmitted: Boolean,
+    val type: String,
+    val timestampMillis: Long,
+    val route: String,
+    val measurement: String,
+)
+
+@Composable
+fun TrafficScreen(vm: MeshCoreViewModel, nav: NavController) {
+    val lastRxPacket by vm.lastRxPacket.collectAsState()
+    val rxHistory by vm.rxPacketHistory.collectAsState()
+    val txHistory by vm.txPacketHistory.collectAsState()
+    val liveContacts by vm.liveContacts.collectAsState()
+    val liveChannels by vm.liveChannels.collectAsState()
+    val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
+        while (true) {
+            delay(15_000L)
+            value = System.currentTimeMillis()
+        }
+    }
+    val timeFormat = remember { SimpleDateFormat("HH:mm:ss", Locale("pt", "BR")) }
+
+    val received = rxHistory.takeLast(150)
+    val validMeasurements = received.filter { it.packet.snr.isFinite() }
+    val averageSnr = validMeasurements.map { it.packet.snr }.averageOrNull()
+    val averageRssi = validMeasurements.map { it.packet.rssi.toDouble() }.averageOrNull()
+    // The packet log has RSSI and SNR, not an independent noise-floor
+    // sample. RSSI - SNR is therefore presented explicitly as an estimate.
+    val averageNoise = validMeasurements.map { it.packet.rssi - it.packet.snr }.averageOrNull()
+    val packetsWithHopCount = received.filter { it.packet.hopCount >= 0 }
+    val multiHop = packetsWithHopCount.count { it.packet.hopCount > 0 }
+    val directRx = packetsWithHopCount.count { it.packet.hopCount == 0 }
+    val recentRxCount = recentTrafficPacketCount(received.map { it.packet.receivedAtMillis }, nowMillis)
+    val packetsPerMinute = recentRxCount / 5.0
+    val meshLoad = meshLoadLabel(recentRxCount)
+    val contactsByKey = remember(liveContacts) {
+        liveContacts.values.associateBy { it.publicKeyHex.lowercase() }
+    }
+    val namesByKey = remember(liveContacts) {
+        liveContacts.values.associate { it.publicKeyHex.lowercase() to it.name }
+    }
+    val channelsByIndex = remember(liveChannels) { liveChannels.associateBy { it.index } }
+    val history = remember(rxHistory, txHistory, contactsByKey, namesByKey, channelsByIndex) {
+        buildTrafficHistory(rxHistory.takeLast(150), txHistory.takeLast(150), namesByKey, channelsByIndex)
+    }
+
+    Scaffold(
+        topBar = {
+            AppTopBar(
+                title = "Tráfego",
+                subtitle = "Pacotes recebidos e transmissões do aplicativo",
+                vm = vm,
+                nav = nav,
+                menuActions = emptyList(),
+            )
+        },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item {
+                lastRxPacket?.let { packet ->
+                    val lastHop = describeLastHop(packet, liveContacts.values.toList())
+                    Card(
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    ) {
+                        Column(
+                            Modifier.padding(16.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                androidx.compose.material3.Icon(
+                                    Icons.Filled.Info,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Text(
+                                    "  ÚLTIMO PACOTE RECEBIDO",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Text(
+                                trafficPacketTypeLabel(packet.payloadType, packet.parsed),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                "${timeFormat.format(Date(packet.receivedAtMillis))} · $lastHop · " +
+                                    if (packet.hopCount >= 0) "${packet.hopCount} saltos" else "saltos não informados",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            if (packet.snr.isFinite()) {
+                                Text(
+                                    "${String.format(Locale.US, "%.1f", packet.snr)} dB · ${packet.rssi} dBm",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            Text(
+                                "Sinal medido no último salto que chegou a este rádio.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                } ?: Card(
+                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Text(
+                        "Aguardando o primeiro pacote recebido nesta sessão.",
+                        modifier = Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            }
+
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TrafficMetricCard(
+                        title = "Malha observada",
+                        value = meshLoad,
+                        subtitle = if (recentRxCount == 0) {
+                            if (received.isEmpty()) "Aguardando pacotes" else "Sem pacotes nos últimos 5 min"
+                        } else {
+                            "$recentRxCount pacotes/5 min · ${String.format(Locale.US, "%.1f", packetsPerMinute)} pacotes/min"
+                        },
+                        modifier = Modifier.weight(1f),
+                        accent = meshLoad == "Sobrecarregada",
+                    )
+                    TrafficMetricCard(
+                        title = "SNR / RSSI médios",
+                        value = averageSnr?.let { "${String.format(Locale.US, "%.1f", it)} dB" } ?: "—",
+                        subtitle = averageRssi?.let { "${String.format(Locale.US, "%.0f", it)} dBm · ${validMeasurements.size} amostras" }
+                            ?: "Sem medições válidas",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    TrafficMetricCard(
+                        title = "Multissalto recebido",
+                        value = multiHop.toString(),
+                        subtitle = "RX deste rádio · $directRx direto / $multiHop via repetidora",
+                        modifier = Modifier.weight(1f),
+                    )
+                    TrafficMetricCard(
+                        title = "Ruído médio estimado",
+                        value = averageNoise?.let { "${String.format(Locale.US, "%.0f", it)} dBm" } ?: "—",
+                        subtitle = "Estimativa RSSI − SNR · ${validMeasurements.size} amostras",
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            item {
+                Text(
+                    "HISTÓRICO RECENTE (${history.size})",
+                    modifier = Modifier.padding(top = 8.dp),
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                Text(
+                    "Até 150 quadros recebidos, inclusive os não decodificáveis, e até 150 transmissões de mensagens/anúncios aceitas pelo rádio. O texto das mensagens não é mostrado.",
+                    modifier = Modifier.padding(top = 4.dp, bottom = 4.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (history.isEmpty()) {
+                item {
+                    Text(
+                        "Nenhum pacote registrado nesta sessão.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                items(history, key = { it.key }) { item ->
+                    TrafficHistoryCard(item, timeFormat)
+                }
+            }
+            item { Spacer(Modifier.height(18.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun TrafficMetricCard(
+    title: String,
+    value: String,
+    subtitle: String,
+    modifier: Modifier,
+    accent: Boolean = false,
+) {
+    Card(
+        modifier = modifier,
+        colors = CardDefaults.cardColors(
+            containerColor = if (accent) MaterialTheme.colorScheme.errorContainer
+            else MaterialTheme.colorScheme.surfaceVariant,
+        ),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun TrafficHistoryCard(item: TrafficHistoryItem, timeFormat: SimpleDateFormat) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = if (item.transmitted) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceVariant,
+        ),
+    ) {
+        Column(
+            Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "${if (item.transmitted) "TX" else "RX"} · ${item.type}",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    timeFormat.format(Date(item.timestampMillis)),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(item.route, style = MaterialTheme.typography.bodySmall)
+            if (item.measurement.isNotBlank()) {
+                Text(item.measurement, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+private fun buildTrafficHistory(
+    received: List<RxPacketRecord>,
+    transmitted: List<TxPacketRecord>,
+    namesByKey: Map<String, String>,
+    channelsByIndex: Map<Int, io.github.thatsfguy.meshcore.model.Channel>,
+): List<TrafficHistoryItem> = buildList {
+    received.forEach { record ->
+        val packet = record.packet
+        add(
+            TrafficHistoryItem(
+                key = "rx-${record.sequence}",
+                transmitted = false,
+                type = trafficPacketTypeLabel(packet.payloadType, packet.parsed),
+                timestampMillis = packet.receivedAtMillis,
+                route = describePacketPath(packet, namesByKey),
+                measurement = buildString {
+                    append("${packet.packetSizeBytes} B")
+                    if (packet.snr.isFinite()) append(" · ${String.format(Locale.US, "%.1f dB", packet.snr)}")
+                    append(" · ${packet.rssi} dBm")
+                },
+            ),
+        )
+    }
+    transmitted.forEach { record ->
+        val destinationKeyHex = record.destinationKeyHex
+        val channelIndex = record.channelIndex
+        val target = when {
+            destinationKeyHex != null -> namesByKey[destinationKeyHex.lowercase()]
+                ?: "Nó ${destinationKeyHex.take(8)}"
+            channelIndex != null -> channelsByIndex[channelIndex]?.name
+                ?.ifBlank { "Canal $channelIndex" } ?: "Canal $channelIndex"
+            else -> null
+        }
+        add(
+            TrafficHistoryItem(
+                key = "tx-${record.sequence}",
+                transmitted = true,
+                type = record.label,
+                timestampMillis = record.sentAtMillis,
+                route = listOfNotNull(target, record.routeLabel).joinToString(" · "),
+                measurement = record.payloadBytes?.let { "$it B de conteúdo" }.orEmpty(),
+            ),
+        )
+    }
+}.sortedByDescending { it.timestampMillis }
+
+private fun describePacketPath(
+    packet: io.github.thatsfguy.meshcore.engine.LastRxPacket,
+    namesByKey: Map<String, String>,
+): String {
+    if (!packet.parsed) return "Quadro recebido, mas não decodificável"
+    if (packet.hopCount == 0) return "Direto (0 saltos) → Este nó"
+    if (packet.hopCount < 0) return "Rota não informada pelo pacote"
+    val bytes = hexToBytesOrNull(packet.pathHex) ?: return "${packet.hopCount} saltos · hashes indisponíveis"
+    if (packet.hashWidth !in 1..3 || bytes.isEmpty()) return "${packet.hopCount} saltos · hashes indisponíveis"
+    val hops = PathCodec.resolveHops(bytes, packet.hashWidth, namesByKey)
+    val names = hops.joinToString(" → ") { it.label }
+    return if (names.isBlank()) "${packet.hopCount} saltos · repetidoras não identificadas"
+    else "$names → Este nó"
+}
+
+private fun describeLastHop(
+    packet: io.github.thatsfguy.meshcore.engine.LastRxPacket,
+    contacts: List<io.github.thatsfguy.meshcore.model.Contact>,
+): String {
+    if (!packet.parsed) return "Quadro não decodificável"
+    if (packet.hopCount == 0) return "Direto (0 saltos)"
+    val hash = packet.lastHopHashHex ?: return "Último salto não identificado"
+    val matches = NodeDiscovery.matching(hash, contacts.filter { it.type == Codes.ADV_TYPE_REPEATER }) {
+        it.publicKeyHex
+    }
+    return when (matches.size) {
+        1 -> "Último salto: ${matches.single().name.ifBlank { "Repetidor sem nome" }}"
+        0 -> "Último salto: repetidor não identificado"
+        else -> "Último salto: hash ambíguo"
+    }
+}
+
+internal fun recentTrafficPacketCount(receivedAtMillis: List<Long>, nowMillis: Long): Int =
+    receivedAtMillis.count { it in (nowMillis - 5 * 60_000L)..nowMillis }
+
+internal fun meshLoadLabel(recentPacketCount: Int): String = when {
+    recentPacketCount <= 0 -> "Repouso"
+    recentPacketCount / 5.0 < 2.0 -> "Tranquila"
+    recentPacketCount / 5.0 < 8.0 -> "Ativa"
+    recentPacketCount / 5.0 < 20.0 -> "Ocupada"
+    else -> "Sobrecarregada"
+}
+
+private fun List<Double>.averageOrNull(): Double? =
+    takeIf { values -> values.isNotEmpty() }?.average()?.takeIf { it.isFinite() }
+
+internal fun trafficPacketTypeLabel(type: Int, parsed: Boolean = true): String {
+    if (!parsed) return "Quadro não decodificável"
+    return when (type) {
+        Codes.PAYLOAD_TYPE_REQ -> "Solicitação"
+        Codes.PAYLOAD_TYPE_RESPONSE -> "Resposta"
+        Codes.PAYLOAD_TYPE_TXT_MSG -> "Mensagem direta"
+        Codes.PAYLOAD_TYPE_ACK -> "Confirmação (ACK)"
+        Codes.PAYLOAD_TYPE_ADVERT -> "Anúncio de dispositivo"
+        Codes.PAYLOAD_TYPE_GRP_TXT -> "Mensagem de canal"
+        Codes.PAYLOAD_TYPE_GRP_DATA -> "Dados de canal"
+        Codes.PAYLOAD_TYPE_ANON_REQ -> "Solicitação anônima"
+        Codes.PAYLOAD_TYPE_PATH -> "Descoberta de rota"
+        Codes.PAYLOAD_TYPE_TRACE -> "Rastreamento de rota"
+        Codes.PAYLOAD_TYPE_MULTIPART -> "Pacote multipartes"
+        Codes.PAYLOAD_TYPE_CONTROL -> "Controle"
+        Codes.PAYLOAD_TYPE_RAW_CUSTOM -> "Dados personalizados"
+        else -> "Pacote desconhecido (tipo $type)"
+    }
+}

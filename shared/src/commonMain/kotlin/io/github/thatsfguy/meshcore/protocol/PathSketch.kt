@@ -64,6 +64,7 @@ object PathSketch {
         /** Why there is no position, for the strip under the map. */
         val reason: String?,
         val isEndpoint: Boolean = false,
+        val nodeType: Int? = null,
     ) {
         val isPlaced: Boolean get() = point != null
     }
@@ -84,13 +85,13 @@ object PathSketch {
          * surveyed ones.
          */
         fun summary(): String = when {
-            nodes.isEmpty() -> "No route was recorded for this message."
-            isEmpty -> "None of the ${nodes.size} node(s) on this route can be placed."
-            inferred == 0 && unplaced == 0 -> "All ${nodes.size} node(s) located."
+            nodes.isEmpty() -> "Nenhuma rota foi registrada para esta mensagem."
+            isEmpty -> "Não foi possível posicionar nenhum dos ${nodes.size} nós desta rota."
+            inferred == 0 && unplaced == 0 -> "Todos os ${nodes.size} nós foram localizados."
             else -> buildString {
-                append("$known of ${nodes.size} located")
-                if (inferred > 0) append("; $inferred placed approximately")
-                if (unplaced > 0) append("; $unplaced not placed")
+                append("$known de ${nodes.size} localizados")
+                if (inferred > 0) append("; $inferred posicionados aproximadamente")
+                if (unplaced > 0) append("; $unplaced sem localização")
                 append(".")
             }
         }
@@ -104,10 +105,11 @@ object PathSketch {
         /** Set when the identity itself is unknown — never inferred. */
         val unidentifiedReason: String? = null,
         val isEndpoint: Boolean = false,
+        val nodeType: Int? = null,
     )
 
     /**
-     * The chain for a contact's STORED outbound route: this radio →
+     * The chain for a contact's STORED outbound route: este rádio →
      * each hop → the contact.
      *
      * The one rule worth pinning is the tail. A stored route's last hop
@@ -130,6 +132,7 @@ object PathSketch {
         destLabel: String,
         destLatitude: Double?,
         destLongitude: Double?,
+        destType: Int? = null,
     ): List<Waypoint> {
         if (hops.isEmpty()) return emptyList()
         val last = hops.last()
@@ -165,6 +168,7 @@ object PathSketch {
                             ?.takeIf { it != PathGeometry.Gap.NoPosition }
                             ?.let { PathGeometry.gapReason(it) },
                         isEndpoint = lastIsDest && i == hops.lastIndex,
+                        nodeType = hop.type,
                     ),
                 )
             }
@@ -175,6 +179,7 @@ object PathSketch {
                         latitude = destLatitude,
                         longitude = destLongitude,
                         isEndpoint = true,
+                        nodeType = destType,
                     ),
                 )
             }
@@ -209,6 +214,7 @@ object PathSketch {
                 reason = w.unidentifiedReason
                     ?: if (point == null) "position never advertised" else null,
                 isEndpoint = w.isEndpoint,
+                nodeType = w.nodeType,
             )
         }.toMutableList()
 
@@ -382,8 +388,8 @@ object PathSketch {
 
     /** One line for the map, explaining both non-solid styles. */
     const val LEGEND: String =
-        "Hollow pins on a dotted line are placed approximately — that node's position " +
-            "isn't known. A dashed line crosses a hop we couldn't identify at all."
+        "Marcadores vazados em uma linha pontilhada indicam posições aproximadas — a localização desse nó " +
+            "não é conhecida. Uma linha tracejada indica um salto que não conseguimos identificar."
 
     private const val OFFSET_FRACTION = 0.35
     private const val MIN_OFFSET_DEG = 0.004

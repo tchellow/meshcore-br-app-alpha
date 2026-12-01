@@ -31,6 +31,7 @@ object PathGeometry {
         val name: String,
         val latitude: Double?,
         val longitude: Double?,
+        val type: Int? = null,
     ) {
         // MeshCore's "unset" is at and around 0, 0 — not a point in
         // the Gulf of Guinea. One shared rule rather than a local copy
@@ -48,6 +49,7 @@ object PathGeometry {
         val latitude: Double?,
         val longitude: Double?,
         val gap: Gap?,
+        val type: Int? = null,
     ) {
         val isPlotted: Boolean get() = gap == null && latitude != null && longitude != null
     }
@@ -96,7 +98,7 @@ object PathGeometry {
                     }
 
                     !matches[0].hasPosition ->
-                        HopPoint(hop.hashHex, matches[0].name, null, null, Gap.NoPosition)
+                        HopPoint(hop.hashHex, matches[0].name, null, null, Gap.NoPosition, matches[0].type)
 
                     else -> HopPoint(
                         hop.hashHex,
@@ -104,6 +106,7 @@ object PathGeometry {
                         matches[0].latitude,
                         matches[0].longitude,
                         null,
+                        matches[0].type,
                     )
                 }
             },

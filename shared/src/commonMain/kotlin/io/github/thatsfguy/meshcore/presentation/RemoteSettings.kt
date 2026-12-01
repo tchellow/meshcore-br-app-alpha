@@ -137,7 +137,7 @@ class RemoteSettingsForm {
                         sf != null && sf in 5..12 && cr != null && cr in 5..8
                     ) {
                         out += "set radio ${CliReplies.RadioCsv(f, bw, sf, cr).toCsv()}"
-                        reboot = "The radio settings you saved"
+                        reboot = "As configurações de rádio salvas"
                     }
                 }
                 if (edited(CliIds.TX)) CliValues.parseInt(text(CliIds.TX), Int.MIN_VALUE..Int.MAX_VALUE)?.let { out += "set tx $it" }
@@ -188,7 +188,7 @@ class RemoteSettingsForm {
         val LOOP_MODES: List<String> = CliValues.LOOP_DETECT_MODES
 
         fun sections(role: NodeRole): List<Section> = buildList {
-            add(Section(BASIC, "Basic", listOf(CliIds.NAME, CliIds.OWNER_INFO),
+            add(Section(BASIC, "B?sico", listOf(CliIds.NAME, CliIds.OWNER_INFO),
                 listOf(Field(CliIds.NAME, "Name", Kind.Text), Field(CliIds.OWNER_INFO, "Owner info", Kind.MultiLine)),
                 emptyList(), null))
             add(Section(RADIO, "Radio", listOf(CliIds.RADIO, CliIds.TX, CliIds.PATH_HASH_MODE),
@@ -242,7 +242,7 @@ class RemoteSettingsForm {
          * Commands that change or erase something — confirmed first.
          * `start ota` is left out (firmware updates are not on iOS), and
          * `get acl` too: it answers only the serial console, so over the
-         * air it can only ever reply "??" — the access list is the binary
+         * air it can only ever reply "??o" — the access list is the binary
          * request on the Status screen.
          */
         val MAINTENANCE_DESTRUCTIVE: List<String> = listOf("reboot", "clear stats", "log erase", "erase")
@@ -258,16 +258,16 @@ class RemoteSettingsForm {
         fun forwardingCommand(id: String, text: String): String? =
             CliValues.parseInt(text, 0..Int.MAX_VALUE)?.let { "set $id $it" }
 
-        fun confirmText(command: String): String = "This action is destructive or hard to undo. Send \"$command\"?"
+        fun confirmText(command: String): String = "Esta a??o pode apagar dados ou ser dif?cil de desfazer. Enviar \"$command\"?"
 
         fun saveResult(sent: Int, ok: Int): String = when {
-            sent == 0 -> "Nothing valid to save"
-            ok == sent -> "Saved"
-            else -> "Saved $ok/$sent — check Console"
+            sent == 0 -> "Nada válido para salvar"
+            ok == sent -> "Salvo"
+            else -> "Salvo $ok/$sent — confira o console"
         }
 
         /**
-         * A regional preset on a REMOTE node: TX power, then the four radio
+         * A regional preset on a REMOTE node: Potência de transmissão, then the four radio
          * values (Android's "Use a regional preset…"). `set radio` over the
          * CLI only writes prefs — the node keeps running the old values until
          * it reboots (CommonCLI.cpp:571), so the caller shows [rebootNote].
@@ -281,6 +281,6 @@ class RemoteSettingsForm {
             "$what is saved on $node, but the node is still running on its old radio settings. It applies them when it restarts."
 
         const val REBOOT_WARNING =
-            "After the reboot this radio must be on the same settings to reach the node again. If they do not match, you will need physical access to the node."
+            "After the reboot este rádio must be on the same settings to reach the node again. If they do not match, you will need physical access to the node."
     }
 }

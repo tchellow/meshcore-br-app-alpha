@@ -114,6 +114,9 @@ android {
 val buildIosCryptoBridge = tasks.register<Exec>("buildIosCryptoBridge") {
     description = "Compile the CryptoKit Swift wrapper to per-target static libraries."
     group = "build"
+    onlyIf {
+        System.getProperty("os.name").startsWith("Mac", ignoreCase = true)
+    }
     workingDir = project.file("iosCryptoBridge")
     commandLine = listOf("bash", "build.sh")
     inputs.file("iosCryptoBridge/MeshCoreCrypto.swift")

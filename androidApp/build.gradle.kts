@@ -31,7 +31,7 @@ android {
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "io.github.thatsfguy.meshcore.native"
+        applicationId = "br.meshcore.app.alpha"
         minSdk = 26
         targetSdk = 34
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

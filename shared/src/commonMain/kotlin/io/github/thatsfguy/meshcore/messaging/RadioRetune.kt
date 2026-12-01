@@ -27,7 +27,7 @@ class RadioRetune(private val radio: Radio) {
     data class Outcome(val ok: Boolean, val message: String)
 
     /**
-     * Frequency, bandwidth, SF and CR first, THEN power: a refused power
+     * Frequência, bandwidth, SF and CR first, THEN power: a refused power
      * leaves the radio on the right band at its old power, which is
      * recoverable; the other order could leave it transmitting at a
      * power chosen for a band it is no longer on.
@@ -41,14 +41,14 @@ class RadioRetune(private val radio: Radio) {
         return if (power) {
             Outcome(true, "Applied ${preset.name}")
         } else {
-            Outcome(true, "Applied ${preset.name}, but TX power stayed unchanged — set it by hand")
+            Outcome(true, "Applied ${preset.name}, but Potência de transmissão stayed unchanged — set it by hand")
         }
     }
 
     /**
      * A scanned settings code: radio params, then hop-hash width, then —
      * only if the code named a valid region AND the person left it
-     * ticked ([pickedRegion]) — the flood scope. TX power is never set
+     * ticked ([pickedRegion]) — the flood scope. Potência de transmissão is never set
      * from a code: it is the scanner's legal limit, not the sharer's.
      */
     suspend fun applyScanned(config: ShareUri.Decoded.RadioConfig, pickedRegion: String?): Outcome {

@@ -135,7 +135,7 @@ object ScannedSettingsPlan {
             add("Moves #$name " + if (parent == GLOBAL) "to the top level" else "under #$parent")
         }
         changes.newDefault?.let {
-            add("Makes #$it its default region" + (changes.previousDefault?.let { p -> " (now #$p)" } ?: " (none set now)"))
+            add("Define #$it como região padrão" + (changes.previousDefault?.let { p -> " (atualmente #$p)" } ?: " (nenhuma definida)"))
         }
         if (changes.keptDenied.isNotEmpty()) {
             add("Keeps ${tags(changes.keptDenied)} refusing flood traffic, as now")

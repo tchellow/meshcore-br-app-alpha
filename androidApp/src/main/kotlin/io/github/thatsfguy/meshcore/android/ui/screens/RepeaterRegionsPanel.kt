@@ -76,7 +76,7 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
     var chosenMode by remember(keyHex) { mutableStateOf<Untagged?>(null) }
     var chosenHops by remember(keyHex) { mutableIntStateOf(RegionAdmin.SUGGESTED_HOPS) }
     var actionsFor by remember { mutableStateOf<Regions.RegionEntry?>(null) }
-    var addUnder by remember { mutableStateOf<String?>(null) }
+    var addBelow by remember { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf<PendingRegionAction?>(null) }
 
     suspend fun read() {
@@ -98,7 +98,7 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
             chosenMode = RegionAdmin.currentUntagged(t.wildcardFloodAllowed, hopLimit, limitSupported)
             hopLimit?.takeIf { it in RegionAdmin.NEARBY_HOPS }?.let { chosenHops = it }
         }
-        if (listing == null) note = "No reply — logged in and in range?"
+        if (listing == null) note = "Sem resposta — você está conectado e ao alcance?"
     }
 
     fun refresh() {
@@ -123,7 +123,7 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
             for (command in commands) {
                 val reply = vm.cliQuery(keyHex, command)
                 when {
-                    reply == null -> failed = "No reply to `$command` — logged in and in range?"
+                    reply == null -> failed = "Sem resposta ao comando `$command` — você está conectado e ao alcance?"
                     reply.trim().startsWith("Err", ignoreCase = true) ->
                         failed = "`$command`: ${reply.trim()}"
                     RegionAdmin.savesRegions(command) -> pendingEdits = false
@@ -146,28 +146,28 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
             .padding(horizontal = 16.dp),
     ) {
         ExpandableHint(
-            "Decides what this repeater floods onward — routing, not access control.",
+            "Define o que este repetidor retransmite por Flood — isso controla o roteamento, não o acesso.",
         ) {
             DetailText(
-                "A region the repeater refuses to flood can still be heard by anyone in " +
-                    "radio range.",
+                "Uma região que o repetidor não retransmite por Flood ainda pode ser ouvida por qualquer pessoa " +
+                    "ao alcance do rádio.",
             )
         }
 
         ButtonFlowRow {
-            TextButton(enabled = !loading, onClick = { refresh() }) { Text("Fetch regions") }
+            TextButton(enabled = !loading, onClick = { refresh() }) { Text("Consultar regiões") }
             TextButton(
                 enabled = !loading && isAdmin,
-                onClick = { run(Regions.save(), describe = "Saved") },
-            ) { Text("Save to node") }
+                onClick = { run(Regions.save(), describe = "Salvo") },
+            ) { Text("Salvar no nó") }
         }
-        if (loading) SectionSpinner("Asking the node…")
+        if (loading) SectionSpinner("Consultando o nó…")
         note?.let { HintText(it) }
 
         if (pendingEdits) {
             Text(
-                "Unsaved: region edits live in RAM until \"Save to node\" runs. A reboot " +
-                    "before then discards them.",
+                "Não salvo: as alterações nas regiões ficam na RAM até executar \"Salvar no nó\". Uma reinicialização " +
+                    "antes disso irá descartá-las.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -177,14 +177,14 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
         val parsed = tree
         if (parsed != null) {
             Spacer(Modifier.height(12.dp))
-            Text("Untagged traffic", style = MaterialTheme.typography.titleSmall)
-            HintText("Traffic carrying no region — what a mesh that doesn't use regions sends.")
+            Text("Tráfego sem região", style = MaterialTheme.typography.titleSmall)
+            HintText("Tráfego sem identificação de região — usado por redes Mesh que não utilizam regiões.")
             val current =
                 RegionAdmin.currentUntagged(parsed.wildcardFloodAllowed, hopLimit, limitSupported)
             if (current == null) {
                 HintText(
-                    "The node didn't answer when asked for its untagged hop limit, so whether " +
-                        "it relays all of this or only nearby traffic isn't known. Fetch again.",
+                    "O nó não respondeu à consulta do limite de saltos para tráfego sem região. Portanto, não se sabe se " +
+                        "ele retransmite todo esse tráfego ou somente o tráfego próximo. Consulte novamente.",
                 )
             }
             UntaggedChoices(
@@ -198,7 +198,7 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
                 onHops = { chosenHops = it },
             )
             if (limitSupported == false) {
-                HintText("Relaying only nearby traffic needs repeater firmware 1.16 or newer.")
+                HintText("A retransmissão somente do tráfego próximo exige firmware de repetidor 1.16 ou superior.")
             }
             val target = chosenMode
             if (isAdmin && target != null) {
@@ -216,7 +216,7 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
                     onClick = {
                         if (target == Untagged.Refuse) {
                             confirm = PendingRegionAction(
-                                title = "Refuse untagged traffic?",
+                                title = "Recusar tr?fego sem identifica??oo de região?",
                                 body = "This repeater will stop relaying flood traffic that " +
                                     "carries no region — including anyone nearby whose " +
                                     "radio isn't set to one of the regions below. Traffic " +
@@ -224,45 +224,45 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
                                 confirmLabel = "Refuse",
                                 destructive = true,
                                 commands = commands,
-                                describe = "Untagged traffic refused",
+                                describe = "Tráfego sem região recusado",
                             )
                         } else {
-                            run(commands, describe = "Untagged traffic updated")
+                            run(commands, describe = "Tráfego sem região atualizado")
                         }
                     },
-                ) { Text("Apply") }
+                ) { Text("Aplicar") }
             }
         }
 
         // --- Default scope --------------------------------------------------
         Spacer(Modifier.height(12.dp))
-        Text("Default region", style = MaterialTheme.typography.titleSmall)
+        Text("Região padrão", style = MaterialTheme.typography.titleSmall)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 HintText(
                     when {
-                        !defaultKnown -> "Not read yet."
+                        !defaultKnown -> "Ainda não consultado."
                         defaultScope == Regions.GLOBAL_SELECTOR ->
-                            "None — this repeater's own adverts and replies go out untagged."
-                        defaultScope != null -> "#$defaultScope — tap a region below to change it."
+                            "Nenhuma — os anúncios e as respostas deste repetidor são enviados sem identificação de região."
+                        defaultScope != null -> "#$defaultScope — toque em uma região abaixo para alterá-la."
                         // A reply we couldn't parse is unknown, never "cleared":
                         // the two lead to opposite decisions.
-                        else -> "The node's answer wasn't recognised — use the console."
+                        else -> "A resposta do nó não foi reconhecida — use o Console."
                     },
                 )
             }
             if (isAdmin && defaultScope != null && defaultScope != Regions.GLOBAL_SELECTOR) {
                 TextButton(enabled = !loading, onClick = {
                     confirm = PendingRegionAction(
-                        title = "Clear the default region?",
-                        body = "This repeater's own adverts and replies go back to carrying " +
-                            "no region.",
-                        confirmLabel = "Clear",
+                        title = "Limpar a região padrão?",
+                        body = "Os anúncios e as respostas deste repetidor voltarão a ser enviados " +
+                            "sem identificação de região.",
+                        confirmLabel = "Limpar",
                         destructive = false,
                         commands = listOf(Regions.setDefault(null)),
-                        describe = "Default region cleared",
+                        describe = "Região padrão removida",
                     )
-                }) { Text("Clear") }
+                }) { Text("Limpar") }
             }
         }
 
@@ -270,20 +270,20 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Regions",
+                "Regiões",
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
             if (isAdmin && parsed != null) {
-                TextButton(enabled = !loading, onClick = { addUnder = Regions.GLOBAL_SELECTOR }) {
-                    Text("Add region")
+                TextButton(enabled = !loading, onClick = { addBelow = Regions.GLOBAL_SELECTOR }) {
+                    Text("Adicionar região")
                 }
             }
         }
         if (parsed == null && rawReply != null) {
             HintText(
-                "The node's answer wasn't a region tree. Firmware without regions answers " +
-                    "\"??: region\" — its own words:",
+                "A resposta do nó não contém uma estrutura de regiões. O firmware sem suporte a regiões responde " +
+                    "\"??o: region\" — resposta original:",
             )
             rawReply?.lineSequence()?.filter { it.isNotBlank() }?.forEach { line ->
                 Text(
@@ -294,9 +294,9 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
                 )
             }
         }
-        if (parsed != null && parsed.regions.isEmpty()) HintText("No regions defined.")
+        if (parsed != null && parsed.regions.isEmpty()) HintText("Nenhuma região definida.")
         if (parsed != null && isAdmin && parsed.regions.isNotEmpty()) {
-            HintText("Tap a region to make it the default, add one under it, or change it.")
+            HintText("Toque em uma região para defini-la como padrão, adicionar uma região subordinada ou alterá-la.")
         }
         for (entry in parsed?.regions.orEmpty()) {
             val tappable = isAdmin && entry.actionable && !loading
@@ -315,7 +315,7 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
                     ).joinToString(" · "),
                 )
                 if (!entry.actionable) {
-                    HintText("Not lowercase letters, digits and dashes — edit it from the console.")
+                    HintText("Use apenas letras minúsculas, números e hífens; edite pelo console.")
                 }
             }
         }
@@ -327,7 +327,7 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
         }
         if (!isAdmin) {
             Spacer(Modifier.height(12.dp))
-            HintText("Log in as admin to add, remove or re-scope regions.")
+            HintText("Entre como administrador para adicionar, remover ou alterar o escopo das regiões.")
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -350,35 +350,34 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
                                 when (action) {
                                     Action.MakeDefault -> run(
                                         Regions.setDefault(entry.name),
-                                        describe = "#${entry.name} is the default region",
+                                        describe = "#${entry.name} é a região padrão",
                                     )
                                     Action.SetHome -> run(
                                         Regions.setHome(entry.name),
-                                        describe = "#${entry.name} is the home region",
+                                        describe = "#${entry.name} é a região principal",
                                     )
-                                    Action.AddChild -> addUnder = entry.name
+                                    Action.AddChild -> addBelow = entry.name
                                     Action.AllowFlood -> run(
                                         Regions.allowFlood(entry.name),
-                                        describe = "Flood allowed for #${entry.name}",
+                                        describe = "Flood permitido para #${entry.name}",
                                     )
                                     Action.DenyFlood -> confirm = PendingRegionAction(
-                                        title = "Deny flood for ${entry.name}?",
-                                        body = "This repeater will stop relaying flood traffic " +
-                                            "tagged #${entry.name}. Nothing becomes unreadable — " +
-                                            "it just stops being carried by this node.",
-                                        confirmLabel = "Deny",
+                                        title = "Bloquear Flood para ${entry.name}?",
+                                        body = "Este repetidor deixará de retransmitir tráfego Flood " +
+                                            "identificado com #${entry.name}. As mensagens continuarão legíveis — " +
+                                            "apenas deixarão de ser encaminhadas por este nó.",
+                                        confirmLabel = "Bloquear",
                                         destructive = true,
                                         commands = listOf(Regions.denyFlood(entry.name)),
-                                        describe = "Flood denied for #${entry.name}",
+                                        describe = "Flood bloqueado para #${entry.name}",
                                     )
                                     Action.Remove -> confirm = PendingRegionAction(
-                                        title = "Remove ${entry.name}?",
-                                        body = "Removes the region from this repeater, which " +
-                                            "then stops relaying traffic tagged with it.",
-                                        confirmLabel = "Remove",
+                                        title = "Remover ${entry.name}?",
+                                        body = "Remove a região deste repetidor. Depois disso, ele deixará de retransmitir o tráfego identificado com essa região.",
+                                        confirmLabel = "Remover",
                                         destructive = true,
                                         commands = listOf(Regions.remove(entry.name)),
-                                        describe = "Removed #${entry.name}",
+                                        describe = "Região #${entry.name} removida",
                                     )
                                 }
                             },
@@ -397,18 +396,18 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { actionsFor = null }) { Text("Close") } },
+            dismissButton = { TextButton(onClick = { actionsFor = null }) { Text("Fechar") } },
         )
     }
 
-    addUnder?.let { preset ->
+    addBelow?.let { preset ->
         AddRegionDialog(
             choices = RegionAdmin.parentChoices(tree),
             initialParent = preset,
-            onDismiss = { addUnder = null },
+            onDismiss = { addBelow = null },
             onAdd = { name, parent ->
-                addUnder = null
-                run(Regions.put(name, parent), describe = "Added #${Regions.canonical(name)}")
+                addBelow = null
+                run(Regions.put(name, parent), describe = "Região #${Regions.canonical(name)} adicionada")
             },
         )
     }
@@ -433,18 +432,18 @@ fun RepeaterRegionsPanel(vm: MeshCoreViewModel, keyHex: String, isAdmin: Boolean
                     )
                 }
             },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancelar") } },
         )
     }
 }
 
 private fun actionLabel(action: Action): String = when (action) {
-    Action.MakeDefault -> "Make default region"
-    Action.SetHome -> "Make home region"
-    Action.AddChild -> "Add a region under this"
-    Action.AllowFlood -> "Allow flood"
-    Action.DenyFlood -> "Deny flood"
-    Action.Remove -> "Remove"
+    Action.MakeDefault -> "Definir como região padrão"
+    Action.SetHome -> "Definir como região principal"
+    Action.AddChild -> "Adicionar região subordinada"
+    Action.AllowFlood -> "Permitir Flood"
+    Action.DenyFlood -> "Bloquear Flood"
+    Action.Remove -> "Remover"
 }
 
 /** Relay all · only nearby (N hops) · refuse — one control for two firmware settings. */
@@ -522,21 +521,21 @@ private fun AddRegionDialog(
     var parent by remember { mutableStateOf(initialParent) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Add region") },
+        title = { Text("Adicionar região") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Name") },
+                    label = { Text("Nome") },
                     singleLine = true,
                     keyboardOptions = VERBATIM_KEYBOARD,
                     isError = name.isNotBlank() && !Regions.isValid(name),
-                    supportingText = { Text("Lowercase letters, digits and dashes") },
+                    supportingText = { Text("Letras minúsculas, n?meros e hífens") },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("Under", style = MaterialTheme.typography.titleSmall)
+                Text("Abaixo de", style = MaterialTheme.typography.titleSmall)
                 for (choice in choices) {
                     Row(
                         Modifier
@@ -567,9 +566,9 @@ private fun AddRegionDialog(
             TextButton(
                 enabled = Regions.isValid(name),
                 onClick = { onAdd(name, parent) },
-            ) { Text("Add") }
+            ) { Text("Adicionar") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
 

@@ -119,11 +119,11 @@ fun RepeaterHubScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: String)
                 subtitle = repeaterRoleLabel(role),
                 menuActions = buildList {
                     if (session.signedIn) {
-                        add(MenuAction("Request status") { vm.requestRepeaterStatus(keyHex) })
+                        add(MenuAction("Consultar status") { vm.requestRepeaterStatus(keyHex) })
                     }
                     if (session.isAdmin) {
                         add(
-                            MenuAction("Sync clock from phone") {
+                            MenuAction("Sincronizar relógio com o celular") {
                                 vm.sendCli(keyHex, "time ${System.currentTimeMillis() / 1000}")
                             },
                         )
@@ -132,7 +132,7 @@ fun RepeaterHubScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: String)
                         add(MenuAction("Sign out") { vm.signOutOfNode(keyHex) })
                     }
                     add(
-                        MenuAction("Forget saved password", destructive = true) {
+                        MenuAction("Esquecer senha salva", destructive = true) {
                             vm.forgetLoginPassword(keyHex)
                         },
                     )
@@ -223,8 +223,8 @@ private fun IdentityCard(
                     val info = PathCodec.decodePathLen(it)
                     Text(
                         when {
-                            info.isFlood -> "Flood — no stored path"
-                            info.hops == 0 -> "Direct"
+                            info.isFlood -> "Flood — sem rota salva"
+                            info.hops == 0 -> "Direto"
                             info.hops == 1 -> "1 hop away"
                             else -> "${info.hops} hops away"
                         },
@@ -302,16 +302,16 @@ private fun GuestQueriesCard(vm: MeshCoreViewModel, keyHex: String) {
     ) {
         Column(Modifier.padding(16.dp)) {
             QueryRow(
-                title = "Owner",
-                idle = "Owner text and firmware version",
+                title = "Responsável",
+                idle = "Informações do responsável e versão do firmware",
                 ask = owner,
                 onAsk = { ownerAsks++ },
             ) { reply ->
                 if (reply == null) {
-                    NoAnswerText("No answer — out of range, or firmware too old to report it.")
+                    NoAnswerText("Sem resposta — fora de alcance ou firmware antigo demais para informar esse dado.")
                 } else {
                     Text(
-                        reply.ownerInfo.ifEmpty { "No owner info set" },
+                        reply.ownerInfo.ifEmpty { "Nenhuma informação do responsável definida" },
                         style = MaterialTheme.typography.bodyMedium,
                         color = if (reply.ownerInfo.isEmpty()) {
                             MaterialTheme.colorScheme.onSurfaceVariant
@@ -329,19 +329,19 @@ private fun GuestQueriesCard(vm: MeshCoreViewModel, keyHex: String) {
             }
             Spacer(Modifier.height(12.dp))
             QueryRow(
-                title = "Regions",
-                idle = "Which regions it floods",
+                title = "Regiões",
+                idle = "Quais regiões ele retransmite por Flood",
                 ask = regions,
                 onAsk = { regionAsks++ },
             ) { outcome ->
                 when (outcome) {
                     FloodRegionsAsk.NoRoute -> NoAnswerText(
-                        "Not asked — no direct route to this node is stored, and it " +
-                            "only answers a direct request.",
+                        "Não consultado — não há rota direta salva para este nó, e ele " +
+                            "só responde a solicitações diretas.",
                     )
                     FloodRegionsAsk.NoAnswer -> NoAnswerText(
-                        "No answer — out of range, or asked too often " +
-                            "(it answers 4 anonymous requests per 3 minutes).",
+                        "Sem resposta — fora de alcance ou consultas em excesso " +
+                            "(responde a 4 solicitações anônimas a cada 3 minutos).",
                     )
                     is FloodRegionsAsk.Answered -> {
                         Text(
@@ -349,7 +349,7 @@ private fun GuestQueriesCard(vm: MeshCoreViewModel, keyHex: String) {
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Text(
-                            "Regions it doesn't flood aren't shared. The full setup needs an admin.",
+                            "As regiões que ele não retransmite não são compartilhadas. A configuração completa exige acesso de administrador.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -378,13 +378,13 @@ private fun <T> QueryRow(
         Column(Modifier.weight(1f)) {
             when (ask) {
                 Ask.NotAsked -> NoAnswerText(idle)
-                Ask.Asking -> NoAnswerText("Asking the node…")
+                Ask.Asking -> NoAnswerText("Consultando o nó...")
                 is Ask.Done -> answer(ask.result)
             }
         }
         if (ask !is Ask.Asking) {
             TextButton(onClick = onAsk) {
-                Text(if (ask is Ask.NotAsked) "Ask the node" else "Ask again")
+                Text(if (ask is Ask.NotAsked) "Consultar nó" else "Consultar novamente")
             }
         }
     }
@@ -464,6 +464,7 @@ private fun HubTileRow(tile: HubTile, onClick: () -> Unit) {
 
 private fun hubTileIcon(route: String): ImageVector = when (route) {
     "status" -> Icons.Filled.Info
+    "packets" -> Icons.AutoMirrored.Filled.List
     "settings" -> Icons.Filled.Settings
     "regions" -> Icons.Filled.LocationOn
     "identity" -> Icons.Filled.Lock

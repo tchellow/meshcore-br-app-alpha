@@ -30,7 +30,7 @@ class CliExchangeTest {
     fun everyWayTheFirmwareSaysNoIsARefusal() {
         for (no in listOf(
             "Err - unknown region", "Err - save failed", "Error, max 64", "Error: unsupported",
-            "ERR: bad pubkey", "(ERR: clock cannot go backwards)", "??: region",
+            "ERR: bad pubkey", "(ERR: clock cannot go backwards)", "??o: region",
             "unknown config: flood.max.unscoped", "Unknown command",
         )) {
             assertEquals(Shape.Refusal, CliExchange.shapeOf(no), no)
@@ -82,7 +82,7 @@ class CliExchangeTest {
     @Test
     fun aRefusalCanAnswerAnything() {
         for (command in listOf("get flood.max.unscoped", "ver", "region", "region default", "set x 1")) {
-            assertTrue(CliExchange.accepts(command, "??: $command"))
+            assertTrue(CliExchange.accepts(command, "??o: $command"))
         }
     }
 

@@ -132,9 +132,9 @@ object StaleNodes {
 
     /** "Remove 12 nodes" / "Remove 1 node" / "Nothing to remove". */
     fun actionLabel(sweep: Sweep): String = when (sweep.count) {
-        0 -> "Nothing to remove"
-        1 -> "Remove 1 node"
-        else -> "Remove ${sweep.count} nodes"
+        0 -> "Nada para remover"
+        1 -> "Remover 1 nó"
+        else -> "Remover ${sweep.count} nós"
     }
 
     /**
@@ -145,28 +145,28 @@ object StaleNodes {
      */
     fun keptNote(sweep: Sweep): String? {
         val parts = buildList {
-            if (sweep.favouritesKept > 0) add("${sweep.favouritesKept} favourite${plural(sweep.favouritesKept)}")
-            if (sweep.neverHeardKept > 0) add("${sweep.neverHeardKept} never heard from")
-            if (sweep.freshKept > 0) add("${sweep.freshKept} heard since")
+            if (sweep.favouritesKept > 0) add("${sweep.favouritesKept} favorito${plural(sweep.favouritesKept)}")
+            if (sweep.neverHeardKept > 0) add("${sweep.neverHeardKept} nó${plural(sweep.neverHeardKept)} nunca ouvido${plural(sweep.neverHeardKept)}")
+            if (sweep.freshKept > 0) add("${sweep.freshKept} nó${plural(sweep.freshKept)} ouvido${plural(sweep.freshKept)} dentro do período selecionado")
         }
         if (parts.isEmpty()) return null
-        return "Keeping " + when (parts.size) {
+        return "Serão mantidos: " + when (parts.size) {
             1 -> parts[0]
-            2 -> "${parts[0]} and ${parts[1]}"
-            else -> parts.dropLast(1).joinToString(", ") + " and " + parts.last()
+            2 -> "${parts[0]} e ${parts[1]}"
+            else -> parts.dropLast(1).joinToString(", ") + " e " + parts.last()
         } + "."
     }
 
     /** The report after the sweep has run. */
     fun outcome(removed: Int, failed: Int): String = when {
-        removed == 0 && failed == 0 -> "Nothing was removed."
-        failed == 0 && removed == 1 -> "Removed 1 node."
-        failed == 0 -> "Removed $removed nodes."
-        removed == 0 -> "The radio refused to remove ${countLabel(failed)}."
-        else -> "Removed $removed; the radio refused ${countLabel(failed)}."
+        removed == 0 && failed == 0 -> "Nada foi removido."
+        failed == 0 && removed == 1 -> "1 nó removido."
+        failed == 0 -> "$removed nós removidos."
+        removed == 0 -> "O rádio não conseguiu remover ${countLabel(failed)}."
+        else -> "$removed nós removidos; o rádio não conseguiu remover ${countLabel(failed)}."
     }
 
-    private fun countLabel(n: Int) = if (n == 1) "1 node" else "$n nodes"
+    private fun countLabel(n: Int) = if (n == 1) "1 nó" else "$n nós"
 
     private fun plural(n: Int) = if (n == 1) "" else "s"
 }

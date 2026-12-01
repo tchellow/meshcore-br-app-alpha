@@ -118,7 +118,7 @@ class RepeaterAdmin(private val engine: MeshCoreEngine) {
         val list = runCatching {
             engine.requestFloodRegions(c.publicKey, c.storedPath, route.hops, route.hashWidth, 30_000)
         }.getOrNull() ?: return REGIONS_SILENT
-        return floodRegionsSummary(list) + "\nRegions it doesn't flood aren't shared. The full setup needs an admin."
+        return floodRegionsSummary(list) + "\nAs regiões que ele não retransmite não são compartilhadas. A configuração completa exige acesso de administrador."
     }
 
     /** One page of the node's neighbour table, newest first. */
@@ -133,7 +133,7 @@ class RepeaterAdmin(private val engine: MeshCoreEngine) {
     /**
      * Fetch the node's whole neighbour table (up to the page limit) into
      * [book]; the sentence to show. Sign-in is the caller's: a blank
-     * password works on a node that already knows this radio.
+     * password works on a node that already knows este rádio.
      */
     suspend fun collectNeighbours(keyHex: String, signedIn: Boolean, pinned: Boolean, book: NeighbourBook, nowMs: Long): String =
         book.collect(keyHex, nowMs) { offset -> neighbours(keyHex, offset, signedIn, pinned) }.message
@@ -167,11 +167,11 @@ class RepeaterAdmin(private val engine: MeshCoreEngine) {
          */
         fun displayed(line: String): String = io.github.thatsfguy.meshcore.util.LogRedaction.redactSecrets(line)
 
-        const val OWNER_SILENT = "No answer — out of range, or firmware too old to report it."
+        const val OWNER_SILENT = "Sem resposta: fora de alcance ou firmware antigo demais para informar esse dado."
         const val REGIONS_NO_ROUTE =
-            "Not asked — no direct route to this node is stored, and it only answers a direct request."
+            "Não consultado: não há uma rota direta salva para este nó, e ele só responde a solicitações diretas."
         const val REGIONS_SILENT =
-            "No answer — out of range, or asked too often (it answers 4 anonymous requests per 3 minutes)."
+            "Sem resposta: fora de alcance ou consultas em excesso (o nó responde a 4 solicitações anônimas a cada 3 minutos)."
 
         /** Telemetry as label/value rows — Android's StatusPanel formatting, shared. */
         fun telemetryRows(readings: List<TelemetryReading>, system: UnitSystem): List<io.github.thatsfguy.meshcore.presentation.RadioFacts.Fact> =

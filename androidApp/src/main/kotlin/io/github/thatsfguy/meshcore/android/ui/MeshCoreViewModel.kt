@@ -11,6 +11,7 @@ import io.github.thatsfguy.meshcore.presentation.ChannelScopeJoin
 import io.github.thatsfguy.meshcore.presentation.NeighbourFetch
 import io.github.thatsfguy.meshcore.presentation.NeighbourRecord
 import io.github.thatsfguy.meshcore.presentation.StaleNodes
+import io.github.thatsfguy.meshcore.presentation.BatteryProfile
 import io.github.thatsfguy.meshcore.presentation.neighbourWrite
 import io.github.thatsfguy.meshcore.protocol.PathCodec
 import io.github.thatsfguy.meshcore.protocol.BinaryRequestBudget
@@ -31,10 +32,12 @@ import io.github.thatsfguy.meshcore.android.storage.ContactEntity
 import io.github.thatsfguy.meshcore.android.storage.MeshCoreDatabase
 import io.github.thatsfguy.meshcore.android.storage.MessageEntity
 import io.github.thatsfguy.meshcore.android.storage.MessageRepository
+import io.github.thatsfguy.meshcore.android.storage.ReceivedSignalSample
 import io.github.thatsfguy.meshcore.android.storage.NeighbourEntity
 import io.github.thatsfguy.meshcore.android.storage.Preferences
 import io.github.thatsfguy.meshcore.engine.EngineState
 import io.github.thatsfguy.meshcore.engine.MeshCoreEngine
+import io.github.thatsfguy.meshcore.engine.LastRxPacket
 import io.github.thatsfguy.meshcore.engine.MeshEvent
 import io.github.thatsfguy.meshcore.model.BatteryAndStorage
 import io.github.thatsfguy.meshcore.model.Channel
@@ -115,6 +118,15 @@ private fun deviceCountry(app: Application): String? =
 class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
 
     val prefs = Preferences(app)
+    private val _batteryProfileRevision = MutableStateFlow(0)
+    val batteryProfileRevision: StateFlow<Int> = _batteryProfileRevision
+
+    fun batteryProfile(nodeKeyHex: String): BatteryProfile = prefs.batteryProfile(nodeKeyHex)
+
+    fun saveBatteryProfile(nodeKeyHex: String, profile: BatteryProfile) {
+        prefs.setBatteryProfile(nodeKeyHex, profile)
+        _batteryProfileRevision.value++
+    }
 
     /**
      * Which units to render in, resolved against the device's country.
@@ -409,6 +421,23 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
         it?.engine?.heardRepeats ?: flowOf(emptyList())
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** Último pacote recebido pelo rádio, com métricas reais do último salto. */
+    val lastRxPacket: StateFlow<LastRxPacket?> = _service.flatMapLatest {
+        it?.engine?.lastRxPacket ?: flowOf(null)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Histórico limitado dos pacotes recebidos nesta sessão do rádio. */
+    val rxPacketHistory: StateFlow<List<io.github.thatsfguy.meshcore.engine.RxPacketRecord>> =
+        _service.flatMapLatest {
+            it?.engine?.rxPacketHistory ?: flowOf(emptyList())
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Recent RF messages and announcements this app asked the radio to transmit. */
+    val txPacketHistory: StateFlow<List<io.github.thatsfguy.meshcore.engine.TxPacketRecord>> =
+        _service.flatMapLatest {
+            it?.engine?.txPacketHistory ?: flowOf(emptyList())
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     /**
      * The engine's monotonic clock, for ageing [heardRepeats].
      *
@@ -451,6 +480,23 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Login results etc. surfaced as one-shot UI messages. */
     val transientMessage = MutableStateFlow<String?>(null)
+    private val _mapFocusRequest = MutableStateFlow<String?>(null)
+    val mapFocusRequest: StateFlow<String?> = _mapFocusRequest
+
+    fun requestMapFocus(nodeKeyHex: String) {
+        _mapFocusRequest.value = nodeKeyHex
+    }
+
+    fun clearMapFocusRequest(nodeKeyHex: String) {
+        if (_mapFocusRequest.value == nodeKeyHex) _mapFocusRequest.value = null
+    }
+
+    private val _nodeSignalRevision = MutableStateFlow(0)
+    val nodeSignalRevision: StateFlow<Int> = _nodeSignalRevision
+
+    fun nodeSignal(nodeKeyHex: String) = prefs.nodeSignal(nodeKeyHex)
+
+    fun relaySignalReadings() = prefs.relaySignalReadings()
 
     init {
         viewModelScope.launch {
@@ -459,6 +505,52 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
                     is MeshEvent.LoginResult ->
                         transientMessage.value =
                             if (ev.success) "Login accepted" else "Login failed"
+                    is MeshEvent.VerifiedAdvertHeard -> {
+                        // Always associate the verified advert with its source
+                        // contact first. This keeps a known contact's signal
+                        // fresh even when the advert arrived through Flood.
+                        // For relayed adverts we additionally persist the same
+                        // received sample by final-hop hash, so the repeater
+                        // that delivered the frame can also show its signal.
+                        val receivedAt = System.currentTimeMillis()
+                        // The engine emits this event only after decoding the
+                        // exact RX frame that produced it. Use the route fields
+                        // carried by the event itself; consulting the mutable
+                        // "last packet" state here could associate the advert's
+                        // SNR with a later packet under load.
+                        val hops = ev.hops
+                        val lastHopHash = ev.lastHopHashHex
+                        prefs.setNodeSignal(
+                            nodeKeyHex = ev.advert.publicKeyHex,
+                            snr = ev.snr,
+                            rssi = ev.rssi,
+                            receivedAtMillis = receivedAt,
+                        )
+                        when {
+                            hops != null && hops > 0 && lastHopHash != null -> {
+                                prefs.setRelaySignal(
+                                    lastHopHashHex = lastHopHash,
+                                    snr = ev.snr,
+                                    rssi = ev.rssi,
+                                    receivedAtMillis = receivedAt,
+                                )
+                            }
+                        }
+                        _nodeSignalRevision.value += 1
+                    }
+                    is MeshEvent.OwnAdvertEchoHeard -> {
+                        // The source key in this packet is our own node, so
+                        // it must not become a contact/discovery. Its final
+                        // path hash identifies the relay whose transmission
+                        // produced the SNR/RSSI shown in the RX log.
+                        prefs.setRelaySignal(
+                            lastHopHashHex = ev.lastHopHashHex,
+                            snr = ev.snr,
+                            rssi = ev.rssi,
+                            receivedAtMillis = System.currentTimeMillis(),
+                        )
+                        _nodeSignalRevision.value += 1
+                    }
                     else -> Unit
                 }
             }
@@ -476,6 +568,16 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
 
     val dbContacts: StateFlow<List<ContactEntity>> = selfKey.flatMapLatest { key ->
         if (key.isEmpty()) flowOf(emptyList()) else db.contacts().all(key)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Latest actual received SNR readings, scoped to the active radio. */
+    val receivedSignalSamples: StateFlow<List<ReceivedSignalSample>> = selfKey.flatMapLatest { key ->
+        if (key.isEmpty()) {
+            flowOf(emptyList())
+        } else {
+            val since = System.currentTimeMillis() - 7L * 24 * 60 * 60 * 1000
+            db.messages().observeReceivedSignalSamples(key, since)
+        }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Discovery inbox: verified adverts that aren't contacts yet. */
@@ -707,7 +809,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Every repeater neighbour reading kept for this radio.
+     * Every repeater neighbour reading kept for este rádio.
      *
      * All repeaters at once because the map draws from it, and the whole
      * store is a few dozen rows — a repeater commonly reports two or
@@ -816,7 +918,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
                     ConversationRow(
                         kind = MessageRepository.KIND_CHANNEL, key = ch.idx.toString(),
                         title = ch.name.ifBlank { "Channel ${ch.idx}" },
-                        subtitle = "No messages yet",
+                        subtitle = "Nenhuma mensagem ainda",
                         timestamp = 0,
                         unread = ch.unread,
                         isChannel = true,
@@ -829,7 +931,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /**
-     * [conversations] as the current mode shows them: Simple mode leaves out
+     * [conversations] as the current mode shows them: Modo simples leaves out
      * Public and threads that aren't with a person (presentation/AppMode).
      * One flow for the Chats list and its tab badge, so the badge never
      * counts a thread the list hides.
@@ -952,7 +1054,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
      * it, and disconnect if it is the one currently attached.
      *
      * All three, because any two of them leave the app in the state
-     * that was reported — a radio connected, absent from Saved nodes,
+     * that was reported — a radio connected, absent from Salvo nodes,
      * and coming back on its own.
      */
     fun forgetNode(node: SavedNode) {
@@ -966,7 +1068,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun connectSaved(node: SavedNode) {
+    fun connectSalvo(node: SavedNode) {
         when (node.kind) {
             ConnectionMemory.KIND_BLE -> _service.value?.connect(
                 ConnectionMemory.Ble(node.address, node.name),
@@ -1241,7 +1343,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
      *
      * Endpoints come first and last: the sender (whose position we know
      * only if they are a contact who advertises one — a companion node
-     * usually is not) and this radio. Returns null when there is no
+     * usually is not) and este rádio. Returns null when there is no
      * recorded route to draw, which is the honest answer for a flooded
      * message: flood is not "direct", and drawing a straight line from
      * sender to here would invent one.
@@ -1259,7 +1361,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
             width,
             contacts.map {
                 io.github.thatsfguy.meshcore.protocol.PathGeometry.PositionedContact(
-                    it.keyHex, it.name, it.latitude, it.longitude,
+                    it.keyHex, it.name, it.latitude, it.longitude, it.type,
                 )
             },
         )
@@ -1273,6 +1375,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
                     latitude = sender?.latitude,
                     longitude = sender?.longitude,
                     isEndpoint = true,
+                    nodeType = sender?.type,
                 ),
             )
             for (hop in plot.hops) {
@@ -1289,12 +1392,72 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
                         }?.let {
                             io.github.thatsfguy.meshcore.protocol.PathGeometry.gapReason(it)
                         },
+                        nodeType = hop.type,
                     ),
                 )
             }
             add(
                 io.github.thatsfguy.meshcore.protocol.PathSketch.Waypoint(
-                    label = selfInfo.value?.name?.ifBlank { null } ?: "This radio",
+                    label = selfInfo.value?.name?.ifBlank { null } ?: "Este rádio",
+                    latitude = selfInfo.value?.latitude,
+                    longitude = selfInfo.value?.longitude,
+                    isEndpoint = true,
+                ),
+            )
+        }
+        return io.github.thatsfguy.meshcore.protocol.PathSketch.build(chain)
+    }
+
+    /**
+     * Desenha a rota do último pacote recebido diretamente pelo rádio.
+     * A origem não é inferida: o pacote bruto não fornece sua identidade.
+     */
+    fun sketchLastReceivedPath(
+        packet: LastRxPacket,
+    ): io.github.thatsfguy.meshcore.protocol.PathSketch.Sketch? {
+        val width = packet.hashWidth.takeIf { it in 1..4 } ?: return null
+        val pathHex = packet.pathHex.takeIf { it.isNotEmpty() } ?: return null
+        val bytes = io.github.thatsfguy.meshcore.util.hexToBytesOrNull(pathHex) ?: return null
+        val contacts = dbContacts.value
+        val plot = io.github.thatsfguy.meshcore.protocol.PathGeometry.plot(
+            bytes,
+            width,
+            contacts.map {
+                io.github.thatsfguy.meshcore.protocol.PathGeometry.PositionedContact(
+                    it.keyHex, it.name, it.latitude, it.longitude, it.type,
+                )
+            },
+        )
+        if (plot.hops.isEmpty()) return null
+
+        val chain = buildList {
+            add(
+                io.github.thatsfguy.meshcore.protocol.PathSketch.Waypoint(
+                    label = "Origem não identificada",
+                    latitude = null,
+                    longitude = null,
+                    unidentifiedReason = "origem não identificada",
+                    isEndpoint = true,
+                ),
+            )
+            for (hop in plot.hops) {
+                add(
+                    io.github.thatsfguy.meshcore.protocol.PathSketch.Waypoint(
+                        label = hop.name ?: hop.hashHex,
+                        latitude = hop.latitude,
+                        longitude = hop.longitude,
+                        unidentifiedReason = hop.gap?.takeIf {
+                            it != io.github.thatsfguy.meshcore.protocol.PathGeometry.Gap.NoPosition
+                        }?.let {
+                            io.github.thatsfguy.meshcore.protocol.PathGeometry.gapReason(it)
+                        },
+                        nodeType = hop.type,
+                    ),
+                )
+            }
+            add(
+                io.github.thatsfguy.meshcore.protocol.PathSketch.Waypoint(
+                    label = selfInfo.value?.name?.ifBlank { null } ?: "Este rádio",
                     latitude = selfInfo.value?.latitude,
                     longitude = selfInfo.value?.longitude,
                     isEndpoint = true,
@@ -1308,7 +1471,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
      * A contact's STORED outbound route, laid out for the same map the
      * message info sheet draws.
      *
-     * Runs this radio → each hop → the contact, which is the direction
+     * Runs este rádio → each hop → the contact, which is the direction
      * the route is used in. When the last hop IS the destination — the
      * usual case for a repeater you route to — it is marked as the
      * endpoint rather than repeated, so the line does not end in a
@@ -1329,7 +1492,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
             live.pathInfo.hashWidth,
             contacts.map {
                 io.github.thatsfguy.meshcore.protocol.PathGeometry.PositionedContact(
-                    it.keyHex, it.name, it.latitude, it.longitude,
+                    it.keyHex, it.name, it.latitude, it.longitude, it.type,
                 )
             },
         )
@@ -1338,7 +1501,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
         val dest = contacts.firstOrNull { it.keyHex == keyHex }
         return io.github.thatsfguy.meshcore.protocol.PathSketch.build(
             io.github.thatsfguy.meshcore.protocol.PathSketch.outboundChain(
-                selfLabel = selfInfo.value?.name?.ifBlank { null } ?: "This radio",
+                selfLabel = selfInfo.value?.name?.ifBlank { null } ?: "Este rádio",
                 selfLatitude = selfInfo.value?.latitude,
                 selfLongitude = selfInfo.value?.longitude,
                 hops = plot.hops,
@@ -1346,6 +1509,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
                 destLabel = dest?.name?.ifBlank { null } ?: keyHex.take(12),
                 destLatitude = dest?.latitude,
                 destLongitude = dest?.longitude,
+                destType = dest?.type,
             ),
         )
     }
@@ -1567,7 +1731,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
     /**
      * Apply a confirmed settings code to the attached radio.
      *
-     * TX power is deliberately untouched — it is not in the code, and it
+     * Potência de transmissão is deliberately untouched — it is not in the code, and it
      * is the one parameter that is a local legal question rather than a
      * property of the mesh.
      */
@@ -1614,9 +1778,9 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
         if (code == null) {
             transientMessage.value =
                 if (raw.isNullOrBlank()) {
-                    "Nothing on the clipboard"
+                    "A área de transferência está vazia"
                 } else {
-                    "No MeshCore code on the clipboard"
+                    "Nenhum código MeshCore encontrado na área de transferência"
                 }
             return
         }
@@ -1707,7 +1871,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
      * same channel so their app adds us. Both are needed — each radio only
      * decrypts direct messages from its own contacts.
      *
-     * Someone already on the radio is not added again — that write would
+     * Alguém already on the radio is not added again — that write would
      * reset their learned route and advertised name. It is the case of a
      * repeated request after our first answer was lost: they need the
      * answer, not a new contact (DmRequest.Handled).
@@ -1737,7 +1901,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
             sendChannelMessage(channelIndex, reply)
             markDmRequestHandled(requesterKeyHex)
             transientMessage.value = if (known) "Answered $name again. You can message each other directly."
-            else "Added $name. You can message each other directly."
+            else "$name adicionado. You can message each other directly."
         }
     }
 
@@ -1904,7 +2068,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
                 val label = if (existing.name.equals(name, ignoreCase = true)) {
                     "\"${existing.name}\""
                 } else {
-                    // Say the local name. Someone who called it something
+                    // Say the local name. Alguém who called it something
                     // else needs to know WHICH channel they already have,
                     // or the message reads as a mistake.
                     "this channel — you call it \"${existing.name}\""
@@ -2384,7 +2548,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
      *
      * The request goes out first, as it is. A repeater, room or sensor
      * answers any radio in its client table, and that table outlives
-     * this app's idea of a session — so a node that knows this radio
+     * this app's idea of a session — so a node that knows este rádio
      * answers with no sign-in, as it does for other clients.
      *
      * Silence from one of those runs [withPathRecovery] with the session
@@ -2436,10 +2600,10 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
     fun setRadioParams(freqKhz: Long, bwHz: Long, sf: Int, cr: Int) =
         deviceAction("Radio params updated") { it.setRadioParams(freqKhz, bwHz, sf, cr) }
 
-    fun setTxPower(dbm: Int) = deviceAction("TX power updated") { it.setTxPower(dbm) }
+    fun setTxPower(dbm: Int) = deviceAction("Potência de transmissão updated") { it.setTxPower(dbm) }
 
     /**
-     * Apply a regional preset: the four LoRa parameters, then TX power.
+     * Apply a regional preset: the four LoRa parameters, then Potência de transmissão.
      *
      * Ordered deliberately. If the parameter write succeeds and the
      * power write fails, the radio is on the right mesh at the wrong
@@ -2636,7 +2800,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** True when this node has a password sealed in the keystore. */
-    suspend fun hasSavedLoginPassword(keyHex: String): Boolean =
+    suspend fun hasSalvoLoginPassword(keyHex: String): Boolean =
         !savedLoginPassword(keyHex).isNullOrEmpty()
 
     /** Forget a repeater's stored neighbour table. */
@@ -2671,7 +2835,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
      * A repeater's access list, over the binary request.
      *
      * NOT `get acl`: that command only answers the serial console, so
-     * asking for it over the air returned "??: acl" and looked like old
+     * asking for it over the air returned "??o: acl" and looked like old
      * firmware. See AccessList.
      */
     suspend fun repeaterAccessList(
@@ -2779,7 +2943,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
      * Two things rank a node, and both come out of the contact database
      * rather than out of a guess: what it is (only repeaters and room
      * servers appear in a packet's path at all) and how far away it is —
-     * great-circle metres from this radio where both have advertised a
+     * great-circle metres from este rádio where both have advertised a
      * position, hops from the stored route otherwise. A node with
      * neither is ranked as if it were next door, because a node we
      * cannot place is not one we may call distant.
@@ -2799,7 +2963,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
                 add(
                     IdentityKeygen.KnownNode(
                         publicKeyHex = it.publicKeyHex,
-                        label = (it.name.ifBlank { "this radio" }) + " (this radio)",
+                        label = (it.name.ifBlank { "este rádio" }) + " (este rádio)",
                         remoteness = IdentityKeygen.Remoteness.UNKNOWN,
                     ),
                 )
@@ -2850,7 +3014,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Metres from this radio to a contact, or null when either end has
+     * Metres from este rádio to a contact, or null when either end has
      * no usable position.
      *
      * Used to order the candidates of an ambiguous hop: two nodes that
@@ -2860,7 +3024,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
      * every candidate; this only decides which is read first.
      *
      * Null for a node that has never advertised a position, and null for
-     * everything when this radio has none: a missing position is
+     * everything when este rádio has none: a missing position is
      * unknown, not "here", and the ordering keeps it last rather than
      * ranking it as the nearest thing on the mesh.
      */
@@ -2907,7 +3071,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
             io.github.thatsfguy.meshcore.protocol.IdentityKey.getCommand(),
         ) ?: return null
         // Firmware answers "> <hex>"; hand back only something that
-        // actually looks like a key, so a "??:" error isn't displayed as
+        // actually looks like a key, so a "??o:" error isn't displayed as
         // if it were one.
         val value = io.github.thatsfguy.meshcore.protocol.CliReplies.extractGetValue(reply)
         return io.github.thatsfguy.meshcore.protocol.IdentityKey.canonicalHex(value)
@@ -2915,7 +3079,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Replace a repeater's identity key, optionally restarting it, and
-     * write the identity it reports into this radio's contact list.
+     * write the identity it reports into este rádio's contact list.
      *
      * Not undoable; see [IdentityKey]. The steps are ordered so that
      * each one only runs on evidence from the last:
@@ -2973,7 +3137,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
             return RekeyFlow.Report(newPublicKeyHex = newKey, mismatchedWith = expected)
         }
 
-        progress("Adding the new identity to this radio…")
+        progress("Adicionando a nova identidade a este rádio…")
         val adopted = adoptNewIdentity(repeaterKeyHex, newKey)
         if (!reboot) {
             return RekeyFlow.Report(newPublicKeyHex = newKey, adopted = adopted)
@@ -2998,7 +3162,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /**
-     * Ask a node to restart, and report only that this radio sent it.
+     * Ask a node to restart, and report only that este rádio sent it.
      *
      * Deliberately does NOT wait for a reply: the firmware reboots
      * without writing one and sends no ACK either
@@ -3513,7 +3677,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
         _service.value?.secrets?.forgetLoginPassword(keyHex, guest = true)
         _adminSessions.value = _adminSessions.value - keyHex
         _loginError.value = _loginError.value - keyHex
-        transientMessage.value = "Saved passwords removed"
+        transientMessage.value = "Senhas salvas removidas"
     }
 
     /**
@@ -3550,7 +3714,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val ok = runCatching { svc.engine.setDevicePin(pin) }.getOrDefault(false)
             transientMessage.value = if (ok) {
-                "PIN changed. Forget this radio in Bluetooth settings, then pair again."
+                "PIN alterado. Remova o pareamento deste rádio nas configurações Bluetooth e emparelhe novamente."
             } else {
                 "The radio did not accept the new PIN"
             }

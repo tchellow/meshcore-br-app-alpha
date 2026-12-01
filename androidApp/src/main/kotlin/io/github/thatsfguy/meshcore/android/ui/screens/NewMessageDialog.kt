@@ -41,13 +41,13 @@ fun NewMessageDialog(
     val shown = remember(contacts, query) { NewMessage.candidates(contacts, { it.type }, query) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New message") },
+        title = { Text("Nova mensagem") },
         text = {
             Column {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("Search contacts") },
+                    label = { Text("Buscar contatos") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -76,7 +76,7 @@ fun NewMessageDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
 
@@ -89,14 +89,14 @@ fun StartChooserDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Start") },
+        title = { Text("Iniciar") },
         text = {
             Column {
-                TextButton(onClick = onMessage) { Text("Message a contact") }
-                TextButton(onClick = onChannel) { Text("Add or join a channel") }
+                TextButton(onClick = onMessage) { Text("Enviar mensagem para um contato") }
+                TextButton(onClick = onChannel) { Text("Adicionar ou entrar em um canal") }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }

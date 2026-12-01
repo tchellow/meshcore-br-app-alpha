@@ -48,15 +48,15 @@ fun BlockingSection(vm: MeshCoreViewModel) {
     val contacts by vm.dbContacts.collectAsState()
     var newName by remember { mutableStateOf("") }
 
-    Text("Blocked contacts", style = MaterialTheme.typography.labelLarge)
-    ExpandableHint("Matched on the public key, so renaming doesn't get around it.") {
+    Text("Contatos bloqueados", style = MaterialTheme.typography.labelLarge)
+    ExpandableHint("O bloqueio é associado à chave pública; alterar o nome não o contorna.") {
         DetailText(
-            "Their direct messages are dropped as they arrive — not stored and hidden, " +
-                "but never written down at all.",
+            "As mensagens diretas dessa pessoa são descartadas assim que chegam — não são " +
+                "armazenadas e ocultadas, mas simplesmente não são gravadas.",
         )
     }
     if (blocked.isEmpty()) {
-        HintText("Nobody is blocked. Block someone from their contact sheet.")
+        HintText("Ninguém está bloqueado. Para bloquear alguém, abra os detalhes do contato.")
     } else {
         for (key in blocked) {
             val name = contacts.firstOrNull { it.keyHex == key }?.name
@@ -65,7 +65,7 @@ fun BlockingSection(vm: MeshCoreViewModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(name?.ifBlank { null } ?: "(not in contacts)")
+                    Text(name?.ifBlank { null } ?: "(não está nos contatos)")
                     Text(
                         key.take(16) + "…",
                         style = MaterialTheme.typography.bodySmall,
@@ -73,13 +73,13 @@ fun BlockingSection(vm: MeshCoreViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = { vm.setBlocked(key, false) }) { Text("Unblock") }
+                TextButton(onClick = { vm.setBlocked(key, false) }) { Text("Desbloquear") }
             }
         }
     }
 
     Spacer(Modifier.height(16.dp))
-    Text("Hidden channel names", style = MaterialTheme.typography.labelLarge)
+    Text("Names de remetentes ocultos em canais", style = MaterialTheme.typography.labelLarge)
     // The caveat lives in shared next to the matching code so the two
     // can't drift apart.
     Text(
@@ -91,14 +91,14 @@ fun BlockingSection(vm: MeshCoreViewModel) {
         OutlinedTextField(
             value = newName,
             onValueChange = { newName = it },
-            label = { Text("Sender name to hide") },
+            label = { Text("Nome do remetente a ocultar") },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
         TextButton(
             onClick = { vm.setChannelNameFiltered(newName.trim(), true); newName = "" },
             enabled = BlockList.canonicalName(newName) != null,
-        ) { Text("Hide") }
+        ) { Text("Ocultar") }
     }
     for (name in filtered) {
         Row(
@@ -106,7 +106,7 @@ fun BlockingSection(vm: MeshCoreViewModel) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(name, Modifier.weight(1f))
-            TextButton(onClick = { vm.setChannelNameFiltered(name, false) }) { Text("Show") }
+            TextButton(onClick = { vm.setChannelNameFiltered(name, false) }) { Text("Exibir") }
         }
     }
 }

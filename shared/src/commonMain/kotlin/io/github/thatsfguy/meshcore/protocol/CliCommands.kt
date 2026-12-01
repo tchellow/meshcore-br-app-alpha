@@ -168,12 +168,12 @@ object CliCatalog {
             companionEquivalent = "CMD_SET_RADIO_PARAMS",
         ),
         CliCommand(
-            "freq", CliKind.GetSet, "Frequency",
+            "freq", CliKind.GetSet, "Frequência",
             "Center frequency (MHz).", ALL, "Radio", argHint = "<MHz>",
             companionEquivalent = "CMD_SET_RADIO_PARAMS",
         ),
         CliCommand(
-            "tx", CliKind.GetSet, "TX power",
+            "tx", CliKind.GetSet, "Potência de transmissão",
             "Transmit power (dBm).", ALL, "Radio", argHint = "<dBm>",
             companionEquivalent = "CMD_SET_RADIO_TX_POWER",
         ),
@@ -391,12 +391,12 @@ object CliCatalog {
             INFRASTRUCTURE, "Region", argHint = "<name>", requiresConfirm = true,
         ),
         CliCommand(
-            "region allowf", CliKind.ActionWithArg, "Allow flood",
+            "region allowf", CliKind.ActionWithArg, "Permitir inunda??oo",
             "Grant the 'F'lood permission for a region (\"*\" = global scope).",
             INFRASTRUCTURE, "Region", argHint = "<* | name-prefix>",
         ),
         CliCommand(
-            "region denyf", CliKind.ActionWithArg, "Deny flood",
+            "region denyf", CliKind.ActionWithArg, "Bloquear inunda??oo",
             "Revoke the 'F'lood permission. The firmware itself warns against doing " +
                 "this to the global scope \"*\" — it stops flood traffic entirely.",
             INFRASTRUCTURE, "Region", argHint = "<* | name-prefix>",

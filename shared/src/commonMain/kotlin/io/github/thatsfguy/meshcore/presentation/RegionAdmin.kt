@@ -185,11 +185,11 @@ object RegionAdmin {
     /**
      * True when a node's answer to a region write means stop: no
      * answer, or a refusal. Firmware older than 1.16 has no `region def`
-     * and answers `Err - ??`.
+     * and answers `Err - ??o`.
      */
     fun treeStepRefused(reply: String?): Boolean {
         val t = reply?.trim() ?: return true
-        return t.startsWith("Err", ignoreCase = true) || t.startsWith("??")
+        return t.startsWith("Err", ignoreCase = true) || t.startsWith("??o")
     }
 
     const val GET_HOP_LIMIT = "get flood.max.unscoped"
@@ -205,8 +205,8 @@ object RegionAdmin {
      * so a limit of 3 relays what came through at most 2.
      */
     fun describeNearby(hops: Int): String = when (hops) {
-        1 -> "Relayed only when heard straight from the sender."
-        else -> "Relayed only when it has come through ${hops - 1} " +
+        1 -> "Retransmitido somente quando recebido diretamente do remetente."
+        else -> "Retransmitido somente quando tiver passado por ${hops - 1} " +
             "repeater${if (hops - 1 == 1) "" else "s"} or fewer."
     }
 }

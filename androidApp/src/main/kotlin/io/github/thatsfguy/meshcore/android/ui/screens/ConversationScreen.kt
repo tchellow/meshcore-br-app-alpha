@@ -3,8 +3,6 @@ package io.github.thatsfguy.meshcore.android.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -25,6 +23,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.LazyListState
@@ -33,12 +33,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,6 +58,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -128,8 +134,8 @@ fun ConversationScreen(
         val idx = peerKey.toIntOrNull()
         // The name as stored: a hashtag channel's already starts with '#',
         // and prefixing one to every channel made private ones look public.
-        channels.firstOrNull { it.idx == idx }?.name?.ifBlank { "Channel $idx" }
-            ?: "Channel $idx"
+        channels.firstOrNull { it.idx == idx }?.name?.ifBlank { "Canal $idx" }
+            ?: "Canal $idx"
     } else {
         contacts.firstOrNull { it.keyHex == peerKey }?.name?.ifBlank { null }
             ?: peerKey.take(12)
@@ -171,7 +177,7 @@ fun ConversationScreen(
     val selfKeyHex by vm.selfKeyHex.collectAsState()
     val dmHandled by vm.dmRequestsHandled.collectAsState()
     // Who `@` can offer. On a channel that is the names seen posting on
-    // it — the same list "Names seen…" shows, and the only names anyone
+    // it — the same list "Names identificados…" shows, and the only names anyone
     // reading the channel would recognise. In a DM there is exactly one
     // other party, so the picker is the peer and nothing else: offering
     // the whole contact list would suggest tagging people who will
@@ -187,49 +193,58 @@ fun ConversationScreen(
         }
     }
 
-    // MeshCore has no reply field, so a quote is literally prefixed to
-    // the text — and it comes out of the same ~150-byte budget. Reserve
-    // it up front so the composer can't accept a message the quote will
-    // push over the limit.
-    val quotePrefix = replyingTo?.let { quotePrefixFor(it) }.orEmpty()
-    val bodyBudget = io.github.thatsfguy.meshcore.presentation.ComposerBudget.budget(isChannel, selfName, quotePrefix)
+    // MeshCore has no reply field. Reply therefore cites only the author
+    // using the shared @[Name] mention convention; the previous message
+    // is never copied into the outgoing text. Reserve those bytes up front.
+    val replyAuthor = replyingTo?.let { target ->
+        target.senderName?.takeIf { it.isNotBlank() }
+            ?: when {
+                target.outgoing -> selfName?.takeIf { it.isNotBlank() }
+                !isChannel -> title.takeIf { it.isNotBlank() }
+                else -> null
+            }
+    }
+    val replyPrefix = Mentions.replyPrefix(replyAuthor)
+    val bodyBudget = io.github.thatsfguy.meshcore.presentation.ComposerBudget.budget(isChannel, selfName, replyPrefix)
 
     var muted by remember(peerKey) {
         mutableStateOf(peerKey.toIntOrNull()?.let { vm.prefs.isChannelMuted(it) } ?: false)
     }
     val channelRegions by vm.channelRegions.collectAsState()
-    // Simple mode drops routing, paths, node detail and per-message signal
+    // Modo simples drops routing, paths, node detail and per-message signal
     // readings (presentation/AppMode). "Names seen" stays: hiding a noisy
-    // name is what Simple mode is for.
+    // name is what Modo simples is for.
     val appMode by vm.prefs.appModeFlow.collectAsState()
     val technical = io.github.thatsfguy.meshcore.presentation.AppModes.showsTechnicalActions(appMode)
     val signalDetail = io.github.thatsfguy.meshcore.presentation.AppModes.showsSignalDetail(appMode)
+    val darkChat = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val chatBackground = if (darkChat) Color(0xFF0B141A) else Color(0xFFECE5DD)
     val menu = if (isChannel) {
         listOfNotNull(
-            MenuAction("Mute notifications", checked = muted) {
+            MenuAction("Silenciar notificações", checked = muted) {
                 peerKey.toIntOrNull()?.let {
                     muted = !muted
                     vm.prefs.setChannelMuted(it, muted)
                 }
             },
-            MenuAction("Mark unread") { vm.markUnread(kind, peerKey); nav.popBackStack() },
-            if (technical) MenuAction("Channel settings…") { showChannelEditor = true } else null,
-            MenuAction("Names seen…") { showSendersSheet = true },
-            MenuAction("Clear thread…", destructive = true) { clearConfirm = true },
+            MenuAction("Marcar como não lida") { vm.markUnread(kind, peerKey); nav.popBackStack() },
+            if (technical) MenuAction("Configurações do canal…") { showChannelEditor = true } else null,
+            MenuAction("Names identificados…") { showSendersSheet = true },
+            MenuAction("Limpar conversa…", destructive = true) { clearConfirm = true },
         )
     } else {
         listOfNotNull(
-            MenuAction("Mark unread") { vm.markUnread(kind, peerKey); nav.popBackStack() },
+            MenuAction("Marcar como não lida") { vm.markUnread(kind, peerKey); nav.popBackStack() },
             // A room's admin tools live inside the room: the hub, which
             // is gated on this same session.
             if (isRoom && roomSession.isAdmin) {
-                MenuAction("Manage room…") { nav.navigate("repeater/$peerKey") }
+                MenuAction("Administrar sala…") { nav.navigate("repeater/$peerKey") }
             } else {
                 null
             },
-            if (technical) MenuAction("Contact details…") { showContact = true } else null,
-            if (technical) MenuAction("Routing / paths…") { showContact = true } else null,
-            MenuAction("Clear thread…", destructive = true) { clearConfirm = true },
+            if (technical) MenuAction("Detalhes do contato…") { showContact = true } else null,
+            if (technical) MenuAction("Rotas / caminhos…") { showContact = true } else null,
+            MenuAction("Limpar conversa…", destructive = true) { clearConfirm = true },
         )
     }
 
@@ -252,10 +267,12 @@ fun ConversationScreen(
                     null
                 },
                 menuActions = menu,
+                containerColor = chatBackground,
             )
         },
+        containerColor = chatBackground,
     ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
+        Column(Modifier.fillMaxSize().background(chatBackground).padding(padding).imePadding()) {
             // Newest-message visibility is structural, not a scroll
             // effect: reverseLayout anchors index 0 (the newest bubble)
             // to the bottom of the viewport. It therefore stays visible
@@ -271,21 +288,21 @@ fun ConversationScreen(
             askDmOf?.let { name ->
                 AlertDialog(
                     onDismissRequest = { askDmOf = null },
-                    title = { Text("Message $name privately?") },
+                    title = { Text("Enviar mensagem privada para $name?") },
                     text = {
                         Text(
-                            "This posts a short request on this channel. Everyone here will see " +
-                                "that you asked. If $name accepts, you'll both be able to send " +
-                                "direct messages.",
+                            "Isso publica uma solicitação curta neste canal. Todos aqui poderão ver " +
+                                "que você fez o pedido. Se $name aceitar, vocês poderão enviar " +
+                                "mensagens diretas um ao outro.",
                         )
                     },
                     confirmButton = {
                         TextButton(onClick = {
                             askDmOf = null
                             vm.askToMessagePrivately(peerKey.toInt(), name)
-                        }) { Text("Send request") }
+                        }) { Text("Enviar solicitação") }
                     },
-                    dismissButton = { TextButton(onClick = { askDmOf = null }) { Text("Cancel") } },
+                    dismissButton = { TextButton(onClick = { askDmOf = null }) { Text("Cancelar") } },
                 )
             }
 
@@ -381,7 +398,9 @@ fun ConversationScreen(
             }
 
             replyingTo?.let { target ->
-                ReplyBanner(target, onCancel = { replyingTo = null })
+                val displayName = replyAuthor
+                    ?: if (target.outgoing) "você mesmo" else if (!isChannel) title else "essa pessoa"
+                ReplyBanner(displayName, onCancel = { replyingTo = null })
             }
 
             // The `@` picker. Shown only while something still matches,
@@ -421,12 +440,30 @@ fun ConversationScreen(
                         }
                     },
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text(if (isChannel) "Message channel…" else "Message…") },
+                    shape = RoundedCornerShape(28.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = if (darkChat) Color(0xFF202C33) else Color.White,
+                        unfocusedContainerColor = if (darkChat) Color(0xFF202C33) else Color.White,
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        disabledBorderColor = Color.Transparent,
+                        errorBorderColor = MaterialTheme.colorScheme.error,
+                        cursorColor = if (darkChat) Color(0xFF53BDEB) else Color(0xFF008F73),
+                    ),
+                    placeholder = { Text(if (isChannel) "Mensagem no canal…" else "Mensagem…") },
+                    supportingText = {
+                        Text(
+                            io.github.thatsfguy.meshcore.presentation.ComposerBudget.counter(
+                                draft.text,
+                                bodyBudget,
+                            ),
+                        )
+                    },
                     maxLines = 4,
                 )
                 IconButton(
                     onClick = {
-                        val text = quotePrefix + draft.text.trim()
+                        val text = replyPrefix + draft.text.trim()
                         if (text.isBlank()) return@IconButton
                         if (isChannel) {
                             peerKey.toIntOrNull()?.let { vm.sendChannelMessage(it, text) }
@@ -439,7 +476,7 @@ fun ConversationScreen(
                     },
                     enabled = draft.text.isNotBlank(),
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send")
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Enviar")
                 }
             }
         }
@@ -497,16 +534,16 @@ fun ConversationScreen(
     if (clearConfirm) {
         AlertDialog(
             onDismissRequest = { clearConfirm = false },
-            title = { Text("Clear this thread?") },
-            text = { Text("Removes the messages from this phone only — nothing is sent to the mesh.") },
+            title = { Text("Limpar esta conversa?") },
+            text = { Text("Remova as mensagens somente deste celular — nada é enviado à rede Mesh.") },
             confirmButton = {
                 TextButton(onClick = {
                     vm.clearThread(kind, peerKey)
                     clearConfirm = false
-                }) { Text("Clear", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Limpar", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { clearConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { clearConfirm = false }) { Text("Cancelar") }
             },
         )
     }
@@ -566,7 +603,7 @@ private fun LeaveTheMeshDialog(url: String, onDismiss: () -> Unit) {
                 onDismiss()
             }) { Text(io.github.thatsfguy.meshcore.presentation.MessageLinkSpans.LEAVE_ACTION) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
 
@@ -600,7 +637,7 @@ private fun RoomAccessBanner(text: String, action: String?, onAction: () -> Unit
 }
 
 @Composable
-private fun ReplyBanner(target: MessageEntity, onCancel: () -> Unit) {
+private fun ReplyBanner(senderName: String, onCancel: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -619,32 +656,19 @@ private fun ReplyBanner(target: MessageEntity, onCancel: () -> Unit) {
                 .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)),
         )
         Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                "Replying to ${target.senderName?.takeIf { it.isNotBlank() } ?: if (target.outgoing) "yourself" else "them"}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                target.text.replace('\n', ' '),
-                style = MaterialTheme.typography.bodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            "Respondendo a $senderName",
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.primary,
+        )
         IconButton(onClick = onCancel) {
-            Icon(Icons.Filled.Clear, contentDescription = "Cancel reply")
+            Icon(Icons.Filled.Clear, contentDescription = "Cancelar resposta")
         }
     }
 }
 
-/**
- * The quote text prefixed to a reply.
- *
- * Kept deliberately short: every byte here is taken from a ~150-byte
- * message budget, and MeshCore has no reply field to carry it out of
- * band — other clients will simply see the `>` line as text.
- */
+/** Legacy formatter for explicit quote text; the Reply action uses a mention instead. */
 internal fun quotePrefixFor(target: MessageEntity): String =
     io.github.thatsfguy.meshcore.protocol.Quoting.prefixFor(target.senderName, target.text)
 
@@ -693,7 +717,7 @@ private fun MessageBubble(
     val reactions = remember(m.reactionsJson) { ReactionCounts.decode(m.reactionsJson) }
     // A reaction whose target we couldn't find still has to render as
     // something a human understands, not as "r:1a2b:00" — nor as
-    // MeshCore One's "😂@[Someone]\nb0c26wb5", which is what those
+    // MeshCore One's "😂@[Alguém]\nb0c26wb5", which is what those
     // looked like in the thread until 2026-08-23.
     val orphanReaction = remember(m.text) {
         io.github.thatsfguy.meshcore.protocol.AnyReaction.emojiOf(m.text)
@@ -705,6 +729,7 @@ private fun MessageBubble(
     val tagsMe = remember(body, selfName) {
         !outgoing && Mentions.tags(body, selfName)
     }
+    val darkChat = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
     // Swipe-right-to-reply: accumulate the rightward drag as a visual
     // pull, and fire on release once past the threshold.
@@ -717,9 +742,9 @@ private fun MessageBubble(
         }
     }
     val bubbleShape = RoundedCornerShape(
-        topStart = 12.dp, topEnd = 12.dp,
-        bottomStart = if (outgoing) 12.dp else 2.dp,
-        bottomEnd = if (outgoing) 2.dp else 12.dp,
+        topStart = 14.dp, topEnd = 14.dp,
+        bottomStart = if (outgoing) 14.dp else 4.dp,
+        bottomEnd = if (outgoing) 4.dp else 14.dp,
     )
 
     Row(
@@ -756,12 +781,12 @@ private fun MessageBubble(
                 .widthIn(max = 300.dp)
                 .background(
                     color = when {
-                        outgoing -> MaterialTheme.colorScheme.primaryContainer
+                        outgoing -> if (darkChat) Color(0xFF005C4B) else Color(0xFFD9FDD3)
                         // Tagged: the same container the app uses for
                         // "this one is about you" elsewhere, rather than
                         // a colour invented for the occasion.
                         tagsMe -> MaterialTheme.colorScheme.tertiaryContainer
-                        else -> MaterialTheme.colorScheme.surfaceVariant
+                        else -> if (darkChat) Color(0xFF202C33) else Color.White
                     },
                     shape = bubbleShape,
                 )
@@ -787,7 +812,7 @@ private fun MessageBubble(
                     Text(
                         m.senderName,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
+                        color = groupSenderColor(m.senderName, darkChat),
                     )
                 }
                 quoted?.let { QuoteBlock(it) }
@@ -799,18 +824,18 @@ private fun MessageBubble(
                     )
                     dmAsk?.let { ask ->
                         Text(
-                            "Their key starts ${ask.keyPrefix}",
+                            "A chave dessa pessoa começa com ${ask.keyPrefix}",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Row {
-                            TextButton(onClick = ask.onDecline) { Text("Decline") }
-                            TextButton(onClick = ask.onAccept) { Text("Accept") }
+                            TextButton(onClick = ask.onDecline) { Text("Recusar") }
+                            TextButton(onClick = ask.onAccept) { Text("Aceitar") }
                         }
                     }
                 } else if (orphanReaction != null) {
                     Text(
-                        orphanReaction + "  reacted to an earlier message",
+                        orphanReaction + "  reagiu a uma mensagem anterior",
                         style = MaterialTheme.typography.bodyMedium,
                         fontStyle = FontStyle.Italic,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -869,8 +894,9 @@ private fun MessageBubble(
                                 .bubble(m.snr, m.hops)?.let { append("  ·  $it") }
                         }
                     },
+                    modifier = Modifier.align(Alignment.End),
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (darkChat) Color(0xFFAEBAC1) else Color(0xFF667781),
                 )
             }
 
@@ -901,6 +927,21 @@ private fun MessageBubble(
             }
         }
     }
+}
+
+private fun groupSenderColor(name: String, dark: Boolean): Color {
+    val palette = if (dark) {
+        listOf(
+            Color(0xFF53BDEB), Color(0xFFFF8FAB), Color(0xFFC8A7FF),
+            Color(0xFF80CBC4), Color(0xFFFFC078), Color(0xFFA5D6A7),
+        )
+    } else {
+        listOf(
+            Color(0xFF167D9A), Color(0xFFB8326A), Color(0xFF7250A8),
+            Color(0xFF087F70), Color(0xFF9B5C00), Color(0xFF347A3D),
+        )
+    }
+    return palette[(name.hashCode() and Int.MAX_VALUE) % palette.size]
 }
 
 /**
@@ -942,11 +983,7 @@ private fun MentionPicker(names: List<String>, onPick: (String) -> Unit) {
     }
 }
 
-/**
- * Inline action bar for a message: quick reactions on top, text actions
- * below. A popup anchored on the bubble rather than a modal dialog —
- * reacting should be one tap, not read-dialog-then-tap.
- */
+/** WhatsApp-style, bubble-anchored menu with quick reactions and thumb-sized actions. */
 @Composable
 private fun MessageActionBar(
     canReact: Boolean,
@@ -965,21 +1002,26 @@ private fun MessageActionBar(
     onResend: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Popup(
-        alignment = Alignment.TopCenter,
-        offset = IntOffset(0, -140),
+    DropdownMenu(
+        expanded = true,
         onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = true),
+        modifier = Modifier.width(272.dp).heightIn(max = 480.dp),
+        shape = RoundedCornerShape(20.dp),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+        tonalElevation = 6.dp,
     ) {
-        Column(
-            Modifier
-                .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(20.dp))
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(20.dp))
-                .padding(horizontal = 6.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (canReact) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        if (canReact) {
+            Text(
+                "Reagir",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 16.dp, top = 10.dp, bottom = 2.dp),
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
                 for (emoji in Reactions.QUICK) {
                     Text(
                         emoji,
@@ -989,10 +1031,7 @@ private fun MessageActionBar(
                             .padding(horizontal = 6.dp, vertical = 6.dp),
                     )
                 }
-                // Overflow to the full list. Unlike the sibling's client
-                // we can't offer the system emoji keyboard: the wire
-                // format is an index into a fixed list, so anything
-                // outside it is unsendable.
+                // Only protocol-supported reactions are offered by the full picker.
                 Text(
                     "＋",
                     style = MaterialTheme.typography.titleLarge,
@@ -1001,50 +1040,55 @@ private fun MessageActionBar(
                         .clickable { onMoreEmoji() }
                         .padding(horizontal = 6.dp, vertical = 6.dp),
                 )
-                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                ActionLabel("Reply", onReply)
-                // Separate from Reply on purpose. Reply quotes the text
-                // being answered, which costs those bytes out of a
-                // ~150-byte frame; Mention costs the name and nothing
-                // else. The official app folds them together by seeding
-                // a mention on reply — here that would silently double
-                // the cost of the commonest action on the tightest
-                // budget in the app, so both are offered and neither is
-                // implied.
-                if (canMention) ActionLabel("Mention", onMention)
-                ActionLabel("Copy", onCopy)
-                if (canInfo) ActionLabel("Info", onInfo)
-                if (canResend) ActionLabel("Resend", onResend)
-                ActionLabel("Delete", onDelete, color = MaterialTheme.colorScheme.error)
-            }
-            // Its own row: the text actions above already fill a 384dp
-            // phone, and this one starts a conversation rather than
-            // acting on the message.
-            if (canAskDm) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ActionLabel("Message privately", onAskDm)
-                }
-            }
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
         }
+        DropdownMenuItem(
+            text = { Text("Responder") },
+            leadingIcon = { Text("↩", style = MaterialTheme.typography.titleMedium) },
+            onClick = onReply,
+        )
+        if (canMention) {
+            DropdownMenuItem(
+                text = { Text("Mencionar") },
+                leadingIcon = { Text("@", style = MaterialTheme.typography.titleMedium) },
+                onClick = onMention,
+            )
+        }
+        DropdownMenuItem(
+            text = { Text("Copiar") },
+            leadingIcon = { Text("▢", style = MaterialTheme.typography.titleMedium) },
+            onClick = onCopy,
+        )
+        if (canAskDm) {
+            DropdownMenuItem(
+                text = { Text("Enviar mensagem privada") },
+                leadingIcon = { Text("✉", style = MaterialTheme.typography.titleMedium) },
+                onClick = onAskDm,
+            )
+        }
+        if (canInfo) {
+            DropdownMenuItem(
+                text = { Text("Detalhes da mensagem") },
+                leadingIcon = { Text("ⓘ", style = MaterialTheme.typography.titleMedium) },
+                onClick = onInfo,
+            )
+        }
+        if (canResend) {
+            DropdownMenuItem(
+                text = { Text("Reenviar") },
+                leadingIcon = { Text("↻", style = MaterialTheme.typography.titleMedium) },
+                onClick = onResend,
+            )
+        }
+        DropdownMenuItem(
+            text = { Text("Excluir", color = MaterialTheme.colorScheme.error) },
+            leadingIcon = {
+                Text("⌫", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleMedium)
+            },
+            onClick = onDelete,
+        )
     }
-}
-
-@Composable
-private fun ActionLabel(
-    text: String,
-    onClick: () -> Unit,
-    color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
-) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        color = color,
-        modifier = Modifier
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-    )
 }
 
 /** The `>` lines of a reply, rendered as a quote rather than as text. */
@@ -1136,7 +1180,7 @@ private fun ReactionChips(counts: Map<String, Int>) {
 private fun ReactionPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("React") },
+        title = { Text("Reagir") },
         text = {
             Column {
                 // Six quick emoji don't fit a dialog's width as buttons
@@ -1167,7 +1211,7 @@ private fun ReactionPicker(onPick: (String) -> Unit, onDismiss: () -> Unit) {
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
 
@@ -1196,11 +1240,11 @@ private fun MessageInfoSheet(
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 32.dp),
         ) {
-            Text("Message info", style = MaterialTheme.typography.titleLarge)
+            Text("Informações da mensagem", style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(12.dp))
-            InfoRow("Direction", if (m.outgoing) "Sent" else "Received")
+            InfoRow("Direção", if (m.outgoing) "Enviada" else "Recebida")
             InfoRow(
-                if (m.outgoing) "Time" else "Received",
+                if (m.outgoing) "Horário" else "Recebida",
                 DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM)
                     .format(Date(m.receivedAt)),
             )
@@ -1208,23 +1252,23 @@ private fun MessageInfoSheet(
             // node whose clock is wrong is worth being able to spot.
             if (!m.outgoing) {
                 InfoRow(
-                    "Sender's clock",
+                    "Relógio do remetente",
                     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.MEDIUM)
                         .format(Date(m.timestamp * 1000)),
                 )
             }
             if (m.outgoing) {
                 InfoRow(
-                    "State",
+                    "Estado",
                     when (m.status) {
-                        MessageStatus.Delivered.ordinal -> "Delivered (end-to-end ACK)"
-                        MessageStatus.Sent.ordinal -> "Accepted by radio, no ACK yet"
-                        MessageStatus.Failed.ordinal -> "Failed"
-                        else -> "Pending"
+                        MessageStatus.Delivered.ordinal -> "Entregue (confirmação ACK ponta a ponta)"
+                        MessageStatus.Sent.ordinal -> "Aceita pelo rádio, ainda sem ACK"
+                        MessageStatus.Failed.ordinal -> "Falhou"
+                        else -> "Pendente"
                     },
                 )
-                if (m.attempts > 0) InfoRow("Attempts", m.attempts.toString())
-                m.ackHash?.let { InfoRow("Ack hash", "%08x".format(it), mono = true) }
+                if (m.attempts > 0) InfoRow("Tentativas", m.attempts.toString())
+                m.ackHash?.let { InfoRow("Hash do ACK", "%08x".format(it), mono = true) }
             }
             io.github.thatsfguy.meshcore.presentation.MessageSignal.info(m.snr, m.hops)
                 ?.let { InfoRow("SNR", it) }
@@ -1233,14 +1277,15 @@ private fun MessageInfoSheet(
             // route to itself — so calling it "Path" implied we knew
             // which repeaters carried it. We don't. And on a routed
             // arrival there is not even a count: see arrivalLabel.
-            arrivalLabel(m.hops)?.let { InfoRow("Arrival", it) }
+            arrivalLabel(m.hops)?.let { InfoRow("Chegada", it) }
             copiesLabel(m.copies)?.let {
-                InfoRow("Copies", it)
+                InfoRow("Cópias", it)
                 Text(
-                    "The sender re-sent this. A direct message is retried when its ACK does " +
-                        "not get back in time, and each attempt is a separate packet the mesh " +
-                        "will not de-duplicate — so the copies are counted here and shown once " +
-                        "in the thread.",
+                    "O remetente enviou esta mensagem novamente. Uma mensagem direta é " +
+                        "reenviada quando o ACK não chega a tempo. Cada tentativa é um pacote " +
+                        "separado, e a rede Mesh não elimina essas duplicações. Por isso, as " +
+                        "cópias são contabilizadas aqui, mas a mensagem aparece uma única vez " +
+                        "na conversa.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1253,24 +1298,24 @@ private fun MessageInfoSheet(
             }
             if (showSender) {
                 InfoRow(
-                    "Sender name",
-                    (m.senderName?.takeIf { it.isNotBlank() } ?: "(none)") +
-                        " — unauthenticated",
+                    "Nome do remetente",
+                    (m.senderName?.takeIf { it.isNotBlank() } ?: "(nenhum)") +
+                        " — não autenticado",
                 )
             }
-            InfoRow("Reaction id", Reactions.targetHash(
+            InfoRow("ID da reação", Reactions.targetHash(
                 m.timestamp,
                 if (isChannel) m.senderName.orEmpty() else null,
                 m.text,
             ), mono = true)
-            InfoRow("Length", m.text.encodeToByteArray().size.toString() + " bytes")
+            InfoRow("Tamanho", m.text.encodeToByteArray().size.toString() + " bytes")
         }
     }
 }
 
 /**
  * "How did this get to me" — the route the message arrived on, in the
- * order it travelled: the sender at the top, this radio at the bottom.
+ * order it travelled: the sender at the top, este rádio at the bottom.
  *
  * Only shown when the route is actually known. The message frame states
  * a hop COUNT and nothing more, so this comes from the RX-log packet —
@@ -1287,7 +1332,7 @@ private fun ArrivalRoute(
     val width = m.arrivalHashWidth?.takeIf { it in 1..4 }
     val path = m.arrivalPathHex?.takeIf { it.isNotEmpty() && width != null }
     Spacer(Modifier.height(8.dp))
-    Text("Arrived via", style = MaterialTheme.typography.titleSmall)
+    Text("Recebida por", style = MaterialTheme.typography.titleSmall)
     if (path == null || width == null) {
         Text(
             HeardVia.summary(m.hops, null, 1),
@@ -1306,7 +1351,7 @@ private fun ArrivalRoute(
     Spacer(Modifier.height(4.dp))
     // The sender first, then each repeater in the order it carried the
     // message, then us. Reading it top-to-bottom IS the journey.
-    RouteStep("↑", "sender", dim = true)
+    RouteStep("↑", "remetente", dim = true)
     hops.forEachIndexed { i, hop ->
         // An ambiguous hop names every node it could be, nearest
         // first, and never picks one. A 2-byte hop is 16 bits: nodes
@@ -1316,7 +1361,7 @@ private fun ArrivalRoute(
         // what the reader came to the sheet for.
         RouteStep("${i + 1}.", hop.label)
     }
-    RouteStep("↓", "this radio", dim = true)
+    RouteStep("↓", "este rádio", dim = true)
 }
 
 /**
@@ -1328,14 +1373,14 @@ private fun ArrivalRoute(
  *
  * Silence is stated rather than left blank, because an empty section
  * here reads as "nobody repeated it" when what it means is "no repeat
- * reached this radio" — a node that relayed the message away from us
+ * reached este rádio" — a node that relayed the message away from us
  * never sends a copy back.
  */
 @Composable
 private fun RepeatedBy(m: MessageEntity, contactNames: Map<String, String>) {
     val relays = MessageRepeats.relays(m.repeatHopsHex, m.repeatHashWidth)
     Spacer(Modifier.height(8.dp))
-    Text("Repeated by", style = MaterialTheme.typography.titleSmall)
+    Text("Repetida por", style = MaterialTheme.typography.titleSmall)
     Text(
         MessageRepeats.summary(m.repeatHopsHex, m.repeatHashWidth),
         style = MaterialTheme.typography.bodySmall,
@@ -1398,10 +1443,10 @@ private fun InfoRow(label: String, value: String, mono: Boolean = false) {
 
 
 /**
- * "3 hops" / "direct" / "routed" — null when the message predates hop
+ * "3 hops" / "direta" / "roteada" — null when the message predates hop
  * recording or we sent it ourselves.
  *
- * "routed" is the negative-hops case and it used to read "flood",
+ * "roteada" is the negative-hops case and it used to read "flood",
  * which was exactly backwards: on an arrival the firmware writes 0xFF
  * when the packet was NOT flooded, and a real count when it was (see
  * PathCodec.decodeArrival). A count here therefore means the message
@@ -1410,10 +1455,10 @@ private fun InfoRow(label: String, value: String, mono: Boolean = false) {
  */
 internal fun hopsLabel(hops: Int?): String? = when {
     hops == null -> null
-    hops < 0 -> "routed"
-    hops == 0 -> "direct"
-    hops == 1 -> "1 hop"
-    else -> "$hops hops"
+    hops < 0 -> "roteada"
+    hops == 0 -> "direta"
+    hops == 1 -> "1 salto"
+    else -> "$hops saltos"
 }
 
 /**
@@ -1422,10 +1467,10 @@ internal fun hopsLabel(hops: Int?): String? = when {
  */
 internal fun arrivalLabel(hops: Int?): String? = when {
     hops == null -> null
-    hops < 0 -> "Routed — the sender had a path, so no hop count was recorded"
-    hops == 0 -> "Flooded — heard directly, no repeater in between"
-    hops == 1 -> "Flooded — 1 hop"
-    else -> "Flooded — $hops hops"
+    hops < 0 -> "Roteada — o remetente tinha um caminho, portanto não foi registrada a quantidade de saltos"
+    hops == 0 -> "Flood — recebida diretamente, sem repetidor intermediário"
+    hops == 1 -> "Flood — 1 salto"
+    else -> "Flood — $hops saltos"
 }
 
 /**
@@ -1436,7 +1481,7 @@ internal fun arrivalLabel(hops: Int?): String? = when {
  * transmitted is a different number that nobody here can see.
  */
 internal fun copiesLabel(copies: Int): String? =
-    if (copies > 1) "Delivered $copies times" else null
+    if (copies > 1) "Entregue $copies vezes" else null
 
 /** Newest-N window; "Load older" grows it. */
 private const val PAGE_SIZE = 50

@@ -75,7 +75,7 @@ fun ExpandableSection(
             )
             Icon(
                 if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
-                contentDescription = if (expanded) "Collapse" else "Expand",
+                contentDescription = if (expanded) "Recolher" else "Expandir",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -112,7 +112,7 @@ fun QueryOnExpand(
 }
 
 @Composable
-fun SectionSpinner(label: String = "Querying radio…") {
+fun SectionSpinner(label: String = "Consultando o rádio…") {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(vertical = 12.dp),
@@ -168,7 +168,7 @@ fun SearchField(
         trailingIcon = if (query.isNotEmpty()) {
             {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Close, contentDescription = "Clear search")
+                    Icon(Icons.Default.Close, contentDescription = "Limpar busca")
                 }
             }
         } else {
@@ -227,7 +227,7 @@ fun ExpandableHint(summary: String, detail: @Composable () -> Unit) {
                 modifier = Modifier.defaultMinSize(minWidth = 64.dp, minHeight = 48.dp),
             ) {
                 Text(
-                    if (expanded) "Less" else "More",
+                    if (expanded) "Menos" else "Mais",
                     style = MaterialTheme.typography.labelSmall,
                 )
             }

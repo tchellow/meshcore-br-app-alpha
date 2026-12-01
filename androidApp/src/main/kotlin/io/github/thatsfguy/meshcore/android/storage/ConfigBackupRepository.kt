@@ -152,7 +152,7 @@ class ConfigBackupRepository(
             settingsRestored = prefs.importSettings(parsed.plain.settings)
             val unknown = parsed.plain.settings.size - settingsRestored
             if (unknown > 0) {
-                skipped += "$unknown setting(s) this version doesn't recognise"
+                skipped += "$unknown configuração(ões) desconhecida(s) nesta versão"
             }
         }
 
@@ -165,7 +165,7 @@ class ConfigBackupRepository(
             // from. Two cases satisfy that: the same radio, or a restore
             // that is also rewriting the channel slots in this pass.
             //
-            // Otherwise slot 2 on this radio is some other channel, and
+            // Otherwise slot 2 on este rádio is some other channel, and
             // restoring the region silently scopes it — the same
             // slot-as-identity mistake that let a deleted channel hand
             // its region to the next one written to the freed slot.
@@ -180,21 +180,21 @@ class ConfigBackupRepository(
                     channelRegionsRestored++
                 }
             } else if (parsed.plain.channelRegions.isNotEmpty()) {
-                skipped += "${parsed.plain.channelRegions.size} channel region(s) — this " +
-                    "backup is from a different radio, so its slot numbers don't match " +
-                    "yours. Restore channels too, or set them by hand."
+                skipped += "${parsed.plain.channelRegions.size} região(ões) de canal — this " +
+                    "este backup pertence a outro rádio, por isso os números dos slots não correspondem " +
+                    "aos deste rádio. Restaure os canais também ou defina as regiões manualmente."
             }
         }
 
         if (options.secrets) {
             val sealed = parsed.sealed
             when {
-                sealed == null -> skipped += "no encrypted section in this file"
-                passphrase == null -> skipped += "secrets need the passphrase"
+                sealed == null -> skipped += "o arquivo não contém uma seção criptografada"
+                passphrase == null -> skipped += "os segredos exigem uma frase secreta"
                 else -> {
                     val opened = ConfigBackup.openSecrets(crypto, sealed, passphrase)
                     if (opened == null) {
-                        skipped += "the passphrase did not open the encrypted section"
+                        skipped += "a frase secreta não conseguiu abrir a seção criptografada"
                     } else {
                         secretsRestored = restoreSecrets(opened, skipped)
                     }
@@ -243,16 +243,16 @@ class ConfigBackupRepository(
                     secrets.storeCommunitySecret(secret.slot.removePrefix("community_"), bytes)
 
                 else -> {
-                    skipped += "unknown secret slot '${secret.slot}'"
+                    skipped += "slot de segredo desconhecido '${secret.slot}'"
                     false
                 }
             }
             if (ok) restored++
         }
-        if (restored < opened.size && skipped.none { it.startsWith("unknown secret") }) {
+        if (restored < opened.size && skipped.none { it.startsWith("segredo desconhecido") }) {
             // The Keystore refusing to seal is the usual cause; the app
             // does not fall back to plaintext, so say what happened.
-            skipped += "${opened.size - restored} secret(s) could not be stored in the Keystore"
+            skipped += "${opened.size - restored} segredo(s) não puderam ser armazenados no Android Keystore"
         }
         return restored
     }

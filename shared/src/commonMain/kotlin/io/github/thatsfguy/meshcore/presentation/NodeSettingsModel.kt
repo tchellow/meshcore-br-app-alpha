@@ -23,7 +23,7 @@ object NodeSettings {
 
     /**
      * The four typed fields as the frame wants them, or null when any is
-     * out of range. Frequency is typed in MHz and sent in kHz; bandwidth
+     * out of range. Frequência is typed in MHz and sent in kHz; bandwidth
      * typed in kHz and sent in Hz (RadioUnits says why the wire is
      * asymmetric).
      */
@@ -36,7 +36,7 @@ object NodeSettings {
         return RadioParams(f, b, s, c)
     }
 
-    /** A typed TX power the radio says it can do, or null. */
+    /** A typed Potência de transmissão the radio says it can do, or null. */
     fun parseTxPower(text: String, maxDbm: Int): Int? =
         text.trim().toIntOrNull()?.takeIf { it in 1..maxDbm }
 
@@ -44,9 +44,9 @@ object NodeSettings {
     fun presetMatchLine(freqKhz: Long, bwHz: Long, sf: Int, cr: Int): String {
         val matches = RadioPresets.matching(freqKhz, bwHz, sf, cr)
         return when (matches.size) {
-            0 -> "Current settings match no known preset."
-            1 -> "Currently: ${matches[0].name}."
-            else -> "Currently matches ${matches.size} presets: ${matches.joinToString(", ") { it.name }}"
+            0 -> "As configurações atuais não correspondem a nenhuma predefini??oo conhecida."
+            1 -> "Atual: ${matches[0].name}."
+            else -> "Corresponde atualmente a ${matches.size} predefinições: ${matches.joinToString(", ") { it.name }}"
         }
     }
 
@@ -55,9 +55,9 @@ object NodeSettings {
         RadioPresets.matching(freqKhz, bwHz, sf, cr).singleOrNull()?.name
 
     fun shareCaption(region: String?): String = if (region.isNullOrBlank()) {
-        "Frequency, bandwidth, SF, CR and hop-hash width; no region. Not TX power — that is the scanner's legal limit."
+        "Frequência, bandwidth, SF, CR and hop-hash width; no region. Not Potência de transmissão — that is the scanner's legal limit."
     } else {
-        "Frequency, bandwidth, SF, CR, hop-hash width and region #$region. Not TX power — that is the scanner's legal limit."
+        "Frequência, bandwidth, SF, CR, hop-hash width and region #$region. Not Potência de transmissão — that is the scanner's legal limit."
     }
 
     /**
@@ -93,13 +93,13 @@ object NodeSettings {
     fun formatDrift(seconds: Long): String {
         val magnitude = abs(seconds)
         val amount = when {
-            magnitude == 0L -> return "none — clocks agree"
+            magnitude == 0L -> return "Nenhuma diferença; relógios sincronizados"
             magnitude < 60 -> "$magnitude s"
             magnitude < 3600 -> "${magnitude / 60} min ${magnitude % 60} s"
             magnitude < 86_400 -> "${magnitude / 3600} h ${(magnitude % 3600) / 60} min"
             else -> "${magnitude / 86_400} days"
         }
-        return if (seconds > 0) "$amount (radio ahead)" else "$amount (radio behind)"
+        return if (seconds > 0) "$amount (rádio adiantado)" else "$amount (rádio atrasado)"
     }
 
     // --- Custom variables ------------------------------------------------
@@ -146,7 +146,7 @@ data class OtherParams(
     fun withMultiAcks(on: Boolean) = copy(multiAcks = if (on) 1 else 0)
 
     companion object {
-        val TELEMETRY_LABELS = listOf("Deny", "Flags", "All")
+        val TELEMETRY_LABELS = listOf("Deny", "Flags", "Todas")
 
         fun of(info: SelfInfo) = OtherParams(
             base = info.telemetryModes and 3,

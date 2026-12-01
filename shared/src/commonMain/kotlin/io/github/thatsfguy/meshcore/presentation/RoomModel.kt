@@ -26,8 +26,8 @@ fun roomAccessNotice(session: AdminSession): String? = when (session) {
 
 /** The notice's button: signing in is the fix for both states it shows. */
 fun roomAccessAction(session: AdminSession): String? = when (session) {
-    AdminSession.None -> "Sign in"
-    AdminSession.Guest -> "Sign in again"
+    AdminSession.None -> "Entrar"
+    AdminSession.Guest -> "Entrar novamente"
     AdminSession.Member, AdminSession.Admin -> null
 }
 

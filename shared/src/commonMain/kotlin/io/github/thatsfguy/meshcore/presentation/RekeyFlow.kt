@@ -9,7 +9,7 @@ package io.github.thatsfguy.meshcore.presentation
  * not any one of them failing. It is the report claiming more than
  * happened: "rebooted" when nothing acknowledged the reboot (nothing
  * ever does — `IdentityKey.REBOOT_HAS_NO_ANSWER`), or "done" when the
- * node is still running its old key.
+ * n? continua usando a chave antiga.
  *
  * So the wording is a pure function of what is actually known, pinned by
  * tests, rather than assembled from string concatenation at the call
@@ -66,64 +66,64 @@ object RekeyFlow {
         r.refusal?.let { return listOf(it) }
 
         val key = r.newPublicKeyHex ?: return listOf(
-            "No reply. The change may or may not have applied — a node keeps its old key " +
-                "until it reboots, so there is nothing to read back that would settle it.",
+            "Sem resposta. The change may or may not have applied — a node keeps its old key " +
+                "até que reinicie; por isso, não há como confirmar a alteração lendo os dados novamente.",
         )
 
         r.mismatchedWith?.let { expected ->
             return listOf(
-                "Stop. The node reported $key, but the key sent should have produced " +
-                    "$expected. Something answered that is not the node this key was " +
-                    "generated for, or the command was altered on the way. Nothing has " +
-                    "been changed in this app.",
+                "Atenção: o nó informou $key, mas a chave enviada deveria gerar " +
+                    "O resultado esperado era $expected. A resposta veio de outro nó ou a chave não corresponde " +
+                    "à identidade esperada, ou o comando foi alterado no caminho. Nenhuma alteração " +
+                    "foi feita neste aplicativo.",
             )
         }
 
-        val lines = mutableListOf("The node accepted the key. Its new identity is $key.")
+        val lines = mutableListOf("O n? aceitou a chave. Sua nova identidade ? $key.")
 
         if (r.adopted) {
-            lines += "Added here as a new contact carrying the old one's name, its " +
+            lines += "Adicionada como novo contato, mantendo o nome antigo, " +
                 "favourite mark, its Bluetooth address and its saved password — so it " +
-                "does not have to be waited for."
+                "? necess?rio aguardar que o nó seja detectado novamente."
         } else {
-            lines += "The new identity could NOT be written to this radio's contact " +
-                "list, so it will only appear when the node next advertises."
+            lines += "The new identity could NOT be written to este rádio's contact " +
+                "ela s? aparecer? quando o nó anunciar novamente."
         }
 
         when {
             !r.rebootRequested ->
-                lines += "Not rebooted, so the node is still running its old key. It " +
-                    "takes the new one on its next restart."
+                lines += "O n? não foi reiniciado e ainda está usando a chave antiga. A " +
+                    "nova chave ser? aplicada na pr?xima reinicializa??oo."
 
             !r.rebootSent ->
-                lines += "The reboot was NOT sent — this radio would not transmit it. The " +
-                    "node is still running its old key."
+                lines += "The reboot was NOT sent — este rádio would not transmit it. The " +
+                    "n? continua usando a chave antiga."
 
             else -> lines += when (r.probe) {
                 Probe.CONFIRMED ->
-                    "Rebooted: the new identity answered a sign-in, which is proof it is " +
-                        "running and holds the new key."
+                    "Reiniciado: a nova identidade respondeu ao login, confirmando que está " +
+                        "ativa e usando a nova chave."
 
                 Probe.REJECTED ->
-                    "Something answered as the new identity and refused the password. " +
-                        "The node has rebooted; the password did not carry over, so sign " +
-                        "in again by hand."
+                    "A nova identidade respondeu, mas recusou a senha. " +
+                        "O nó reiniciou; a senha não foi mantida. Entre " +
+                        "novamente de forma manual."
 
                 Probe.NO_PASSWORD ->
-                    "Reboot sent. There is no saved password for this node, so it could " +
+                    "Reinicialização enviada. Não há senha salva para este nó, portanto não foi possível " +
                         "not be checked — sign in to the new entry to confirm."
 
                 Probe.SILENT, Probe.NOT_ATTEMPTED ->
                     "Reboot sent, and not yet confirmed — nothing answered as the new " +
-                        "identity. A node takes a while to come back, and a reboot is " +
-                        "never acknowledged, so this is not yet a failure. Sign in to " +
-                        "the new entry in a minute or two."
+                        "identidade. O nó pode demorar para voltar, e a reinicialização não " +
+                        "gera confirmação, portanto isso ainda não significa falha. Entre " +
+                        "na nova identificação dentro de um ou dois minutos."
             }
         }
 
         if (r.adopted) {
-            lines += "The old entry is left alone: until the node actually restarts, it " +
-                "is still the live one. Delete it once the new identity is answering."
+            lines += "A identificação antiga foi mantida: até que o nó reinicie de fato, ela " +
+                "continua ativa. Remova-a quando a nova identidade responder."
         }
         return lines
     }

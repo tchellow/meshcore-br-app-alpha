@@ -19,18 +19,24 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,6 +48,8 @@ import io.github.thatsfguy.meshcore.android.storage.MessageRepository
 import io.github.thatsfguy.meshcore.android.ui.MeshCoreViewModel
 import io.github.thatsfguy.meshcore.protocol.Codes
 import io.github.thatsfguy.meshcore.protocol.NodeRole
+import io.github.thatsfguy.meshcore.protocol.RepeaterStatus
+import kotlinx.coroutines.launch
 
 /**
  * The spokes of [RepeaterHubScreen] — one tool per screen.
@@ -113,10 +121,128 @@ fun RepeaterStatusScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: Stri
         nav = nav,
         nodeName = ctx.name,
         menuActions = listOf(
-            MenuAction("Request status") { vm.requestRepeaterStatus(keyHex) },
+            MenuAction("Solicitar status") { vm.requestRepeaterStatus(keyHex) },
         ),
     ) { modifier ->
         Box(modifier) { RepeaterStatusPanel(vm, keyHex) }
+    }
+}
+
+/** Remote packet counters exposed by the repeater's binary status response. */
+@Composable
+fun RepeaterPacketsScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: String) {
+    val ctx = rememberSpokeContext(vm, keyHex)
+    val scope = rememberCoroutineScope()
+    var status by remember(keyHex) { mutableStateOf<RepeaterStatus?>(null) }
+    var loading by remember(keyHex) { mutableStateOf(false) }
+    var requested by remember(keyHex) { mutableStateOf(false) }
+    var updatedAt by remember(keyHex) { mutableStateOf<Long?>(null) }
+
+    suspend fun refresh() {
+        loading = true
+        requested = true
+        status = vm.repeaterStatus(keyHex)
+        updatedAt = if (status != null) System.currentTimeMillis() else null
+        loading = false
+    }
+
+    LaunchedEffect(keyHex) { refresh() }
+
+    SpokeScaffold(
+        title = "Pacotes",
+        vm = vm,
+        nav = nav,
+        nodeName = ctx.name,
+    ) { modifier ->
+        Column(
+            modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp),
+        ) {
+            if (!ctx.session.isAdmin) {
+                AdminOnlyNotice()
+                return@Column
+            }
+
+            ButtonFlowRow {
+                TextButton(enabled = !loading, onClick = { scope.launch { refresh() } }) {
+                    Text("Atualizar")
+                }
+            }
+            if (loading) {
+                SectionSpinner("Consultando estatísticas da repetidora…")
+                RequestProgressHint(vm, keyHex)
+            }
+
+            status?.let { stats ->
+                Text(
+                    "Contadores informados pela repetidora",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Column(Modifier.padding(16.dp)) {
+                        PacketCountRow("Pacotes recebidos", stats.packetsReceived)
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        PacketCountRow("Pacotes transmitidos", stats.packetsSent)
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        PacketCountRow("Recebidos por Flood", stats.floodRx)
+                        PacketCountRow("Recebidos diretamente", stats.directRx)
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        PacketCountRow("Transmitidos por Flood", stats.floodTx)
+                        PacketCountRow("Transmitidos diretamente", stats.directTx)
+                        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                        PacketCountRow("Duplicados (Flood)", stats.floodDuplicates.toLong())
+                        PacketCountRow("Duplicados (diretos)", stats.directDuplicates.toLong())
+                        PacketCountRow("Erros de recepção", stats.errorEvents.toLong())
+                    }
+                }
+                updatedAt?.let { timestamp ->
+                    Text(
+                        "Atualizado às ${java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale("pt", "BR")).format(java.util.Date(timestamp))}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
+
+            if (requested && status == null && !loading) {
+                HintText("A repetidora não respondeu. Verifique o alcance e tente atualizar novamente.")
+            }
+
+            Spacer(Modifier.height(16.dp))
+            Surface(
+                color = MaterialTheme.colorScheme.tertiaryContainer,
+                shape = MaterialTheme.shapes.medium,
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Limite do firmware", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Por acesso remoto, o firmware informa os totais e as categorias Flood/Direto exibidos acima, mas não fornece a lista detalhada por tipo de pacote. O comando `log` para ler esse histórico é restrito ao console serial; o registro documentado captura pacotes recebidos.",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(24.dp))
+        }
+    }
+}
+
+@Composable
+private fun PacketCountRow(label: String, count: Long) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+        Text(
+            label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(count.toString(), style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -134,7 +260,7 @@ fun RepeaterSettingsScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: St
     val contacts by vm.dbContacts.collectAsState()
     val contact = contacts.firstOrNull { it.keyHex == keyHex }
     SpokeScaffold(
-        title = "Settings",
+        title = "Configurações",
         vm = vm,
         nav = nav,
         nodeName = ctx.name,
@@ -153,7 +279,7 @@ fun RepeaterSettingsScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: St
 fun RepeaterRegionsScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: String) {
     val ctx = rememberSpokeContext(vm, keyHex)
     SpokeScaffold(
-        title = "Regions",
+        title = "Regiões",
         vm = vm,
         nav = nav,
         nodeName = ctx.name,
@@ -179,8 +305,8 @@ fun RepeaterRegionsScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: Str
 private fun AdminOnlyNotice() {
     Column(Modifier.padding(16.dp)) {
         HintText(
-            "This node only answers settings queries from an admin. " +
-                "Sign in with the admin password to read or change them.",
+            "Este nó só responde a consultas de configurações feitas por um administrador. " +
+                "Conecte-se com a senha de administrador para consultar ou alterá-las.",
         )
     }
 }
@@ -189,7 +315,7 @@ private fun AdminOnlyNotice() {
 fun RepeaterIdentityScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: String) {
     val ctx = rememberSpokeContext(vm, keyHex)
     SpokeScaffold(
-        title = "Identity",
+        title = "Identidade",
         vm = vm,
         nav = nav,
         nodeName = ctx.name,
@@ -214,7 +340,7 @@ fun RepeaterIdentityScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: St
 fun RepeaterHelpScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: String) {
     val ctx = rememberSpokeContext(vm, keyHex)
     SpokeScaffold(
-        title = "Command help",
+        title = "Ajuda dos comandos",
         vm = vm,
         nav = nav,
         nodeName = ctx.name,
@@ -246,8 +372,8 @@ fun RepeaterConsoleScreen(
         nav = nav,
         nodeName = ctx.name,
         menuActions = listOf(
-            MenuAction("Command help") { nav.navigate("repeater/$keyHex/help") },
-            MenuAction("Clear console", destructive = true) { vm.clearCliThread(keyHex) },
+            MenuAction("Ajuda dos comandos") { nav.navigate("repeater/$keyHex/help") },
+            MenuAction("Limpar Console", destructive = true) { vm.clearCliThread(keyHex) },
         ),
     ) { modifier ->
         CliConsole(

@@ -12,11 +12,11 @@ import io.github.thatsfguy.meshcore.engine.MeshCoreEngine.AddOutcome
  */
 object DiscoveredAdd {
     fun message(outcome: AddOutcome, name: String): String = when (outcome) {
-        AddOutcome.Added -> "Added $name"
+        AddOutcome.Added -> "$name adicionado"
         AddOutcome.TableFull ->
-            "The radio's contact list is full. Remove a node to make room for $name."
+            "A lista de contatos do rádio está cheia. Remova um nó para abrir espaço para $name."
         AddOutcome.Unverified ->
-            "Couldn't add $name: its stored advert doesn't verify. Wait to hear it again."
-        AddOutcome.Failed -> "Couldn't add $name: the radio didn't answer."
+            "N?o foi poss?vel adicionar $name: o an?ncio salvo n?o p?de ser validado. Aguarde para receb?-lo novamente."
+        AddOutcome.Failed -> "Não foi possível adicionar $name: o rádio não respondeu."
     }
 }

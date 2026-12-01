@@ -1,13 +1,19 @@
 package io.github.thatsfguy.meshcore.android.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -15,6 +21,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.combinedClickable
@@ -33,6 +40,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -42,17 +50,19 @@ import io.github.thatsfguy.meshcore.android.ui.MeshCoreViewModel
 import io.github.thatsfguy.meshcore.engine.EngineState
 import io.github.thatsfguy.meshcore.protocol.Codes
 import java.text.DateFormat
+import java.util.Calendar
 import java.util.Date
+import java.util.Locale
 
 /**
  * Merged conversation list: direct-message threads and channels, newest
  * first, with unread badges. FAB opens the channel-add / community-join
- * sheet or the New message picker.
+ * sheet or the Nova mensagem picker.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatsScreen(vm: MeshCoreViewModel, nav: NavController) {
-    // Simple mode leaves out Public and anything that isn't a person
+    // Modo simples leaves out Public and anything that isn't a person
     // (presentation/AppMode); the filter lives in the view model so the
     // tab badge counts the same threads.
     val conversations by vm.shownConversations.collectAsState()
@@ -63,6 +73,7 @@ fun ChatsScreen(vm: MeshCoreViewModel, nav: NavController) {
     var showChannelSheet by remember { mutableStateOf(false) }
     var showStart by remember { mutableStateOf(false) }
     var showNewMessage by remember { mutableStateOf(false) }
+    var conversationFilter by rememberSaveable { mutableStateOf("all") }
     // Saveable, not remember: opening a node or a conversation takes this
     // screen off the composition, and coming back used to start the search
     // over — the term typed to find it was gone (reported 2026-09-25).
@@ -79,18 +90,18 @@ fun ChatsScreen(vm: MeshCoreViewModel, nav: NavController) {
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Chats",
+                title = "Conversas",
                 vm = vm,
                 menuActions = if (mode == io.github.thatsfguy.meshcore.presentation.AppMode.Simple) {
-                    // Simple mode: the three ways contacts get exchanged.
+                    // Modo simples: the three ways contacts get exchanged.
                     listOf(
-                        MenuAction("My code…") { showMyCode = true },
-                        MenuAction("Scan a code…") {
+                        MenuAction("Meu código…") { showMyCode = true },
+                        MenuAction("Ler um código…") {
                             communityScanLauncher.launch(
-                                meshScanOptions("Scan a MeshCore code — contact or channel"),
+                                meshScanOptions("Ler código MeshCore — contato ou canal"),
                             )
                         },
-                        MenuAction("Paste a code") { vm.importPastedText(clipboard.getText()?.text) },
+                        MenuAction("Colar um código") { vm.importPastedText(clipboard.getText()?.text) },
                     )
                 } else listOf(
                     // Adverts live here as well as on Settings -> Identity.
@@ -100,12 +111,12 @@ fun ChatsScreen(vm: MeshCoreViewModel, nav: NavController) {
                     // it three taps deep behind a settings page. Being
                     // reachable from the screen you are already on beats
                     // being filed correctly.
-                    MenuAction("Send advert (0-hop)") { vm.sendSelfAdvert(flood = false) },
-                    MenuAction("Send advert (flood)") { vm.sendSelfAdvert(flood = true) },
-                    MenuAction("Add channel…") { showChannelSheet = true },
-                    MenuAction("Join community QR…") {
+                    MenuAction("Enviar anúncio (0 saltos)") { vm.sendSelfAdvert(flood = false) },
+                    MenuAction("Enviar anúncio (flood)") { vm.sendSelfAdvert(flood = true) },
+                    MenuAction("Adicionar canal…") { showChannelSheet = true },
+                    MenuAction("Entrar por QR Code da comunidade…") {
                         communityScanLauncher.launch(
-                            meshScanOptions("Scan a MeshCore QR — contact, channel or community"),
+                            meshScanOptions("Ler QR Code MeshCore — contato, canal ou comunidade"),
                         )
                     },
                 ),
@@ -113,7 +124,7 @@ fun ChatsScreen(vm: MeshCoreViewModel, nav: NavController) {
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { showStart = true }) {
-                Icon(Icons.Filled.Add, contentDescription = "New message or channel")
+                Icon(Icons.Filled.Add, contentDescription = "Nova mensagem ou canal")
             }
         },
     ) { padding ->
@@ -139,16 +150,24 @@ fun ChatsScreen(vm: MeshCoreViewModel, nav: NavController) {
             EmptyHint(
                 modifier = Modifier.padding(padding),
                 text = if (engineState == EngineState.Ready) {
-                    "No conversations yet.\nTap + to message a contact or add a channel."
+                    "Nenhuma conversa ainda.\nToque em + para enviar mensagem a um contato ou adicionar um canal."
                 } else {
-                    "Not connected to a radio.\nConnect in Settings → Connection."
+                    "Rádio não conectado.\nConecte em Configurações → Conexão."
                 },
             )
         } else {
-            val filtered = conversations.filter { row ->
+            val textFiltered = conversations.filter { row ->
                 query.isBlank() ||
                     row.title.contains(query, ignoreCase = true) ||
                     row.subtitle.contains(query, ignoreCase = true)
+            }
+            val filtered = textFiltered.filter { row ->
+                when (conversationFilter) {
+                    "channels" -> row.isChannel
+                    "rooms" -> !row.isChannel && row.contactType == Codes.ADV_TYPE_ROOM
+                    "direct" -> !row.isChannel && row.contactType != Codes.ADV_TYPE_ROOM
+                    else -> true
+                }
             }
             val pinnedRows = filtered.filter { "${it.kind}|${it.key}" in pinned }
             val kinds by vm.channelKinds.collectAsState()
@@ -158,12 +177,25 @@ fun ChatsScreen(vm: MeshCoreViewModel, nav: NavController) {
                 SearchField(
                     query = query,
                     onQueryChange = { query = it },
-                    label = "Search conversations",
+                    label = "Buscar conversas",
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 )
-                LazyColumn(Modifier.fillMaxSize()) {
+                ConversationFilterRow(
+                    selected = conversationFilter,
+                    onSelect = { conversationFilter = it },
+                )
+                if (filtered.isEmpty()) {
+                    EmptyHint(
+                        modifier = Modifier.weight(1f),
+                        text = if (query.isNotBlank()) {
+                            "Nenhuma conversa corresponde à busca."
+                        } else {
+                            "Não há conversas nesta categoria ainda."
+                        },
+                    )
+                } else LazyColumn(Modifier.fillMaxSize()) {
                     if (pinnedRows.isNotEmpty()) {
-                        item("pinned_header") { SectionHeader("Pinned") }
+                        item("pinned_header") { SectionHeader("Fixadas") }
                         items(pinnedRows, key = { "p|${it.kind}|${it.key}" }) { row ->
                             ConversationRowItem(
                                 row,
@@ -177,7 +209,7 @@ fun ChatsScreen(vm: MeshCoreViewModel, nav: NavController) {
                                 onNickname = { nicknameFor = row },
                             )
                         }
-                        item("recent_header") { SectionHeader("Recent") }
+                        item("recent_header") { SectionHeader("Recentes") }
                     }
                     items(rest, key = { "${it.kind}|${it.key}" }) { row ->
                         ConversationRowItem(
@@ -225,73 +257,143 @@ private fun ConversationRowItem(
     onNickname: () -> Unit = {},
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = { menuOpen = true })
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        NodeAvatar(
-            // Channels seed from a stable per-slot tag (PSKs stay in the
-            // vault); DMs seed from the contact pubkey.
-            seed = if (row.isChannel) "channel|${row.key}|${row.title}" else row.key,
-            label = row.title,
-            type = row.contactType,
-            isChannel = row.isChannel,
-            channelKind = channelKind,
-        )
-        androidx.compose.foundation.layout.Spacer(
-            Modifier.padding(start = 12.dp),
-        )
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    Column {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = { menuOpen = true })
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier
+                    .width(3.dp)
+                    .height(48.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(
+                        if (row.isChannel) MaterialTheme.colorScheme.primary
+                        else Color.Transparent,
+                    ),
+            )
+            Spacer(Modifier.width(10.dp))
+            NodeAvatar(
+                // Channels seed from a stable per-slot tag (PSKs stay in the
+                // vault); DMs seed from the contact pubkey.
+                seed = if (row.isChannel) "channel|${row.key}|${row.title}" else row.key,
+                label = row.title,
+                type = row.contactType,
+                isChannel = row.isChannel,
+                channelKind = channelKind,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
                     text = row.title,
                     style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (row.unread > 0) FontWeight.Bold else FontWeight.Normal,
+                    fontWeight = if (row.unread > 0 || row.isChannel) FontWeight.SemiBold else FontWeight.Normal,
                     maxLines = 1,
-                    // No wrapping, or a long "#name" breaks after the '#'
-                    // (issue #8; see AppTopBar).
                     softWrap = false,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
-            }
-            Text(
-                row.subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            if (pinned) {
-                Text("📌", style = MaterialTheme.typography.labelSmall)
-            }
-            if (row.timestamp > 0) {
                 Text(
-                    DateFormat.getTimeInstance(DateFormat.SHORT)
-                        .format(Date(row.timestamp * 1000)),
-                    style = MaterialTheme.typography.labelSmall,
+                    row.subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
             }
-            if (row.unread > 0) {
-                Badge { Text(row.unread.toString()) }
+            Spacer(Modifier.width(8.dp))
+            Column(horizontalAlignment = Alignment.End) {
+                if (pinned) {
+                    Text("★", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
+                if (row.timestamp > 0) {
+                    Text(
+                        conversationTimestamp(row.timestamp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (row.unread > 0) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (row.unread > 0) {
+                    Badge(containerColor = MaterialTheme.colorScheme.primary) {
+                        Text(if (row.unread > 99) "99+" else row.unread.toString())
+                    }
+                }
             }
-        }
-        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-            DropdownMenuItem(
-                text = { Text(if (pinned) "Unpin" else "Pin to top") },
-                onClick = { menuOpen = false; onTogglePin() },
-            )
-            if (!row.isChannel) {
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
-                    text = { Text("Private nickname…") },
-                    onClick = { menuOpen = false; onNickname() },
+                    text = { Text(if (pinned) "Desafixar" else "Fixar no topo") },
+                    onClick = { menuOpen = false; onTogglePin() },
+                )
+                if (!row.isChannel) {
+                    DropdownMenuItem(
+                        text = { Text("Apelido privado…") },
+                        onClick = { menuOpen = false; onNickname() },
+                    )
+                }
+            }
+        }
+        HorizontalDivider(
+            modifier = Modifier.padding(start = 78.dp, end = 16.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.26f),
+        )
+    }
+}
+
+@Composable
+private fun ConversationFilterRow(selected: String, onSelect: (String) -> Unit) {
+    val filters = listOf(
+        "all" to "Tudo",
+        "channels" to "Canais",
+        "direct" to "Direto",
+        "rooms" to "Salas",
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 6.dp)
+            .clip(RoundedCornerShape(28.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        filters.forEach { (key, label) ->
+            val active = selected == key
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(38.dp)
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(if (active) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable { onSelect(key) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    color = if (active) MaterialTheme.colorScheme.onPrimary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
+    }
+}
+
+private fun conversationTimestamp(timestampSeconds: Long): String {
+    val locale = Locale.forLanguageTag("pt-BR")
+    val messageDay = Calendar.getInstance().apply { timeInMillis = timestampSeconds * 1000 }
+    val today = Calendar.getInstance()
+    val yesterday = (today.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+    return when {
+        messageDay.get(Calendar.YEAR) == today.get(Calendar.YEAR) &&
+            messageDay.get(Calendar.DAY_OF_YEAR) == today.get(Calendar.DAY_OF_YEAR) ->
+            DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(Date(timestampSeconds * 1000))
+        messageDay.get(Calendar.YEAR) == yesterday.get(Calendar.YEAR) &&
+            messageDay.get(Calendar.DAY_OF_YEAR) == yesterday.get(Calendar.DAY_OF_YEAR) -> "Ontem"
+        else -> DateFormat.getDateInstance(DateFormat.SHORT, locale).format(Date(timestampSeconds * 1000))
     }
 }
 
@@ -320,18 +422,18 @@ private fun NicknameDialog(
     var text by remember { mutableStateOf(current) }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Private nickname") },
+        title = { Text("Apelido privado") },
         text = {
             Column {
                 Text(
                     "Shown only on this phone, in place of \"$subject\". " +
-                        "Nothing is sent to the radio or the mesh.",
+                        "Nada é enviado ao rádio ou à rede Mesh.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
-                    label = { Text("Nickname") },
+                    label = { Text("Apelido") },
                     singleLine = true,
                 )
             }
@@ -339,10 +441,10 @@ private fun NicknameDialog(
         confirmButton = {
             androidx.compose.material3.TextButton(onClick = {
                 onSave(text.trim().ifBlank { null })
-            }) { Text("Save") }
+            }) { Text("Salvar") }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancelar") }
         },
     )
 }

@@ -46,31 +46,31 @@ fun DevicePinSection(vm: MeshCoreViewModel) {
     val context = LocalContext.current
 
     if (engineState != EngineState.Ready) {
-        HintText("Connect to a radio to change its pairing PIN.")
+        HintText("Conecte-se a um rádio para alterar seu PIN de pareamento.")
         return
     }
 
-    Text("Bluetooth pairing PIN", style = MaterialTheme.typography.titleSmall)
+    Text("PIN de pareamento Bluetooth", style = MaterialTheme.typography.titleSmall)
     // The node reports its configured PIN in DEVICE_INFO. 0.6.4 claimed
     // this could not be read and showed nothing — the four bytes were
     // simply being skipped by the parser.
-    HintText("Configured: " + DevicePin.describe(deviceInfo?.blePin))
+    HintText("Configurado: " + DevicePin.describe(deviceInfo?.blePin))
     ExpandableHint(
-        "Nodes without a screen ship with ${DevicePin.FACTORY_DEFAULT}, which is public.",
+        "Rádios sem tela vêm de fábrica com o PIN ${DevicePin.FACTORY_DEFAULT}, que é público.",
     ) {
         DetailText(
-            "Until it is changed, anyone in Bluetooth range can pair with this radio and " +
-                "read its contacts, messages and settings — the default is the same on every " +
-                "node that has no screen, so it is documentation rather than a secret. " +
-                "The radio cannot be asked what its PIN currently is, so this screen can " +
-                "only set a new one, never show the one in force.",
+            "Até que seja alterado, qualquer pessoa dentro do alcance Bluetooth poderá parear com este rádio e " +
+                "ler seus contatos, mensagens e configurações — o PIN padrão é igual em todos os " +
+                "nós sem tela, portanto é uma informação pública, não um segredo. " +
+                "Não é possível consultar o PIN atualmente configurado no rádio. Por isso, esta tela pode " +
+                "apenas definir um novo PIN, nunca exibir o PIN em uso.",
         )
     }
     Spacer(Modifier.height(8.dp))
     OutlinedTextField(
         value = pin,
         onValueChange = { typed -> pin = typed.filter { it in '0'..'9' }.take(DevicePin.LENGTH) },
-        label = { Text("New PIN (${DevicePin.LENGTH} digits)") },
+        label = { Text("Novo PIN (${DevicePin.LENGTH} dígitos)") },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
         supportingText = {
@@ -78,9 +78,9 @@ fun DevicePinSection(vm: MeshCoreViewModel) {
             when {
                 why != null -> Text(why)
                 DevicePin.isUseDefault(pin) ->
-                    Text("Clears the PIN — the node reverts to its built-in default")
+                    Text("Remova o PIN — o nó volta a usar o PIN padrão de fábrica.")
                 DevicePin.isFactoryDefault(pin) ->
-                    Text("That is the factory default — it protects nothing")
+                    Text("Esse é o PIN padrão de fábrica — ele não oferece proteção.")
             }
         },
         isError = DevicePin.rejection(pin) != null,
@@ -90,37 +90,37 @@ fun DevicePinSection(vm: MeshCoreViewModel) {
         TextButton(
             onClick = { confirm = true },
             enabled = DevicePin.isAcceptable(pin),
-        ) { Text("Change PIN") }
+        ) { Text("Alterar PIN") }
     }
 
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text("Change the pairing PIN?") },
+            title = { Text("Alterar o PIN de pareamento?") },
             text = {
                 Text(
                     (
                         if (DevicePin.isUseDefault(pin)) {
-                            "The radio will drop its stored PIN and go back to its " +
-                                "built-in default.\n\n"
+                            "O rádio apagará o PIN armazenado e voltará a usar o " +
+                                "padrão de fábrica.\n\n"
                         } else {
-                            "The radio will use $pin from now on.\n\n"
+                            "A partir de agora, o rádio usará o PIN $pin.\n\n"
                         }
                         ) +
-                        "• It keeps pairing with the OLD pin until the node is " +
-                        "restarted — the firmware picks the active PIN at startup " +
-                        "and setting a new one does not change it. You will be " +
-                        "offered a reboot.\n" +
-                        "• This phone is already paired with the OLD pin, and only " +
-                        "Android can drop that pairing — \"Forget device\" in the system " +
-                        "Bluetooth settings, which is not the same as Remove under Saved " +
-                        "nodes in this app. Until you do it, the phone reconnects on the " +
-                        "old pairing and the change looks like it did nothing.\n" +
-                        "• Every other phone paired with this radio has to do the same.\n" +
-                        "• Nothing can read the PIN back off the radio. If you forget it, " +
-                        "Bluetooth access is gone until you reach the node another way — " +
-                        "USB, or a factory reset that takes its identity with it.\n\n" +
-                        "Write it down before you continue.",
+                        "• O rádio continuará aceitando o PIN ANTIGO até que o nó seja " +
+                        "reiniciado — o firmware define o PIN ativo durante a inicialização " +
+                        "e definir um novo PIN não o altera imediatamente. Será oferecida a opção de " +
+                        "reiniciar o rádio.\n" +
+                        "• Este celular já está pareado usando o PIN ANTIGO, e somente o " +
+                        "Android pode remover esse pareamento — use \"Esquecer dispositivo\" nas configurações de " +
+                        "Bluetooth do sistema. Isso não é a mesma coisa que tocar em Remover na lista de nós " +
+                        "salvos deste aplicativo. Até fazer isso, o celular continuará se reconectando com o " +
+                        "pareamento antigo, dando a impressão de que a alteração não funcionou.\n" +
+                        "• Todos os outros celulares pareados com este rádio também precisarão fazer o mesmo.\n" +
+                        "• Nenhum recurso consegue recuperar o PIN diretamente do rádio. Se você esquecê-lo, " +
+                        "você perderá o acesso Bluetooth até conseguir acessar o nó por outro meio — " +
+                        "USB ou uma restauração de fábrica, que também apagará a identidade do dispositivo.\n\n" +
+                        "Anote o PIN antes de continuar.",
                 )
             },
             confirmButton = {
@@ -129,10 +129,10 @@ fun DevicePinSection(vm: MeshCoreViewModel) {
                     confirm = false
                     pin = ""
                     rebootPrompt = true
-                }) { Text("Change it") }
+                }) { Text("Alterar") }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = false }) { Text("Cancel") }
+                TextButton(onClick = { confirm = false }) { Text("Cancelar") }
             },
         )
     }
@@ -140,16 +140,16 @@ fun DevicePinSection(vm: MeshCoreViewModel) {
     if (rebootPrompt) {
         AlertDialog(
             onDismissRequest = { rebootPrompt = false },
-            title = { Text("Reboot to apply it?") },
+            title = { Text("Reiniciar para aplicar a alteração?") },
             text = {
                 Text(
-                    "The new PIN is stored, but the radio goes on pairing with the old " +
-                        "one until it restarts.\n\nAfter the reboot, your phone will " +
-                        "still reconnect without asking for the new PIN — Android " +
-                        "remembers the old pairing, and only Android can drop it. To " +
-                        "test the PIN you have to remove the pairing in the system " +
-                        "Bluetooth settings (\"Forget device\" there), which is NOT the " +
-                        "same as Remove under Saved nodes here.",
+                    "O novo PIN foi armazenado, mas o rádio continuará aceitando o PIN antigo " +
+                        "até ser reiniciado.\n\nApós a reinicialização, seu celular continuará " +
+                        "se reconectando sem solicitar o novo PIN, pois o Android " +
+                        "memoriza o pareamento antigo, que somente o Android pode remover. Para " +
+                        "testar o novo PIN, você precisa remover o pareamento nas configurações de " +
+                        "Bluetooth do sistema, usando \"Esquecer dispositivo\". Isso NÃO é a mesma coisa que " +
+                        "Remover na lista de nós salvos deste aplicativo.",
                 )
             },
             confirmButton = {
@@ -157,10 +157,10 @@ fun DevicePinSection(vm: MeshCoreViewModel) {
                     vm.rebootRadio()
                     rebootPrompt = false
                     bluetoothPrompt = true
-                }) { Text("Reboot now") }
+                }) { Text("Reiniciar agora") }
             },
             dismissButton = {
-                TextButton(onClick = { rebootPrompt = false }) { Text("Later") }
+                TextButton(onClick = { rebootPrompt = false }) { Text("Mais tarde") }
             },
         )
     }
@@ -168,14 +168,14 @@ fun DevicePinSection(vm: MeshCoreViewModel) {
     if (bluetoothPrompt) {
         AlertDialog(
             onDismissRequest = { bluetoothPrompt = false },
-            title = { Text("Remove the old pairing?") },
+            title = { Text("Remover o pareamento antigo?") },
             text = {
                 Text(
-                    "Android is holding a pairing made with the OLD pin, and an app " +
-                        "cannot delete it. Until you do, this phone reconnects without " +
-                        "being asked for the new PIN — so the change looks like it did " +
-                        "nothing.\n\nIn Bluetooth settings, find this radio and choose " +
-                        "\"Forget device\". The next connection will ask for the new PIN.",
+                    "O Android mantém um pareamento feito com o PIN ANTIGO, e um aplicativo " +
+                        "não consegue excluí-lo. Até que você o remova, este celular continuará se conectando sem " +
+                        "solicitar o novo PIN — por isso, a alteração pode parecer que não " +
+                        "funcionou.\n\nNas configurações de Bluetooth, localize este rádio e escolha " +
+                        "\"Esquecer dispositivo\". Na próxima conexão, o novo PIN será solicitado.",
                 )
             },
             confirmButton = {
@@ -188,10 +188,10 @@ fun DevicePinSection(vm: MeshCoreViewModel) {
                             ).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                         )
                     }
-                }) { Text("Open Bluetooth settings") }
+                }) { Text("Abrir configurações do Bluetooth") }
             },
             dismissButton = {
-                TextButton(onClick = { bluetoothPrompt = false }) { Text("Not now") }
+                TextButton(onClick = { bluetoothPrompt = false }) { Text("Agora não") }
             },
         )
     }

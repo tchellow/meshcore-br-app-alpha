@@ -21,6 +21,7 @@ import io.github.thatsfguy.meshcore.protocol.Retention
 import io.github.thatsfguy.meshcore.protocol.AckTimeout
 import io.github.thatsfguy.meshcore.protocol.SendRetry
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -612,7 +613,7 @@ class MessageRepository(
                     activeThread, KIND_CHANNEL, event.channelIndex.toString(),
                     isDuplicate = inserted == -1L,
                 )
-                // New messages only: every message arrives two or three
+                // Nova mensagems only: every message arrives two or three
                 // times (sync plus RX log), and logging the copies filled
                 // the 500-line diagnostics log from a busy channel in a
                 // couple of hours, evicting everything else.
@@ -705,7 +706,7 @@ class MessageRepository(
                 it.keyHex !in event.publicKeysHex
             }
 
-            // A complete channel sweep of this radio — the one list the
+            // A complete channel sweep of este rádio — the one list the
             // channels collector may have skipped (see its guard).
             is MeshEvent.ChannelsSynced -> reconcileChannels(self, engine.channels.value)
 
@@ -1083,7 +1084,7 @@ class MessageRepository(
         // already holds, so there is no window between waits either.
         kotlinx.coroutines.coroutineScope {
             val watch = DeliveryWatch()
-            val watcher = launch {
+            val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
                 engine.meshEvents.collect { ev ->
                     if (ev is MeshEvent.MessageDelivered) watch.record(ev.ackHash)
                 }
@@ -1092,8 +1093,6 @@ class MessageRepository(
             // Every hash this message has been sent under; an ACK for
             // any of them means it arrived.
             val ourHashes = mutableSetOf<Long>()
-            suspend fun awaitAnyAck(timeoutMs: Long): Boolean =
-                watch.awaitAny(ourHashes, timeoutMs)
 
             try {
                 var attempt = 0
@@ -1117,21 +1116,36 @@ class MessageRepository(
                         )
                     }.getOrNull()
                     if (sent == null) {
-                        // The radio didn't even accept it — no point retrying fast.
-                        db.messages().updateResult(rowId, MessageStatus.Failed.ordinal, null)
+                        // This attempt was refused, but a previous one may
+                        // still be in flight and can receive its ACK.
+                        db.messages().updateResult(
+                            rowId, MessageStatus.Failed.ordinal, ourHashes.lastOrNull(),
+                        )
+                        val lateHash = watch.awaitMatching(
+                            ourHashes, SendRetry.LATE_ACK_GRACE_MS,
+                        )
+                        if (lateHash != null) {
+                            db.messages().updateResult(
+                                rowId, MessageStatus.Delivered.ordinal, lateHash,
+                            )
+                        }
                         return@coroutineScope
                     }
                     ourHashes += sent.ackHash
                     db.messages().updateResult(rowId, MessageStatus.Sent.ordinal, sent.ackHash)
+                    db.messages().insertAckHash(
+                        MessageAckHashEntity(self, rowId, sent.ackHash),
+                    )
                     db.messages().setAttempts(rowId, attempt + 1)
 
                     // Trust the radio's own airtime-derived timeout —
                     // and add the distance it left out of a flood.
                     val timeout = AckTimeout.waitFor(sent.timeoutMs, sent.isFlood, knownHops)
                     val scores = SendRetry.scoresStoredPath(route)
-                    if (awaitAnyAck(timeout)) {
+                    val matchedHash = watch.awaitMatching(ourHashes, timeout)
+                    if (matchedHash != null) {
                         db.messages()
-                            .updateResult(rowId, MessageStatus.Delivered.ordinal, sent.ackHash)
+                            .updateResult(rowId, MessageStatus.Delivered.ordinal, matchedHash)
                         // A flood delivering says nothing good about the path we
                         // just threw away, so only a stored-path attempt scores.
                         if (scores && (pathHex.isNotEmpty() || attempt == 0)) {
@@ -1145,9 +1159,10 @@ class MessageRepository(
                         kotlinx.coroutines.delay(1_000L * attempt)
                         // The backoff is not a blind spot: an ACK that
                         // landed during it is already in deliveredAcks.
-                        if (awaitAnyAck(0)) {
+                        val backoffHash = watch.awaitMatching(ourHashes, 0)
+                        if (backoffHash != null) {
                             db.messages().updateResult(
-                                rowId, MessageStatus.Delivered.ordinal, ourHashes.last(),
+                                rowId, MessageStatus.Delivered.ordinal, backoffHash,
                             )
                             return@coroutineScope
                         }
@@ -1160,9 +1175,12 @@ class MessageRepository(
                 // leaving a delivered message looking like a failure.
                 db.messages()
                     .updateResult(rowId, MessageStatus.Failed.ordinal, ourHashes.lastOrNull())
-                if (awaitAnyAck(SendRetry.LATE_ACK_GRACE_MS)) {
+                val lateHash = watch.awaitMatching(
+                    ourHashes, SendRetry.LATE_ACK_GRACE_MS,
+                )
+                if (lateHash != null) {
                     db.messages()
-                        .updateResult(rowId, MessageStatus.Delivered.ordinal, ourHashes.last())
+                        .updateResult(rowId, MessageStatus.Delivered.ordinal, lateHash)
                 }
             } finally {
                 watcher.cancel()

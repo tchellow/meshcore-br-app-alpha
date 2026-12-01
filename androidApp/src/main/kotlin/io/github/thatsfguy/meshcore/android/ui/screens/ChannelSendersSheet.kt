@@ -36,7 +36,7 @@ import java.util.Date
  * message carries no sender key (MESHCORE_PROTOCOL §9/§10) — anyone
  * holding the PSK can type any name, including yours. So:
  *
- *  - the title says "Names seen", never "Members" or "Participants";
+ *  - the title says "Names identificados", never "Members" or "Participants";
  *  - the counts are appearances, not people;
  *  - nothing here can be tapped to message someone, because there is no
  *    identity behind the name to message.
@@ -52,22 +52,23 @@ fun ChannelSendersSheet(vm: MeshCoreViewModel, channelIndex: Int, onDismiss: () 
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-            Text("Names seen", style = MaterialTheme.typography.headlineSmall)
+            Text("Names identificados", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(4.dp))
             // The impersonation point is the whole reason this sheet is
-            // called "Names seen" and not "Members", so it stays in the
+            // called "Names identificados" and not "Members", so it stays in the
             // one line rather than behind the tap.
             Text(
-                "Anyone with the channel key can post under any name, including one you " +
-                    "recognise.",
+                "Qualquer pessoa que tenha a chave do canal pode enviar mensagens usando " +
+                    "qualquer nome, inclusive um nome que você reconheça.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
-            ExpandableHint("These are names, not identities.") {
+            ExpandableHint("São nomes, não identidades.") {
                 Text(
-                    "A channel message carries a name, not a key, so nothing here can be " +
-                        "verified. The list is built from the messages this phone kept — " +
-                        "it is not a membership list, and it cannot tell you who anyone is.",
+                    "Uma mensagem de canal contém um nome, não uma chave de identidade; portanto, " +
+                        "nenhuma dessas informações pode ser verificada. A lista é criada a partir " +
+                        "das mensagens armazenadas neste celular — não é uma lista de membros " +
+                        "e não permite identificar quem são as pessoas.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -76,10 +77,10 @@ fun ChannelSendersSheet(vm: MeshCoreViewModel, channelIndex: Int, onDismiss: () 
 
             val list = senders
             when {
-                list == null -> SectionSpinner("Reading history…")
+                list == null -> SectionSpinner("Lendo histórico…")
                 list.isEmpty() -> HintText(
-                    "No inbound messages kept for this channel yet. Retention settings " +
-                        "affect what's here.",
+                    "Ainda não há mensagens recebidas deste canal armazenadas. As configurações " +
+                        "de retenção determinam quais mensagens aparecem aqui.",
                 )
                 else -> LazyColumn(Modifier.fillMaxWidth().heightIn(max = 400.dp)) {
                     items(list, key = { it.name }) { sender ->
@@ -90,7 +91,7 @@ fun ChannelSendersSheet(vm: MeshCoreViewModel, channelIndex: Int, onDismiss: () 
                             Column(Modifier.weight(1f)) {
                                 Text(sender.name, style = MaterialTheme.typography.bodyLarge)
                                 HintText(
-                                    "${sender.messageCount} message(s) · last " +
+                                    "${sender.messageCount} mensagem(ns) · última " +
                                         DateFormat.getDateTimeInstance(
                                             DateFormat.SHORT, DateFormat.SHORT,
                                         ).format(Date(sender.lastSeenAt)),
@@ -101,7 +102,7 @@ fun ChannelSendersSheet(vm: MeshCoreViewModel, channelIndex: Int, onDismiss: () 
                             // there is no identity behind it.
                             TextButton(onClick = {
                                 vm.setChannelNameFiltered(sender.name, true)
-                            }) { Text("Hide") }
+                            }) { Text("Ocultar") }
                         }
                     }
                 }

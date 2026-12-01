@@ -43,6 +43,8 @@ import kotlinx.coroutines.launch
 import io.github.thatsfguy.meshcore.android.storage.ChannelEntity
 import io.github.thatsfguy.meshcore.android.ui.MeshCoreViewModel
 import io.github.thatsfguy.meshcore.presentation.BatteryLevel
+import io.github.thatsfguy.meshcore.presentation.BatteryChemistry
+import io.github.thatsfguy.meshcore.presentation.BatteryProfile
 import io.github.thatsfguy.meshcore.presentation.Units
 import io.github.thatsfguy.meshcore.presentation.UnitSystem
 import io.github.thatsfguy.meshcore.engine.EngineState
@@ -66,27 +68,33 @@ internal fun ConnectionSection(vm: MeshCoreViewModel, onAddNode: () -> Unit) {
     val plaintext by vm.plaintextLink.collectAsState()
     val lastError by vm.lastError.collectAsState()
     val battery by vm.battery.collectAsState()
+    val selfInfo by vm.selfInfo.collectAsState()
+    val batteryProfileRevision by vm.batteryProfileRevision.collectAsState()
+    val batteryProfile = remember(selfInfo?.publicKeyHex, batteryProfileRevision) {
+        selfInfo?.let { vm.batteryProfile(it.publicKeyHex) }
+            ?: BatteryProfile.defaults(BatteryChemistry.LI_ION_1S)
+    }
     val deviceInfo by vm.deviceInfo.collectAsState()
     var autoReconnect by remember { mutableStateOf(vm.prefs.autoReconnect) }
 
     Text(
         when (engineState) {
-            EngineState.Ready -> "Connected: ${label ?: "radio"}"
-            EngineState.Handshaking -> "Handshaking with ${label ?: "radio"}…"
-            EngineState.Connecting -> "Connecting…"
-            EngineState.Detached -> "Not connected"
+            EngineState.Ready -> "Conectado: ${label ?: "rádio"}"
+            EngineState.Handshaking -> "Negociando conexão com ${label ?: "rádio"}…"
+            EngineState.Connecting -> "Conectando…"
+            EngineState.Detached -> "Não conectado"
         },
         style = MaterialTheme.typography.bodyLarge,
     )
     if (plaintext && engineState == EngineState.Ready) {
         Text(
-            "⚠ This link is UNENCRYPTED (TCP)",
+            "⚠ Esta conexão NÃO É CRIPTOGRAFADA (TCP)",
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodySmall,
         )
     }
     battery?.let {
-        HintText("Battery: " + BatteryLevel.label(it.batteryMillivolts))
+        HintText("Bateria: " + BatteryLevel.label(it.batteryMillivolts, batteryProfile))
     }
     deviceIdentityLine(deviceInfo)?.let { HintText(it) }
     lastError?.let {
@@ -94,13 +102,13 @@ internal fun ConnectionSection(vm: MeshCoreViewModel, onAddNode: () -> Unit) {
     }
     Spacer(Modifier.height(4.dp))
     ButtonFlowRow {
-        OutlinedButton(onClick = onAddNode) { Text("Add / connect node") }
+        OutlinedButton(onClick = onAddNode) { Text("Adicionar / conectar nó") }
         if (engineState != EngineState.Detached) {
-            OutlinedButton(onClick = { vm.disconnect() }) { Text("Disconnect") }
+            OutlinedButton(onClick = { vm.disconnect() }) { Text("Desconectar") }
         }
     }
     SavedNodesList(vm)
-    SettingRow("Auto-reconnect on launch", autoReconnect) {
+    SettingRow("Reconectar automaticamente ao iniciar", autoReconnect) {
         autoReconnect = it
         vm.prefs.autoReconnect = it
     }
@@ -123,16 +131,15 @@ internal fun TransportsSection(
         usbEnabled = it
         vm.prefs.usbEnabled = it
     }
-    SettingRow("TCP (unencrypted)", tcpEnabled, onChange = onTcpToggle)
+    SettingRow("TCP (sem criptografia)", tcpEnabled, onChange = onTcpToggle)
     if (tcpEnabled) {
         Text(
-            "⚠ TCP links are unencrypted and unauthenticated: message text and repeater " +
-                "login passwords cross the network in the clear.",
+            "⚠ As conexões TCP não são criptografadas nem autenticadas: o conteúdo das mensagens e as senhas de acesso aos repetidores trafegam pela rede sem proteção.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
     }
-    HintText("A disabled transport is never started — it never scans, connects, or parses bytes.")
+    HintText("Um transporte desativado nunca é iniciado — não realiza buscas, conexões nem processamento de dados.")
 }
 
 @Composable
@@ -140,13 +147,13 @@ internal fun IdentitySection(vm: MeshCoreViewModel, onShowSelfQr: () -> Unit) {
     val self by vm.selfInfo.collectAsState()
     val info = self
     if (info == null) {
-        HintText("Connect to a radio to edit node identity.")
+        HintText("Conecte-se a um rádio para editar a identidade do nó.")
         return
     }
     var name by remember(info.name) { mutableStateOf(info.name) }
     // SELF_INFO has no "unset" — a radio with no fix reports 0, 0, which
     // as a coordinate is a point in the Gulf of Guinea. Printing it into
-    // the field states a position this radio has never had, and the
+    // the field states a position este rádio has never had, and the
     // reader has no way to tell it apart from one they typed. Blank is
     // what "not set" looks like in a text field.
     val fixed = isPlausiblePosition(info.latitude, info.longitude)
@@ -167,14 +174,14 @@ internal fun IdentitySection(vm: MeshCoreViewModel, onShowSelfQr: () -> Unit) {
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text("Advertised name") },
+            label = { Text("Nome anunciado") },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
         TextButton(
             onClick = { vm.setAdvertName(name.trim()) },
             enabled = name.trim() != info.name && name.isNotBlank(),
-        ) { Text("Set") }
+        ) { Text("Definir") }
     }
     var pickPosition by remember { mutableStateOf(false) }
     if (pickPosition) {
@@ -206,19 +213,19 @@ internal fun IdentitySection(vm: MeshCoreViewModel, onShowSelfQr: () -> Unit) {
             if (la != null && lo != null && la in -90.0..90.0 && lo in -180.0..180.0) {
                 vm.setAdvertLocation(la, lo)
             }
-        }) { Text("Set") }
+        }) { Text("Definir") }
     }
     if (!fixed) {
         HintText(
-            "This radio has no position set. It is still on the mesh — " +
-                "adverts just go out without a location.",
+            "Este rádio não tem uma posição configurada. Ele continua conectado à rede Mesh — " +
+                "apenas envia anúncios sem localização.",
         )
     }
     ButtonFlowRow {
-        OutlinedButton(onClick = { pickPosition = true }) { Text("Pick on map") }
-        OutlinedButton(onClick = { vm.sendSelfAdvert(flood = false) }) { Text("Advert (0-hop)") }
-        OutlinedButton(onClick = { vm.sendSelfAdvert(flood = true) }) { Text("Advert (flood)") }
-        OutlinedButton(onClick = onShowSelfQr) { Text("Share QR") }
+        OutlinedButton(onClick = { pickPosition = true }) { Text("Selecionar no mapa") }
+        OutlinedButton(onClick = { vm.sendSelfAdvert(flood = false) }) { Text("Anúncio (0 saltos)") }
+        OutlinedButton(onClick = { vm.sendSelfAdvert(flood = true) }) { Text("Anúncio (Flood)") }
+        OutlinedButton(onClick = onShowSelfQr) { Text("Compartilhar QR Code") }
     }
 }
 
@@ -227,7 +234,7 @@ internal fun RadioSection(vm: MeshCoreViewModel) {
     val self by vm.selfInfo.collectAsState()
     val info = self
     if (info == null) {
-        HintText("Connect to a radio to edit radio parameters.")
+        HintText("Conecte-se a um rádio para editar os parâmetros do rádio.")
         return
     }
     // MHz and kHz — what the label says and what the remote form shows.
@@ -243,7 +250,7 @@ internal fun RadioSection(vm: MeshCoreViewModel) {
     var cr by remember(info.cr) { mutableStateOf(info.cr.toString()) }
     var tx by remember(info.txPowerDbm) { mutableStateOf(info.txPowerDbm.toString()) }
 
-    HintText("Parameters must match your mesh or the node goes deaf.")
+    HintText("Os parâmetros devem corresponder aos da sua rede Mesh, caso contrário o nó não conseguirá se comunicar.")
 
     // Which preset (if any) the radio is currently sitting on. More than
     // one can match — several Russian city presets share parameters — so
@@ -257,9 +264,9 @@ internal fun RadioSection(vm: MeshCoreViewModel) {
     }
     HintText(
         when {
-            matches.isEmpty() -> "Current settings match no known preset."
-            matches.size == 1 -> "Currently: ${matches[0].name}."
-            else -> "Currently matches ${matches.size} presets: " +
+            matches.isEmpty() -> "As configurações atuais não correspondem a nenhuma configuração predefinida conhecida."
+            matches.size == 1 -> "Configuração atual: ${matches[0].name}."
+            else -> "Corresponde atualmente a ${matches.size} configurações: " +
                 matches.joinToString(", ") { it.name }
         },
     )
@@ -271,13 +278,13 @@ internal fun RadioSection(vm: MeshCoreViewModel) {
         result.contents?.let { vm.importScannedCode(it) }
     }
     ButtonFlowRow {
-        TextButton(onClick = { presetSheet = true }) { Text("Use a regional preset…") }
+        TextButton(onClick = { presetSheet = true }) { Text("Usar uma configuração regional…") }
         TextButton(onClick = {
             scanLauncher.launch(
-                meshScanOptions("Scan a mesh settings QR"),
+                meshScanOptions("Ler QR Code de configurações da rede Mesh"),
             )
-        }) { Text("Scan settings QR…") }
-        TextButton(onClick = { shareSettings = true }) { Text("Share these settings…") }
+        }) { Text("Ler QR Code das configurações…") }
+        TextButton(onClick = { shareSettings = true }) { Text("Compartilhar estas configurações…") }
     }
     if (presetSheet) {
         RadioPresetSheet(vm, onDismiss = { presetSheet = false })
@@ -300,12 +307,12 @@ internal fun RadioSection(vm: MeshCoreViewModel) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = freq, onValueChange = { freq = it },
-            label = { Text("Freq (MHz)") }, singleLine = true, modifier = Modifier.weight(1.2f),
+            label = { Text("Frequência (MHz)") }, singleLine = true, modifier = Modifier.weight(1.2f),
         )
         Spacer(Modifier.width(4.dp))
         OutlinedTextField(
             value = bw, onValueChange = { bw = it },
-            label = { Text("BW (kHz)") }, singleLine = true, modifier = Modifier.weight(1f),
+            label = { Text("Largura de banda (kHz)") }, singleLine = true, modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(4.dp))
         OutlinedTextField(
@@ -337,21 +344,35 @@ internal fun RadioSection(vm: MeshCoreViewModel) {
                 "Freq is MHz (300–2500, e.g. 910.525), BW is kHz (7–500, e.g. 62.5), " +
                     "SF 5–12, CR 5–8"
         }
-    }) { Text("Apply radio params") }
+    }) { Text("Aplicar parâmetros do rádio") }
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = tx, onValueChange = { tx = it },
-            label = { Text("TX power (dBm, max ${info.maxTxPowerDbm})") },
+            label = { Text("Potência TX (dBm, máximo ${info.maxTxPowerDbm})") },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
         TextButton(onClick = {
             tx.toIntOrNull()?.takeIf { it in 1..info.maxTxPowerDbm }?.let { vm.setTxPower(it) }
-        }) { Text("Set") }
+        }) { Text("Definir") }
     }
 
     SignalReadings(vm)
+}
+
+@Composable
+internal fun BatterySection(vm: MeshCoreViewModel) {
+    val self by vm.selfInfo.collectAsState()
+    val node = self
+    if (node == null) {
+        HintText("Conecte-se ao rádio para escolher a química e a faixa de tensão da bateria deste nó.")
+        return
+    }
+
+    Text("Perfil de bateria do nó conectado", style = MaterialTheme.typography.titleMedium)
+    HintText("Escolha o tipo de bateria ou informe manualmente as tensões mínima e máxima.")
+    BatteryProfileEditor(vm, node.publicKeyHex)
 }
 
 /**
@@ -377,29 +398,25 @@ private fun SignalReadings(vm: MeshCoreViewModel) {
     }
 
     Spacer(Modifier.height(16.dp))
-    Text("Signal", style = MaterialTheme.typography.titleSmall)
+    Text("Sinal", style = MaterialTheme.typography.titleSmall)
     when (val v = view) {
-        io.github.thatsfguy.meshcore.presentation.SignalPoll.View.Waiting -> HintText("Reading…")
+        io.github.thatsfguy.meshcore.presentation.SignalPoll.View.Waiting -> HintText("Lendo dados…")
         io.github.thatsfguy.meshcore.presentation.SignalPoll.View.NoAnswer ->
-            HintText("The radio did not answer.")
+            HintText("O rádio não respondeu.")
         io.github.thatsfguy.meshcore.presentation.SignalPoll.View.Unsupported ->
-            HintText("This radio's firmware does not report signal statistics.")
+            HintText("O firmware deste rádio não disponibiliza estatísticas de sinal.")
         is io.github.thatsfguy.meshcore.presentation.SignalPoll.View.Showing -> {
             val s = v.reading
-            StatLine("Noise floor", SignalReadout.noiseFloor(s.radio.noiseFloorDbm))
+            StatLine("Nível de ruído", SignalReadout.noiseFloor(s.radio.noiseFloorDbm))
             v.range?.let { HintText(it) }
-            StatLine("Last packet heard", SignalReadout.lastPacket(s.radio, s.packets))
-            SignalReadout.counters(s.packets)?.let { StatLine("Since boot", it) }
+            StatLine("Último pacote recebido", SignalReadout.lastPacket(s.radio, s.packets))
+            SignalReadout.counters(s.packets)?.let { StatLine("Desde a inicialização", it) }
             ExpandableHint(
-                "Last packet is from whichever node your radio heard last — not a reading for any one link.",
+                "O último pacote é referente ao nó ouvido mais recentemente pelo rádio — não representa a qualidade de um link específico.",
             ) {
                 DetailText(
-                    "It only changes when something new arrives, so on a quiet mesh it can sit " +
-                        "still for minutes. To check the link to a particular repeater, long-press " +
-                        "it on the Nodes screen and use Ping.\n\n" +
-                        "The noise floor is the live one. If it climbs when the radio is moved " +
-                        "next to something — a charger, a USB hub, the phone itself — that thing " +
-                        "is costing you range.",
+                    "Esse valor só muda quando chega um novo pacote. Por isso, em uma rede Mesh com pouca atividade, pode permanecer igual por vários minutos. Para verificar a conexão com um repetidor específico, mantenha-o pressionado na tela Nós e use a opção Ping.\n\n" +
+                        "O nível de ruído é atualizado em tempo real. Se ele aumentar quando o rádio for colocado perto de algum equipamento — carregador, hub USB ou até mesmo o celular — esse equipamento pode estar reduzindo o alcance.",
                 )
             }
         }
@@ -428,26 +445,26 @@ internal fun ClockSection(vm: MeshCoreViewModel) {
         loading = false
     }
     if (engineState != EngineState.Ready) {
-        HintText("Connect to a radio to read its clock.")
+        HintText("Conecte-se a um rádio para consultar seu relógio.")
         return
     }
     if (loading) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 12.dp)) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             Spacer(Modifier.width(12.dp))
-            HintText("Querying radio…")
+            HintText("Consultando o rádio…")
         }
         return
     }
     val drift = radioTime?.let { it - System.currentTimeMillis() / 1000 }
     Text(
-        "Radio clock: " + (radioTime?.let {
+        "Relógio do rádio: " + (radioTime?.let {
             DateFormat.getDateTimeInstance().format(Date(it * 1000))
-        } ?: "no answer"),
+        } ?: "sem resposta"),
     )
     drift?.let { d ->
         Text(
-            "Drift: " + formatDrift(d),
+            "Diferença de horário: " + formatDrift(d),
             style = MaterialTheme.typography.bodyMedium,
             color = if (kotlin.math.abs(d) > 30) {
                 MaterialTheme.colorScheme.error
@@ -460,15 +477,12 @@ internal fun ClockSection(vm: MeshCoreViewModel) {
         OutlinedButton(onClick = {
             vm.syncDeviceClock()
             refresh++
-        }) { Text("Sync from phone") }
-        OutlinedButton(onClick = { refresh++ }) { Text("Re-read") }
+        }) { Text("Sincronizar com o celular") }
+        OutlinedButton(onClick = { refresh++ }) { Text("Consultar novamente") }
     }
-    ExpandableHint("The app auto-corrects drift over 30 s when it connects.") {
+    ExpandableHint("O aplicativo corrige automaticamente diferenças de horário superiores a 30 segundos ao se conectar.") {
         Text(
-            "Radios without GPS lose their clock on power-cycle. Drift matters beyond " +
-                "timestamps: message ordering and reaction matching are both keyed on the " +
-                "sender's clock, so a skewed radio makes other apps attach your reactions " +
-                "to the wrong message.",
+            "Rádios sem GPS perdem o horário quando são desligados e ligados novamente. A diferença de horário afeta mais do que os registros de data e hora: a ordenação das mensagens e a associação das reações dependem do relógio do remetente. Portanto, um rádio com horário incorreto pode fazer com que outros aplicativos associem suas reações à mensagem errada.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -480,7 +494,7 @@ internal fun PoliciesSection(vm: MeshCoreViewModel) {
     val self by vm.selfInfo.collectAsState()
     val info = self
     if (info == null) {
-        HintText("Connect to a radio to edit mesh policies.")
+        HintText("Conecte-se a um rádio para editar as políticas da rede Mesh.")
         return
     }
 
@@ -496,10 +510,10 @@ internal fun PoliciesSection(vm: MeshCoreViewModel) {
         vm.setOtherParams((env shl 4) or (loc shl 2) or base, locPolicy, multiAcks)
     }
 
-    SettingRow("Include location in adverts", info.advertLocPolicy == 1) {
+    SettingRow("Incluir localização nos anúncios", info.advertLocPolicy == 1) {
         apply(locPolicy = if (it) 1 else 0)
     }
-    SettingRow("Multi-acks (redundant ACK copies)", info.multiAcks != 0) {
+    SettingRow("Múltiplos ACKs (cópias redundantes de confirmação)", info.multiAcks != 0) {
         apply(multiAcks = if (it) 1 else 0)
     }
 
@@ -507,35 +521,30 @@ internal fun PoliciesSection(vm: MeshCoreViewModel) {
     // screen about how traffic moves, and it is the one MeshCore's FAQ
     // means when it says the fallback "can be turned off in settings".
     var floodFallback by remember { mutableStateOf(vm.prefs.floodFallbackOnLastRetry) }
-    SettingRow("Flood on the last message retry", floodFallback) {
+    SettingRow("Usar inundação na última tentativa de envio", floodFallback) {
         floodFallback = it
         vm.prefs.floodFallbackOnLastRetry = it
     }
-    ExpandableHint("A message that fails twice is retried as a flood, once.") {
+    ExpandableHint("Uma mensagem que falha duas vezes tem uma última tentativa por inundação.") {
         DetailText(
-            "MeshCore's documented default. If a repeater you had a path through goes " +
-                "away, retrying that same path cannot work — so the third attempt clears " +
-                "the stored path and floods, which also lets the reply teach your radio a " +
-                "live route. Turning this off means a stale path keeps failing until " +
-                "something else refreshes it. Clients never repeat otherwise, so this is " +
-                "capped at one flood per message.",
+            "Esse é o comportamento padrão documentado do MeshCore. Se um repetidor usado na rota ficar indisponível, tentar novamente pelo mesmo caminho não funcionará. Por isso, na terceira tentativa, o caminho armazenado é descartado e a mensagem é enviada por inundação. A resposta também pode ensinar uma nova rota ao rádio. Se essa opção for desativada, uma rota desatualizada continuará falhando até que outro evento a atualize. Como os clientes não repetem mensagens de outra forma, é permitida apenas uma tentativa por inundação para cada mensagem.",
         )
     }
 
     Spacer(Modifier.height(4.dp))
-    Text("Telemetry access", style = MaterialTheme.typography.labelLarge)
-    HintText("Who may read this node's telemetry: Deny / per-contact flags / everyone.")
-    val teleOptions = listOf("Deny", "Flags", "All")
-    Text("Base (battery)", style = MaterialTheme.typography.bodySmall)
+    Text("Acesso à telemetria", style = MaterialTheme.typography.labelLarge)
+    HintText("Quem pode consultar a telemetria deste nó: ninguém, permissões por contato ou todos.")
+    val teleOptions = listOf("Negar", "Permissões", "Todos")
+    Text("Básica (bateria)", style = MaterialTheme.typography.bodySmall)
     ChoiceChips(teleOptions, teleBase) { apply(base = it) }
-    Text("Location", style = MaterialTheme.typography.bodySmall)
+    Text("Localização", style = MaterialTheme.typography.bodySmall)
     ChoiceChips(teleOptions, teleLoc) { apply(loc = it) }
-    Text("Environment", style = MaterialTheme.typography.bodySmall)
+    Text("Ambiente", style = MaterialTheme.typography.bodySmall)
     ChoiceChips(teleOptions, teleEnv) { apply(env = it) }
 
     Spacer(Modifier.height(8.dp))
-    Text("On-air path hash width", style = MaterialTheme.typography.labelLarge)
-    HintText("Bytes per hop in packet paths. All nodes on a mesh must match; firmware v10+.")
+    Text("Largura do hash do caminho no ar", style = MaterialTheme.typography.labelLarge)
+    HintText("Bytes por salto nos caminhos dos pacotes. Todos os nós da rede Mesh devem usar o mesmo valor; firmware v10 ou superior.")
     // The active width is radio truth (DEVICE_INFO), not local state.
     val deviceInfo by vm.deviceInfo.collectAsState()
     // Options come from PathHashMode, not a literal list: this offered a
@@ -547,13 +556,13 @@ internal fun PoliciesSection(vm: MeshCoreViewModel) {
     }
 
     Spacer(Modifier.height(8.dp))
-    Text("Global flood scope", style = MaterialTheme.typography.labelLarge)
-    ExpandableHint("Restricts flood routing to a named region. Blank = untagged.") {
+    Text("Alcance global do Flood", style = MaterialTheme.typography.labelLarge)
+    ExpandableHint("Restringe o roteamento Flood a uma região identificada. Em branco = sem região.") {
         Text(
-            "Saved on the radio as its default, so it holds across reboots and applies " +
-                "whichever app is connected. Per-channel regions (below) override it for " +
-                "each send. On firmware too old to save a default, the app sets it on every " +
-                "connect instead.",
+            "Salvo no rádio como padrão, permanece após reinicializações e se aplica " +
+                "a qualquer aplicativo conectado. As regiões por canal (abaixo) substituem essa configuração " +
+                "em cada envio. Em firmwares antigos que não permitem salvar um padrão, o aplicativo define essa configuração a cada " +
+                "conexão.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -566,7 +575,7 @@ internal fun PoliciesSection(vm: MeshCoreViewModel) {
         OutlinedTextField(
             value = region,
             onValueChange = { region = it },
-            label = { Text("Region (e.g. bayarea)") },
+            label = { Text("Região (ex.: campinas)") },
             singleLine = true,
             isError = region.isNotBlank() && !Regions.isValid(region),
             modifier = Modifier.weight(1f),
@@ -574,15 +583,15 @@ internal fun PoliciesSection(vm: MeshCoreViewModel) {
         TextButton(
             onClick = { vm.setFloodScope(region.trim()) },
             enabled = Regions.isValid(region),
-        ) { Text("Set") }
+        ) { Text("Definir") }
         TextButton(onClick = {
             region = ""
             vm.setFloodScope(null)
-        }) { Text("Clear") }
+        }) { Text("Limpar") }
     }
 
     Spacer(Modifier.height(12.dp))
-    Text("Regions", style = MaterialTheme.typography.labelLarge)
+    Text("Regiões", style = MaterialTheme.typography.labelLarge)
     RegionsSection(vm)
 }
 
@@ -591,18 +600,18 @@ internal fun AutoAddSection(vm: MeshCoreViewModel) {
     val flags by vm.autoAddFlags.collectAsState()
     val current = flags
     if (current == null) {
-        HintText("Connect to a radio to read the auto-add policy.")
+        HintText("Conecte-se a um rádio para consultar a política de adição automática.")
         return
     }
-    HintText("Which advert types are added to the contact list automatically when heard.")
+    HintText("Define quais tipos de anúncio são adicionados automaticamente à lista de contatos quando recebidos.")
 
     fun toggle(bit: Int, on: Boolean) {
         vm.setAutoAddConfig(if (on) current or bit else current and bit.inv())
     }
-    SettingRow("Companions (chat)", current and Codes.AUTO_ADD_CHAT != 0) {
+    SettingRow("Contatos (chat)", current and Codes.AUTO_ADD_CHAT != 0) {
         toggle(Codes.AUTO_ADD_CHAT, it)
     }
-    SettingRow("Repeaters", current and Codes.AUTO_ADD_REPEATER != 0) {
+    SettingRow("Repetidores", current and Codes.AUTO_ADD_REPEATER != 0) {
         toggle(Codes.AUTO_ADD_REPEATER, it)
     }
     // With the radio adding every repeater, there is nothing to choose
@@ -612,44 +621,44 @@ internal fun AutoAddSection(vm: MeshCoreViewModel) {
         var relaying by remember { mutableStateOf(vm.prefs.autoAddRelayingRepeaters) }
         var direct by remember { mutableStateOf(vm.prefs.autoAddDirectRepeaters) }
         Column(Modifier.padding(start = 16.dp)) {
-            HintText("The radio isn't adding repeaters. This app can add the useful ones:")
-            SettingRow("…that relayed messages I received", relaying) {
+            HintText("O rádio não está adicionando repetidores automaticamente. Este aplicativo pode adicionar os repetidores úteis:")
+            SettingRow("…que retransmitiram mensagens recebidas", relaying) {
                 relaying = it
                 vm.setRepeaterRule(relaysMyTraffic = it)
             }
-            SettingRow("…heard directly by my radio", direct) {
+            SettingRow("…detectados diretamente pelo meu rádio", direct) {
                 direct = it
                 vm.setRepeaterRule(heardDirect = it)
             }
-            ExpandableHint("\"Relayed\" means 3 or more messages in the last week.") {
+            ExpandableHint("\"Retransmitido\" significa 3 ou mais mensagens na última semana.") {
                 Text(
-                    "A message's route lists a short hash for each repeater it passed " +
-                        "through. A repeater counts as relaying your traffic when its hash " +
-                        "appears in the routes of at least 3 messages you received in the " +
-                        "last week — fewer can be a one-off flood from far away, or another " +
-                        "node that happens to share the hash. When another node you know shares the same short " +
-                        "hash, the relays could be the other one's, so that repeater isn't " +
-                        "counted.",
+                    "A rota de uma mensagem lista um hash curto para cada repetidor pelo qual ela passou " +
+                        "Um repetidor é considerado retransmissor do seu tráfego quando seu hash " +
+                        "aparece nas rotas de pelo menos 3 mensagens que você recebeu na " +
+                        "última semana. Um número menor pode indicar uma inundação isolada vinda de longe ou outro " +
+                        "nó que por acaso compartilha o mesmo hash. Quando outro nó conhecido compartilha esse mesmo hash curto, " +
+                        "as retransmissões podem pertencer ao outro nó, e esse repetidor não é " +
+                        "contabilizado.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
     }
-    SettingRow("Room servers", current and Codes.AUTO_ADD_ROOM != 0) {
+    SettingRow("Servidores de sala", current and Codes.AUTO_ADD_ROOM != 0) {
         toggle(Codes.AUTO_ADD_ROOM, it)
     }
-    SettingRow("Sensors", current and Codes.AUTO_ADD_SENSOR != 0) {
+    SettingRow("Sensores", current and Codes.AUTO_ADD_SENSOR != 0) {
         toggle(Codes.AUTO_ADD_SENSOR, it)
     }
-    SettingRow("Overwrite oldest when full", current and Codes.AUTO_ADD_OVERWRITE_OLDEST != 0) {
+    SettingRow("Substituir o nó mais antigo quando a lista estiver cheia", current and Codes.AUTO_ADD_OVERWRITE_OLDEST != 0) {
         toggle(Codes.AUTO_ADD_OVERWRITE_OLDEST, it)
     }
     // The radio does this, not the app (BaseChatMesh.cpp,
     // allocateContactSlot skips flags & 0x01) — but the toggle alone
     // reads as though a favourite could be the one that goes.
     HintText(
-        "Favourites are never overwritten. \"Oldest\" is the node heard from least recently.",
+        "Os favoritos nunca são substituídos. \"Mais antigo\" é o nó do qual o rádio não recebe notícias há mais tempo.",
     )
 }
 
@@ -658,18 +667,18 @@ internal fun CustomVarsSection(vm: MeshCoreViewModel) {
     val vars by vm.customVars.collectAsState()
     val engineState by vm.engineState.collectAsState()
     if (engineState != EngineState.Ready) {
-        HintText("Connect to a radio to read custom variables.")
+        HintText("Conecte-se a um rádio para consultar as variáveis personalizadas.")
         return
     }
 
     // GPS is the variable users actually flip — give it a switch.
     if (vars.containsKey("gps")) {
-        SettingRow("GPS module", vars["gps"] == "1") {
+        SettingRow("Módulo GPS", vars["gps"] == "1") {
             vm.setCustomVar("gps", if (it) "1" else "0")
         }
     }
     if (vars.isEmpty()) {
-        HintText("No custom variables reported by this firmware.")
+        HintText("Este firmware não informou variáveis personalizadas.")
     } else {
         for ((k, v) in vars) {
             Text("$k: $v", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodySmall)
@@ -681,12 +690,12 @@ internal fun CustomVarsSection(vm: MeshCoreViewModel) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(
             value = key, onValueChange = { key = it },
-            label = { Text("Variable") }, singleLine = true, modifier = Modifier.weight(1f),
+            label = { Text("Variável") }, singleLine = true, modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(8.dp))
         OutlinedTextField(
             value = value, onValueChange = { value = it },
-            label = { Text("Value") }, singleLine = true, modifier = Modifier.weight(1f),
+            label = { Text("Valor") }, singleLine = true, modifier = Modifier.weight(1f),
         )
         TextButton(
             onClick = {
@@ -694,7 +703,7 @@ internal fun CustomVarsSection(vm: MeshCoreViewModel) {
                 key = ""; value = ""
             },
             enabled = key.isNotBlank(),
-        ) { Text("Set") }
+        ) { Text("Definir") }
     }
 }
 
@@ -704,19 +713,19 @@ internal fun ChannelsSection(vm: MeshCoreViewModel, onEdit: (ChannelEntity) -> U
     var showAdd by remember { mutableStateOf(false) }
 
     if (channels.isEmpty()) {
-        HintText("No channels configured yet.")
+        HintText("Nenhum canal configurado.")
     }
     for (ch in channels) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("${ch.idx}: ${ch.name.ifBlank { "(unnamed)" }}", Modifier.weight(1f))
-            TextButton(onClick = { onEdit(ch) }) { Text("Edit") }
+            Text("${ch.idx}: ${ch.name.ifBlank { "(sem nome)" }}", Modifier.weight(1f))
+            TextButton(onClick = { onEdit(ch) }) { Text("Editar") }
         }
     }
     ButtonFlowRow {
-        OutlinedButton(onClick = { showAdd = true }) { Text("Add channel…") }
+        OutlinedButton(onClick = { showAdd = true }) { Text("Adicionar canal…") }
     }
 
     if (showAdd) {
@@ -741,19 +750,19 @@ internal fun AppearanceSection(vm: MeshCoreViewModel) {
                     vm.prefs.theme = option
                 },
                 enabled = theme != option,
-            ) { Text(option.replaceFirstChar { it.uppercase() }) }
+            ) { Text(when (option) { "system" -> "Sistema"; "light" -> "Claro"; else -> "Escuro" }) }
         }
     }
-    HintText("\"System\" follows the phone's light/dark setting.")
+    HintText("\"Sistema\" acompanha a configuração de tema claro ou escuro do celular.")
 
     Spacer(Modifier.height(16.dp))
-    Text("Units", style = MaterialTheme.typography.labelLarge)
+    Text("Unidades", style = MaterialTheme.typography.labelLarge)
     var units by remember { mutableStateOf(vm.prefs.units) }
     val resolved by vm.unitSystem.collectAsState()
     ButtonFlowRow {
         for ((value, label) in listOf(
-            UnitSystem.FOLLOW_SYSTEM to "System",
-            UnitSystem.METRIC to "Metric",
+            UnitSystem.FOLLOW_SYSTEM to "Sistema",
+            UnitSystem.METRIC to "Métrico",
             UnitSystem.IMPERIAL to "Imperial",
         )) {
             OutlinedButton(
@@ -768,13 +777,14 @@ internal fun AppearanceSection(vm: MeshCoreViewModel) {
     // Says what is in force, not just what was chosen: "System" on its
     // own does not tell you which way it went, and that is the only
     // thing the reader actually wants to know.
-    HintText("Showing ${Units.label(resolved)}. \"System\" follows the phone's region.")
-    ExpandableHint("Distances, temperatures and altitudes only.") {
+    HintText("Exibindo ${Units.label(resolved)}. \"Sistema\" segue a região configurada no celular.")
+    ExpandableHint("Somente distâncias, temperaturas e altitudes.") {
         Text(
-            "Radio figures never change: frequency stays in MHz, signal in dB, and " +
-                "pressure in hPa — none of those has a US customary form a mesh operator " +
-                "would rather read. What a node sent is stored as it was sent; this only " +
-                "changes how it is shown, so switching back and forth loses nothing.",
+            "Os dados técnicos do rádio não mudam: a frequência continua em MHz, o sinal em dB e " +
+                "a pressão em hPa — essas grandezas não possuem uma forma alternativa de " +
+                "medição que seja mais útil para quem opera uma rede Mesh. Os dados enviados " +
+                "pelos nós são armazenados exatamente como foram recebidos; esta opção altera " +
+                "apenas a forma de exibição, sem perda de informações ao alternar as unidades.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -790,7 +800,7 @@ internal fun PrivacySection(vm: MeshCoreViewModel) {
     val dbWarning = io.github.thatsfguy.meshcore.android.storage.DatabaseKey
         .encryptionUnavailableReason
     if (dbWarning == null) {
-        HintText("Message storage is encrypted (SQLCipher, key sealed in the device keystore).")
+        HintText("O armazenamento de mensagens é criptografado (SQLCipher, com a chave protegida no armazenamento seguro do dispositivo).")
     } else {
         Text(
             "⚠ $dbWarning",
@@ -801,15 +811,16 @@ internal fun PrivacySection(vm: MeshCoreViewModel) {
 
     Spacer(Modifier.height(12.dp))
     var tiles by remember { mutableStateOf(vm.prefs.mapTilesEnabled) }
-    SettingRow("Load map tiles (network)", tiles) {
+    SettingRow("Carregar mapas pela rede", tiles) {
         tiles = it
         vm.prefs.mapTilesEnabled = it
     }
-    ExpandableHint("The map is the app's only outbound HTTP.") {
+    ExpandableHint("O mapa é o único recurso do aplicativo que realiza conexões HTTP externas.") {
         Text(
-            "With tiles off, node markers still plot on a blank canvas — nothing is " +
-                "fetched, so no third party learns where you are looking. Nothing else " +
-                "in this app makes an outbound connection; it works in airplane mode.",
+            "Com o carregamento de mapas desativado, os marcadores dos nós continuam aparecendo " +
+                "em um fundo vazio. Nenhum dado é baixado e terceiros não recebem informações " +
+                "sobre as áreas que você consulta. Nenhum outro recurso deste aplicativo " +
+                "faz conexões externas; ele funciona até mesmo no modo avião.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -819,7 +830,7 @@ internal fun PrivacySection(vm: MeshCoreViewModel) {
 @Composable
 internal fun NotificationsSection(vm: MeshCoreViewModel) {
     var notifications by remember { mutableStateOf(vm.prefs.notificationsEnabled) }
-    SettingRow("Message notifications", notifications) {
+    SettingRow("Notificações de mensagens", notifications) {
         notifications = it
         vm.prefs.notificationsEnabled = it
     }
@@ -828,18 +839,18 @@ internal fun NotificationsSection(vm: MeshCoreViewModel) {
     if (notifications) {
         var notifyDirect by remember { mutableStateOf(vm.prefs.notifyDirect) }
         var notifyChannels by remember { mutableStateOf(vm.prefs.notifyChannels) }
-        SettingRow("  · Direct messages", notifyDirect) {
+        SettingRow("  · Mensagens diretas", notifyDirect) {
             notifyDirect = it
             vm.prefs.notifyDirect = it
         }
-        SettingRow("  · Channel messages", notifyChannels) {
+        SettingRow("  · Mensagens dos canais", notifyChannels) {
             notifyChannels = it
             vm.prefs.notifyChannels = it
         }
-        ExpandableHint("Mute a single conversation from its own screen.") {
+        ExpandableHint("Silencie uma conversa individual na própria tela dela.") {
             Text(
-                "A muted thread still counts unread — silence is about interruption, " +
-                    "not about hiding that something arrived.",
+                "Uma conversa silenciada continua sendo contabilizada como não lida. O silêncio " +
+                    "evita interrupções, mas não oculta o recebimento de novas mensagens.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -850,11 +861,11 @@ internal fun NotificationsSection(vm: MeshCoreViewModel) {
 @Composable
 internal fun DiagnosticsSection(vm: MeshCoreViewModel) {
     var diagnostics by remember { mutableStateOf(vm.prefs.diagnosticsEnabled) }
-    SettingRow("Diagnostics log", diagnostics) {
+    SettingRow("Registro de diagnóstico", diagnostics) {
         diagnostics = it
         vm.prefs.diagnosticsEnabled = it
     }
-    HintText("Secrets (passwords, keys, PSKs) are redacted before lines are written.")
+    HintText("Informações secretas (senhas, chaves e PSKs) são ocultadas antes da gravação das linhas.")
     if (diagnostics) {
         DiagnosticsViewer(vm)
     }
@@ -897,7 +908,7 @@ private fun ChannelDatagramTool(vm: MeshCoreViewModel) {
         OutlinedTextField(
             value = channelIdx,
             onValueChange = { channelIdx = it.filter(Char::isDigit).take(1) },
-            label = { Text("Channel") },
+            label = { Text("Canal") },
             singleLine = true,
             modifier = Modifier.weight(1f),
         )
@@ -905,7 +916,7 @@ private fun ChannelDatagramTool(vm: MeshCoreViewModel) {
         OutlinedTextField(
             value = dataType,
             onValueChange = { dataType = it.filter { c -> c.isDigit() || c in "abcdefABCDEF" }.take(4) },
-            label = { Text("Type (hex)") },
+            label = { Text("Tipo (hexadecimal)") },
             singleLine = true,
             modifier = Modifier.weight(1.4f),
         )
@@ -913,7 +924,7 @@ private fun ChannelDatagramTool(vm: MeshCoreViewModel) {
     OutlinedTextField(
         value = payloadHex,
         onValueChange = { payloadHex = it.filter { c -> c.isDigit() || c in "abcdefABCDEF" } },
-        label = { Text("Payload (hex)") },
+        label = { Text("Conteúdo (hexadecimal)") },
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
@@ -932,7 +943,7 @@ private fun ChannelDatagramTool(vm: MeshCoreViewModel) {
                         else -> {
                             val ok = vm.sendChannelDatagram(idx ?: -1, type ?: 0, bytes)
                             if (ok) {
-                                "Sent ${bytes.size} bytes to channel $idx."
+                                "${bytes.size} bytes enviados para o canal $idx."
                             } else {
                                 io.github.thatsfguy.meshcore.presentation.DatagramTool.REFUSED
                             }
@@ -943,7 +954,7 @@ private fun ChannelDatagramTool(vm: MeshCoreViewModel) {
             },
             enabled = !busy && connected == EngineState.Ready &&
                 idx != null && type != null && payloadHex.isNotBlank(),
-        ) { Text(if (busy) "Sending…" else "Send datagram") }
+        ) { Text(if (busy) "Enviando…" else "Enviar datagrama") }
         if (named != null) {
             Spacer(Modifier.width(8.dp))
             Text("→ $named", style = MaterialTheme.typography.bodySmall)
@@ -963,7 +974,7 @@ internal fun SavedNodesList(vm: MeshCoreViewModel) {
     if (nodes.isEmpty()) return
     Column {
         Text(
-            "Saved nodes",
+            "Nós salvos",
             style = MaterialTheme.typography.labelLarge,
             modifier = Modifier.padding(top = 8.dp),
         )
@@ -980,8 +991,8 @@ internal fun SavedNodesList(vm: MeshCoreViewModel) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = { vm.connectSaved(node) }) { Text("Connect") }
-                // "Remove", not "Forget". Android's Bluetooth settings has
+                TextButton(onClick = { vm.connectSalvo(node) }) { Text("Conectar") }
+                // "Remover", not "Forget". Android's Bluetooth settings has
                 // a "Forget device" that drops the PAIRING; this only drops
                 // the app's list entry. Sharing the word sent someone
                 // looking for the first one to this button, and their new
@@ -989,7 +1000,7 @@ internal fun SavedNodesList(vm: MeshCoreViewModel) {
                 TextButton(onClick = {
                     vm.forgetNode(node)
                     refresh++
-                }) { Text("Remove") }
+                }) { Text("Remover") }
             }
         }
     }
@@ -1005,7 +1016,7 @@ internal fun DiagnosticsViewer(vm: MeshCoreViewModel) {
             .padding(top = 4.dp),
     ) {
         if (lines.isEmpty()) {
-            HintText("Log is empty. Secrets (passwords, keys, PSKs) are redacted before lines land here.")
+            HintText("O registro está vazio. Informações secretas (senhas, chaves e PSKs) são ocultadas antes de serem exibidas aqui.")
         }
         LazyColumn {
             items(lines.size) { i ->
@@ -1024,23 +1035,23 @@ internal fun DiagnosticsViewer(vm: MeshCoreViewModel) {
 fun TcpSternWarningDialog(onAccept: () -> Unit, onCancel: () -> Unit) {
     AlertDialog(
         onDismissRequest = onCancel,
-        title = { Text("Enable TCP transport?") },
+        title = { Text("Ativar transporte TCP?") },
         text = {
             Text(
-                "The MeshCore TCP link is UNENCRYPTED and UNAUTHENTICATED.\n\n" +
-                    "• Every message you send or receive crosses the network in plain text.\n" +
-                    "• Repeater/room login passwords cross the network in plain text.\n" +
-                    "• Anyone who can reach the radio's IP and port can drive your radio.\n\n" +
-                    "Only use TCP to reach a WiFi/Ethernet MeshCore node on a trusted network " +
-                    "you control — never over untrusted WiFi or the open internet.\n\n" +
-                    "While enabled, the connection status will keep flagging the link as " +
-                    "unencrypted.",
+                "A conexão TCP do MeshCore NÃO É CRIPTOGRAFADA nem AUTENTICADA.\n\n" +
+                    "• Todas as mensagens enviadas e recebidas trafegam pela rede em texto simples.\n" +
+                    "• As senhas de acesso a repetidores e servidores de sala também trafegam em texto simples.\n" +
+                    "• Qualquer pessoa que consiga acessar o IP e a porta do rádio poderá controlá-lo.\n\n" +
+                    "Use TCP somente para acessar um nó MeshCore por Wi-Fi ou Ethernet em uma rede confiável " +
+                    "sob seu controle. Nunca use em redes Wi-Fi não confiáveis ou na internet pública.\n\n" +
+                    "Enquanto essa conexão estiver ativa, o status continuará indicando que o link " +
+                    "não é criptografado.",
             )
         },
         confirmButton = {
-            TextButton(onClick = onAccept) { Text("I understand the risk — enable") }
+            TextButton(onClick = onAccept) { Text("Entendo o risco — ativar") }
         },
-        dismissButton = { TextButton(onClick = onCancel) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onCancel) { Text("Cancelar") } },
     )
 }
 
@@ -1064,16 +1075,16 @@ fun AddNodeSheet(vm: MeshCoreViewModel, tcpEnabled: Boolean, onDismiss: () -> Un
 
     androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-            Text("Add node", style = MaterialTheme.typography.headlineSmall)
+            Text("Adicionar nó", style = MaterialTheme.typography.headlineSmall)
 
             if (vm.prefs.bleEnabled) {
                 Text(
-                    "Bluetooth radios nearby",
+                    "Rádios Bluetooth próximos",
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.padding(top = 12.dp),
                 )
                 if (discovered.isEmpty()) {
-                    HintText("Scanning… make sure the radio is powered and advertising.")
+                    HintText("Procurando… verifique se o rádio está ligado e anunciando.")
                 }
                 LazyColumn(Modifier.heightIn(max = 220.dp)) {
                     items(discovered, key = { it.address }) { dev ->
@@ -1092,23 +1103,23 @@ fun AddNodeSheet(vm: MeshCoreViewModel, tcpEnabled: Boolean, onDismiss: () -> Un
                             TextButton(onClick = {
                                 vm.connectBle(dev.address, dev.name)
                                 onDismiss()
-                            }) { Text("Connect") }
+                            }) { Text("Conectar") }
                         }
                     }
                 }
             } else {
-                HintText("Bluetooth transport is disabled in Settings → Transports.")
+                HintText("O transporte Bluetooth está desativado em Configurações → Transportes.")
             }
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
 
             if (vm.prefs.usbEnabled) {
-                Text("USB radios attached", style = MaterialTheme.typography.titleSmall)
+                Text("Rádios USB conectados", style = MaterialTheme.typography.titleSmall)
                 val usbDevices = remember {
                     io.github.thatsfguy.meshcore.android.platform.UsbDevices.attached(context)
                 }
                 if (usbDevices.isEmpty()) {
-                    HintText("No supported USB-serial device attached (CDC-ACM / CP210x).")
+                    HintText("Nenhum dispositivo USB serial compatível conectado (CDC-ACM / CP210x).")
                 }
                 for (attached in usbDevices) {
                     Row(
@@ -1129,14 +1140,14 @@ fun AddNodeSheet(vm: MeshCoreViewModel, tcpEnabled: Boolean, onDismiss: () -> Un
                                     if (granted) vm.connectUsb(attached.device)
                                 }
                             onDismiss()
-                        }) { Text("Connect") }
+                        }) { Text("Conectar") }
                     }
                 }
                 HorizontalDivider(Modifier.padding(vertical = 8.dp))
             }
 
             if (tcpEnabled) {
-                Text("Network radio (TCP — unencrypted)", style = MaterialTheme.typography.titleSmall)
+                Text("Rádio de rede (TCP — sem criptografia)", style = MaterialTheme.typography.titleSmall)
                 var host by remember { mutableStateOf(vm.prefs.lastTcpHost ?: "192.168.40.10") }
                 var port by remember {
                     mutableStateOf(vm.prefs.lastTcpPort.takeIf { it != 0 }?.toString() ?: "5000")
@@ -1145,7 +1156,7 @@ fun AddNodeSheet(vm: MeshCoreViewModel, tcpEnabled: Boolean, onDismiss: () -> Un
                     OutlinedTextField(
                         value = host,
                         onValueChange = { host = it },
-                        label = { Text("Host") },
+                        label = { Text("Servidor") },
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
@@ -1153,7 +1164,7 @@ fun AddNodeSheet(vm: MeshCoreViewModel, tcpEnabled: Boolean, onDismiss: () -> Un
                     OutlinedTextField(
                         value = port,
                         onValueChange = { port = it },
-                        label = { Text("Port") },
+                        label = { Text("Porta") },
                         singleLine = true,
                         modifier = Modifier.width(100.dp),
                     )
@@ -1164,11 +1175,11 @@ fun AddNodeSheet(vm: MeshCoreViewModel, tcpEnabled: Boolean, onDismiss: () -> Un
                         vm.connectTcp(host.trim(), p)
                         onDismiss()
                     }
-                }) { Text("Connect (unencrypted)") }
+                }) { Text("Conectar (sem criptografia)") }
             } else {
                 HintText(
-                    "TCP transport is off. Enable it in Settings → Transports (requires " +
-                        "acknowledging the plaintext warning).",
+                    "O transporte TCP está desativado. Ative-o em Configurações → Meios de conexão " +
+                        "(é necessário confirmar o aviso sobre o envio de dados em texto simples).",
                 )
             }
         }
@@ -1182,19 +1193,19 @@ fun AddNodeSheet(vm: MeshCoreViewModel, tcpEnabled: Boolean, onDismiss: () -> Un
 internal fun formatDrift(seconds: Long): String {
     val magnitude = kotlin.math.abs(seconds)
     val amount = when {
-        magnitude == 0L -> return "none — clocks agree"
+        magnitude == 0L -> return "sem diferença — relógios sincronizados"
         magnitude < 60 -> "$magnitude s"
         magnitude < 3600 -> "${magnitude / 60} min ${magnitude % 60} s"
         magnitude < 86_400 -> "${magnitude / 3600} h ${(magnitude % 3600) / 60} min"
-        else -> "${magnitude / 86_400} days"
+        else -> "${magnitude / 86_400} dias"
     }
-    return if (seconds > 0) "$amount (radio ahead)" else "$amount (radio behind)"
+    return if (seconds > 0) "$amount (rádio adiantado)" else "$amount (rádio atrasado)"
 }
 
 /**
- * This radio's settings as a `meshcore://radio/set` code, for someone
+ * Este rádio's settings as a `meshcore://radio/set` code, for someone
  * joining the mesh. Values come from the radio, not the edit fields, so
- * an unsaved edit is never handed out. TX power is not in it, on purpose
+ * an unsaved edit is never handed out. Potência de transmissão is not in it, on purpose
  * (MESHCORE_PROTOCOL §QR): that is the scanner's legal limit, not the
  * mesh's.
  */
@@ -1204,40 +1215,40 @@ private fun RadioShareDialog(uri: String?, region: String?, onDismiss: () -> Uni
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Share radio settings") },
+        title = { Text("Compartilhar configurações do rádio") },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (qr == null) {
                     Text(
-                        "The radio hasn't reported its hop-hash width, so a code can't say it " +
-                            "yet. Reconnect and try again.",
+                        "O rádio ainda não informou a largura do hash de saltos, por isso o código não pode " +
+                            "incluir esse dado. Reconecte e tente novamente.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 } else {
                     androidx.compose.foundation.Image(
                         qr.asImageBitmap(),
-                        contentDescription = "Radio settings QR",
+                        contentDescription = "QR Code das configurações do rádio",
                         modifier = Modifier.size(280.dp),
                     )
                     Text(
                         if (region != null) {
-                            "Frequency, bandwidth, SF, CR, hop-hash width and region #$region. " +
-                                "Not TX power — that is the scanner's legal limit."
+                            "Frequência, largura de banda, SF, CR, largura do hash de saltos e região nº $region. " +
+                                "A potência de transmissão não é incluída, pois depende do limite legal do dispositivo que fará a leitura."
                         } else {
-                            "Frequency, bandwidth, SF, CR and hop-hash width; no region. " +
-                                "Not TX power — that is the scanner's legal limit."
+                            "Frequência, largura de banda, SF, CR e largura do hash de saltos; sem região. " +
+                                "A potência de transmissão não é incluída, pois depende do limite legal do dispositivo que fará a leitura."
                         },
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Concluído") } },
         dismissButton = {
             if (uri != null) {
                 TextButton(onClick = {
                     clipboard.setText(androidx.compose.ui.text.AnnotatedString(uri))
-                }) { Text("Copy link") }
+                }) { Text("Copiar link") }
             }
         },
     )

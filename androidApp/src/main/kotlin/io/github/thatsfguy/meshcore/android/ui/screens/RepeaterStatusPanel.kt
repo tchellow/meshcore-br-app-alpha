@@ -47,6 +47,10 @@ fun RepeaterStatusPanel(vm: MeshCoreViewModel, keyHex: String) {
     var status by remember(keyHex) { mutableStateOf<RepeaterStatus?>(null) }
     var telemetry by remember(keyHex) { mutableStateOf<List<TelemetryReading>>(emptyList()) }
     val units by vm.unitSystem.collectAsState()
+    val batteryProfileRevision by vm.batteryProfileRevision.collectAsState()
+    val batteryProfile = remember(keyHex, batteryProfileRevision) {
+        vm.batteryProfile(keyHex)
+    }
     var loading by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
 
@@ -54,7 +58,7 @@ fun RepeaterStatusPanel(vm: MeshCoreViewModel, keyHex: String) {
         loading = true
         note = null
         status = vm.repeaterStatus(keyHex)
-        if (status == null) note = "No status reply — logged in and in range?"
+        if (status == null) note = "Sem resposta de status — você entrou como administrador e está ao alcance?"
         loading = false
     }
 
@@ -77,7 +81,7 @@ fun RepeaterStatusPanel(vm: MeshCoreViewModel, keyHex: String) {
             TextButton(
                 enabled = !loading,
                 onClick = { scope.launch { fetchStatus() } },
-            ) { Text("Refresh status") }
+            ) { Text("Atualizar status") }
             TextButton(
                 enabled = !loading,
                 onClick = {
@@ -94,10 +98,10 @@ fun RepeaterStatusPanel(vm: MeshCoreViewModel, keyHex: String) {
                         loading = false
                     }
                 },
-            ) { Text("Fetch telemetry") }
+            ) { Text("Consultar telemetria") }
         }
         if (loading) {
-            SectionSpinner("Waiting for the node…")
+            SectionSpinner("Aguardando resposta do nó…")
             RequestProgressHint(vm, keyHex)
         }
         note?.let { HintText(it) }
@@ -114,28 +118,28 @@ fun RepeaterStatusPanel(vm: MeshCoreViewModel, keyHex: String) {
         status?.let { s ->
             Spacer(Modifier.height(8.dp))
             Text("Status", style = MaterialTheme.typography.titleSmall)
-            StatField("Battery", BatteryLevel.label(s.batteryMillivolts))
-            StatField("Uptime", StatusCodec.formatUptime(s.uptimeSeconds))
-            StatField("Queue length", s.queueLength.toString())
-            StatField("Last RSSI / SNR", "${s.lastRssi} dBm / %.1f dB".format(s.lastSnr))
+            StatField("Battery", BatteryLevel.label(s.batteryMillivolts, batteryProfile))
+            StatField("Tempo ligado", StatusCodec.formatUptime(s.uptimeSeconds))
+            StatField("Tamanho da fila", s.queueLength.toString())
+            StatField("Último RSSI / SNR", "${s.lastRssi} dBm / %.1f dB".format(s.lastSnr))
             // dBm, not dB: an absolute power, like RSSI beside it. SNR
             // is the ratio and keeps dB. (The firmware's own comment
             // says "dBi", which is antenna gain — wrong a third way.)
-            StatField("Noise floor", "${s.noiseFloor} dBm")
-            StatField("Channel utilisation", "%.1f %%".format(s.channelUtilizationPercent))
+            StatField("Nível de ruído", "${s.noiseFloor} dBm")
+            StatField("Utilização do canal", "%.1f %%".format(s.channelUtilizationPercent))
             HorizontalDivider(Modifier.padding(vertical = 6.dp))
-            Text("Packets", style = MaterialTheme.typography.titleSmall)
-            StatField("Received / sent", "${s.packetsReceived} / ${s.packetsSent}")
-            StatField("Flood tx / rx", "${s.floodTx} / ${s.floodRx}")
-            StatField("Direct tx / rx", "${s.directTx} / ${s.directRx}")
-            StatField("Duplicates (direct/flood)", "${s.directDuplicates} / ${s.floodDuplicates}")
-            StatField("Airtime tx / rx", "${s.txAirSeconds}s / ${s.rxAirSeconds}s")
-            StatField("Error events", s.errorEvents.toString())
+            Text("Pacotes", style = MaterialTheme.typography.titleSmall)
+            StatField("Recebidos / enviados", "${s.packetsReceived} / ${s.packetsSent}")
+            StatField("Flood TX / RX", "${s.floodTx} / ${s.floodRx}")
+            StatField("Direto TX / RX", "${s.directTx} / ${s.directRx}")
+            StatField("Duplicados (direto/Flood)", "${s.directDuplicates} / ${s.floodDuplicates}")
+            StatField("Tempo de transmissão TX / RX", "${s.txAirSeconds}s / ${s.rxAirSeconds}s")
+            StatField("Eventos de erro", s.errorEvents.toString())
         }
 
         if (telemetry.isNotEmpty()) {
             HorizontalDivider(Modifier.padding(vertical = 6.dp))
-            Text("Telemetry", style = MaterialTheme.typography.titleSmall)
+            Text("Telemetria", style = MaterialTheme.typography.titleSmall)
             for (t in telemetry) {
                 // Converted for display only; the reading keeps the
                 // unit the sensor encoded.
@@ -143,7 +147,8 @@ fun RepeaterStatusPanel(vm: MeshCoreViewModel, keyHex: String) {
                 StatField(
                     "${t.label} (ch ${t.channel})",
                     when {
-                        BatteryLevel.isSelfBattery(t) -> BatteryLevel.label(BatteryLevel.millivolts(t))
+                        BatteryLevel.isSelfBattery(t) ->
+                            BatteryLevel.label(BatteryLevel.millivolts(t), batteryProfile)
                         unit.isEmpty() -> "%.2f".format(value)
                         else -> "%.2f %s".format(value, unit)
                     },
@@ -152,7 +157,7 @@ fun RepeaterStatusPanel(vm: MeshCoreViewModel, keyHex: String) {
         }
 
         if (status == null && telemetry.isEmpty() && !loading) {
-            HintText("The node has not answered yet.")
+            HintText("O nó ainda não respondeu.")
         }
         Spacer(Modifier.height(24.dp))
     }
@@ -189,7 +194,7 @@ private fun AccessListSection(vm: MeshCoreViewModel, keyHex: String) {
     var note by remember { mutableStateOf<String?>(null) }
 
     Spacer(Modifier.height(12.dp))
-    Text("Access list", style = MaterialTheme.typography.titleSmall)
+    Text("Lista de acesso", style = MaterialTheme.typography.titleSmall)
     ButtonFlowRow {
         TextButton(
             enabled = !loading,
@@ -199,27 +204,27 @@ private fun AccessListSection(vm: MeshCoreViewModel, keyHex: String) {
                     // Binary request, NOT `get acl`. That command is
                     // guarded by `sender_timestamp == 0` in the
                     // firmware, so it only ever answers the serial
-                    // console — over the air the node replied "??: acl",
+                    // console — over the air the node replied "??o: acl",
                     // which read like old firmware rather than a
                     // question it could never have answered.
                     entries = vm.repeaterAccessList(keyHex)
                     if (entries == null) {
-                        note = "No reply. The node only answers this to an admin session — " +
-                            "a read-only login is not enough."
+                        note = "Sem resposta. O nó só responde a esta consulta em uma sessão de administrador — " +
+                            "um acesso somente para leitura não é suficiente."
                     }
                     loading = false
                 }
             },
-        ) { Text("Fetch access list") }
+        ) { Text("Consultar lista de acesso") }
     }
     if (loading) {
-        SectionSpinner("Asking the node…")
+        SectionSpinner("Consultando o nó…")
         RequestProgressHint(vm, keyHex)
     }
     note?.let { HintText(it) }
     entries?.let { list ->
         if (list.isEmpty()) {
-            HintText("The node answered and reported no access-list entries.")
+            HintText("O nó respondeu e informou que não há entradas na lista de acesso.")
         }
         for (entry in list) {
             Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
@@ -274,17 +279,17 @@ private fun NoiseFloorSection(vm: MeshCoreViewModel, keyHex: String) {
     }
 
     Spacer(Modifier.height(12.dp))
-    Text("Noise floor", style = MaterialTheme.typography.titleSmall)
+    Text("Nível de ruído", style = MaterialTheme.typography.titleSmall)
     ButtonFlowRow {
         TextButton(onClick = { watching = !watching }) {
-            Text(if (watching) "Stop watching" else "Watch noise floor")
+            Text(if (watching) "Parar monitoramento" else "Monitorar nível de ruído")
         }
         if (samples.isNotEmpty()) {
-            TextButton(onClick = { samples = emptyList() }) { Text("Clear") }
+            TextButton(onClick = { samples = emptyList() }) { Text("Limpar") }
         }
     }
     if (samples.isEmpty()) {
-        HintText("Polls the node every ${WATCH_INTERVAL_MS / 1000}s while this is on.")
+        HintText("Consulta o nó a cada ${WATCH_INTERVAL_MS / 1000}s enquanto estiver ativado.")
     } else {
         // The unit once, on the leading value — the run below is a
         // shape, and repeating "dBm" on every figure buries it.
@@ -361,26 +366,26 @@ private fun NeighboursSection(vm: MeshCoreViewModel, keyHex: String) {
         val t = vm.repeaterNeighbours(keyHex, offset = offset)
         table = t
         when {
-            t == null -> note = "No reply — in range and logged in?"
+            t == null -> note = "Sem resposta — você está ao alcance e conectado?"
             // A correct request cannot produce this: the node is
             // claiming rows and returning an empty first page. Say it is
             // wrong rather than inviting a retry that cannot help.
             t.isEmptyButNotEmpty ->
-                note = "The node says it knows ${t.total} neighbour(s) but returned an " +
-                    "empty page. That is a rejected request, not a paged table — retrying " +
-                    "will not change it."
+                note = "O nó informa conhecer ${t.total} vizinho(s), mas retornou uma " +
+                    "página vazia. A solicitação foi rejeitada; não é uma tabela paginada — tentar novamente " +
+                    "não vai alterar esse resultado."
             else -> rows = if (offset == 0) t.entries else rows + t.entries
         }
         loading = false
     }
 
     Spacer(Modifier.height(12.dp))
-    Text("Neighbours", style = MaterialTheme.typography.titleSmall)
+    Text("Vizinhos", style = MaterialTheme.typography.titleSmall)
     ButtonFlowRow {
         TextButton(
             enabled = !loading && !probing,
             onClick = { scope.launch { rows = emptyList(); fetch(0) } },
-        ) { Text("Fetch neighbours") }
+        ) { Text("Consultar vizinhos") }
         if (isAdmin) {
             TextButton(
                 enabled = !loading && !probing,
@@ -389,7 +394,7 @@ private fun NeighboursSection(vm: MeshCoreViewModel, keyHex: String) {
                         probing = true
                         note = null
                         if (!vm.probeNeighbours(keyHex)) {
-                            note = "The node did not take the probe."
+                            note = "O nó não aceitou a sondagem."
                         } else {
                             // Replies arrive over the air, one per
                             // repeater that hears it. Measured against a
@@ -404,25 +409,25 @@ private fun NeighboursSection(vm: MeshCoreViewModel, keyHex: String) {
                         probing = false
                     }
                 },
-            ) { Text("Probe") }
+            ) { Text("Sondar") }
         }
         table?.let { t ->
             if (t.isPartial && rows.isNotEmpty()) {
                 TextButton(
                     enabled = !loading && !probing,
                     onClick = { scope.launch { fetch(rows.size) } },
-                ) { Text("Fetch more") }
+                ) { Text("Consultar mais") }
             }
         }
     }
     if (probing) {
-        SectionSpinner("Asking nearby repeaters to answer…")
+        SectionSpinner("Solicitando resposta dos repetidores próximos…")
         // Without this the spinner sits for the better part of a minute
         // with nothing to say why.
-        HintText("They answer over the air; this takes about a minute.")
+        HintText("As respostas chegam pelo rádio; isso leva cerca de um minuto.")
     }
     if (loading && !probing) {
-        SectionSpinner("Asking the node…")
+        SectionSpinner("Consultando o nó…")
         RequestProgressHint(vm, keyHex)
     }
     note?.let { HintText(it) }
@@ -435,10 +440,10 @@ private fun NeighboursSection(vm: MeshCoreViewModel, keyHex: String) {
             // as a finding.
             HintText(
                 if (isAdmin) {
-                    "The node reported no neighbours. Nothing keeps this list current, so " +
-                        "try Probe before believing it."
+                    "O nó informou que não possui vizinhos. Esta lista não é atualizada continuamente; " +
+                        "por isso, execute uma consulta Probe antes de considerar esse resultado definitivo."
                 } else {
-                    "The node reported no neighbours — but nothing keeps this list current."
+                    "O nó informou que não possui vizinhos — mas esta lista não é atualizada continuamente."
                 },
             )
         }
@@ -462,28 +467,26 @@ private fun NeighboursSection(vm: MeshCoreViewModel, keyHex: String) {
         }
         if (rows.isNotEmpty()) {
             if (t.isPartial) {
-                HintText("Showing ${rows.size} of ${t.total} the node knows.")
+                HintText("Exibindo ${rows.size} de ${t.total} vizinhos conhecidos pelo nó.")
             }
-            // Lead with what the table actually contains. "Neighbours"
+            // Lead with what the table actually contains. "Vizinhos"
             // reads as "everyone this node hears", and the firmware
             // records something much narrower — so a short list looks
             // like a bug until you know that.
-            ExpandableHint("Other repeaters heard directly — and only as fresh as their last advert.") {
+            ExpandableHint("Outros repetidores ouvidos diretamente — informação válida até o último anúncio recebido.") {
                 HintText(
-                    "The node records a neighbour only from a repeater's own advert that " +
-                        "arrived at zero hops. Companions, rooms and sensors never appear.",
+                    "O nó registra um vizinho somente quando recebe o anúncio próprio de um repetidor " +
+                        "com zero saltos. Devices companheiros, salas e sensores não aparecem nesta lista.",
                 )
                 HintText(
-                    "Nothing polls and nothing expires, so this is who advertised since the " +
-                        "node booted, not who is in range. Probe makes them answer now.",
+                    "Não há consultas automáticas nem expiração dos registros. A lista mostra quem anunciou desde " +
+                        "a inicialização do nó, e não necessariamente quem está ao alcance agora. O Probe solicita uma resposta imediata.",
                 )
                 HintText(
-                    "A prefix names a node only as far as it goes, so a row can match " +
-                        "more than one contact.",
+                    "Um prefixo identifica um nó apenas até determinado ponto. Por isso, uma linha pode corresponder a mais de um contato.",
                 )
                 HintText(
-                    "The list is what this repeater says it hears, relayed by that " +
-                        "repeater, and heard-ago is on its clock.",
+                    "A lista representa o que este repetidor informa ter ouvido. Os dados são fornecidos pelo próprio repetidor, e o tempo desde a última recepção usa o relógio dele.",
                 )
             }
         }

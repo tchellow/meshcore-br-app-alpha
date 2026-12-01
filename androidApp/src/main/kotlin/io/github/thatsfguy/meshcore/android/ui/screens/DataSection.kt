@@ -36,12 +36,12 @@ fun DataSection(vm: MeshCoreViewModel) {
     var purgeConfirm by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf<String?>(null) }
 
-    Text("Message retention", style = MaterialTheme.typography.labelLarge)
-    ExpandableHint("Deletes old messages from this phone only, in every conversation.") {
+    Text("Retenção de mensagens", style = MaterialTheme.typography.labelLarge)
+    ExpandableHint("Apaga mensagens antigas somente deste celular, em todas as conversas.") {
         DetailText(
-            "Nothing is deleted from anyone else's device. Trimming counts by when a " +
-                "message ARRIVED here, not by the time it claims — a sender's clock " +
-                "shouldn't decide which of your messages survive.",
+            "Nada é apagado dos dispositivos de outras pessoas. A retenção considera quando a " +
+                "mensagem CHEGOU aqui, e não o horário informado por ela — o relógio de quem enviou " +
+                "não deve determinar quais mensagens suas serão mantidas.",
         )
     }
     ChoiceChips(
@@ -54,20 +54,20 @@ fun DataSection(vm: MeshCoreViewModel) {
         scope.launch {
             val removed = vm.applyRetentionNow()
             note = if (removed > 0) {
-                "${policy.label()}. Removed $removed message(s) now."
+                "${policy.label()}. $removed mensagem(ns) removida(s) agora."
             } else {
-                "${policy.label()}. Nothing needed removing."
+                "${policy.label()}. Nenhuma mensagem precisava ser removida."
             }
         }
     }
     note?.let { HintText(it) }
 
     Spacer(Modifier.height(16.dp))
-    Text("Purge local data", style = MaterialTheme.typography.labelLarge)
+    Text("Apagar dados locais", style = MaterialTheme.typography.labelLarge)
     HintText(io.github.thatsfguy.meshcore.presentation.Purge.HINT)
     ButtonFlowRow {
         TextButton(onClick = { purgeConfirm = true }) {
-            Text("Purge local data…", color = MaterialTheme.colorScheme.error)
+            Text("Apagar dados locais…", color = MaterialTheme.colorScheme.error)
         }
     }
 
@@ -96,16 +96,16 @@ private fun PurgeDialog(onDismiss: () -> Unit, onConfirm: (Boolean) -> Unit) {
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Purge local data") },
+        title = { Text("Apagar dados locais") },
         text = {
             Column {
-                Text("This deletes, from this phone only:", style = MaterialTheme.typography.bodyMedium)
+                Text("Isto será apagado somente deste celular:", style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(6.dp))
                 for (line in io.github.thatsfguy.meshcore.presentation.Purge.DELETES) {
                     Text("• $line", style = MaterialTheme.typography.bodySmall)
                 }
                 Spacer(Modifier.height(8.dp))
-                Text("It does NOT delete:", style = MaterialTheme.typography.bodyMedium)
+                Text("Isto NÃO será apagado:", style = MaterialTheme.typography.bodyMedium)
                 for (line in io.github.thatsfguy.meshcore.presentation.Purge.KEEPS) {
                     Text("• $line", style = MaterialTheme.typography.bodySmall)
                 }
@@ -121,7 +121,7 @@ private fun PurgeDialog(onDismiss: () -> Unit, onConfirm: (Boolean) -> Unit) {
                 }
                 if (alsoSecrets) {
                     Text(
-                        io.github.thatsfguy.meshcore.presentation.Purge.secretsWarning("Channel PSKs, repeater passwords and the saved identity seed"),
+                        io.github.thatsfguy.meshcore.presentation.Purge.secretsWarning("chaves PSK dos canais, senhas dos repetidores e a chave de identidade salva"),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -130,7 +130,7 @@ private fun PurgeDialog(onDismiss: () -> Unit, onConfirm: (Boolean) -> Unit) {
                 OutlinedTextField(
                     value = typed,
                     onValueChange = { typed = it },
-                    label = { Text("Type $CONFIRM_WORD to confirm") },
+                    label = { Text("Digite $CONFIRM_WORD para confirmar") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -138,10 +138,10 @@ private fun PurgeDialog(onDismiss: () -> Unit, onConfirm: (Boolean) -> Unit) {
         },
         confirmButton = {
             TextButton(onClick = { onConfirm(alsoSecrets) }, enabled = armed) {
-                Text("Purge", color = MaterialTheme.colorScheme.error)
+                Text("Apagar", color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
 
@@ -149,8 +149,8 @@ private const val CONFIRM_WORD = io.github.thatsfguy.meshcore.presentation.Purge
 
 /** Compact chip label — the full sentence lives in the hint. */
 private fun Retention.Policy.shortLabel(): String = when {
-    !isBounded -> "Forever"
-    mode == Retention.Mode.Days && effectiveValue >= 365 -> "1 year"
-    mode == Retention.Mode.Days -> "${effectiveValue}d"
-    else -> "$effectiveValue msg"
+    !isBounded -> "Para sempre"
+    mode == Retention.Mode.Days && effectiveValue >= 365 -> "1 ano"
+    mode == Retention.Mode.Days -> "${effectiveValue} dias"
+    else -> "$effectiveValue mensagens"
 }

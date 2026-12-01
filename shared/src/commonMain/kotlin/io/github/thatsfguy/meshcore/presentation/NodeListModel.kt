@@ -56,7 +56,7 @@ interface NodeListItem {
 }
 
 /**
- * Where this radio is, for ordering by distance. Null-safe on purpose:
+ * Where este rádio is, for ordering by distance. Null-safe on purpose:
  * a radio with no fix is ordinary, and the model must answer "unknown"
  * rather than measure from the Gulf of Guinea.
  */
@@ -107,10 +107,10 @@ object NodeListModel {
          * favourites — pick any other and you have asked for that key,
          * not for a partial re-sort you did not ask for.
          */
-        Activity("Recent activity"),
+        Activity("Atividade recente"),
 
         /** Freshest advert first; never-heard nodes last. */
-        LastHeard("Last heard"),
+        LastHeard("Ouvido pela última vez"),
 
         /** A–Z, for when you know the name and want it found. */
         Name("Name (A–Z)"),
@@ -121,15 +121,15 @@ object NodeListModel {
          * I get to cheaply right now", which is the question worth
          * asking before sending anything large.
          */
-        Hops("Fewest hops"),
+        Hops("Menos saltos"),
 
         /**
-         * Nearest first, by straight-line distance from this radio's own
+         * Nearest first, by straight-line distance from este rádio's own
          * position. Nodes with no position — or every node, when this
          * radio has none — go last, A–Z. Asked for so a list of heard
          * repeaters can be skimmed for the close ones before adding any.
          */
-        Distance("Nearest"),
+        Distance("Mais próximos"),
     }
 
     /**
@@ -141,9 +141,9 @@ object NodeListModel {
      * the ones actually alive.
      */
     enum class Filter(val label: String) {
-        Favorites("Favourites only"),
-        Unread("Unread only"),
-        ActiveDay("Heard in last 24 h"),
+        Favorites("Somente favoritos"),
+        Unread("Somente não lidos"),
+        ActiveDay("Ouvidos nas últimas 24 h"),
     }
 
     /** How recent an advert has to be for [Filter.ActiveDay]. */

@@ -85,11 +85,11 @@ object Reachability {
         /** Two or three words for a list row; null when there is nothing to say. */
         val short: String?
             get() = when (state) {
-                State.TwoWay -> "Two-way"
-                State.TwoWayBefore -> "Two-way before"
-                State.TheyHeardYou -> "They've heard you"
-                State.HeardOnly -> "Heard only"
-                State.NoAnswer -> "No answer yet"
+                State.TwoWay -> "Comunicação bidirecional"
+                State.TwoWayBefore -> "Já houve comunicação bidirecional"
+                State.TheyHeardYou -> "O nó recebeu seu sinal"
+                State.HeardOnly -> "Somente recebido"
+                State.NoAnswer -> "Sem resposta"
                 State.Unknown -> null
             }
 
@@ -102,23 +102,23 @@ object Reachability {
         val age = e.confirmedAt?.let { (nowSeconds - it).coerceAtLeast(0) }
         return when {
             age != null && age <= FRESH_SECONDS ->
-                Verdict(State.TwoWay, "Two-way · confirmed ${RelativeTime.ago(age)}")
+                Verdict(State.TwoWay, "Comunicação bidirecional · confirmada ${RelativeTime.ago(age)}")
             e.repeatsUs ->
-                Verdict(State.TwoWay, "Two-way · repeats your messages")
+                Verdict(State.TwoWay, "Comunicação bidirecional · retransmite suas mensagens")
             age != null ->
-                Verdict(State.TwoWayBefore, "Two-way before · last confirmed ${RelativeTime.ago(age)}")
+                Verdict(State.TwoWayBefore, "Já houve comunicação bidirecional · última confirmação ${RelativeTime.ago(age)}")
             e.routeFromThem ->
                 Verdict(
                     State.TheyHeardYou,
-                    "They've heard you · they sent a route back, but nothing you sent has been " +
-                        "confirmed yet",
+                    "O nó recebeu seu sinal · enviou uma rota de volta, mas nada do que você enviou foi " +
+                        "confirmado até agora",
                 )
             e.heardThem && e.tried ->
-                Verdict(State.HeardOnly, "Heard only · nothing you've sent has reached them")
+                Verdict(State.HeardOnly, "Somente recebido · nada do que você enviou chegou ao nó")
             e.heardThem ->
-                Verdict(State.HeardOnly, "Heard only · nothing shows they can hear you")
+                Verdict(State.HeardOnly, "Somente recebido · não há indicação de que o nó consiga receber seus sinais")
             e.tried ->
-                Verdict(State.NoAnswer, "No answer yet · nothing you've sent has been confirmed")
+                Verdict(State.NoAnswer, "Sem resposta · nada do que você enviou foi confirmado")
             else -> Verdict(State.Unknown, "")
         }
     }
@@ -139,12 +139,12 @@ object Reachability {
      */
     fun addWarning(hops: Int?, distance: String?): String {
         val where = listOfNotNull(
-            hops?.let { if (it == 1) "1 hop" else "$it hops" },
-            distance?.let { "$it away" },
+            hops?.let { if (it == 1) "1 salto" else "$it saltos" },
+            distance?.let { "a $it de distância" },
         ).joinToString(", ")
-        return (if (where.isEmpty()) "Nothing" else "This node is $where, and nothing") +
-            " shows it can hear you. Nodes this far away often can't be reached, and their " +
-            "owners have to add you too before a direct message gets through."
+        return (if (where.isEmpty()) "Nada" else "Este nó está a $where, e nada") +
+            " indica que ele consegue receber seus sinais. Nós tão distantes muitas vezes não podem ser alcançados, e seus " +
+            "proprietários também precisam adicionar você para que uma mensagem direta chegue."
     }
 
     /**
@@ -158,16 +158,16 @@ object Reachability {
     fun describeCheck(outHops: List<String>?, inHops: List<String>?, asksPermission: Boolean): String {
         if (outHops == null || inHops == null) {
             return if (asksPermission) {
-                "No answer. That doesn't mean they can't hear you: most radios only answer " +
-                    "this check if their owner allows it, and they must have added you. " +
-                    "A message they confirm (✓✓) is proof."
+                "Sem resposta. Isso não significa que o nó não consiga receber seus sinais: a maioria dos rádios só responde " +
+                    "a esta consulta quando o proprietário permite, e ele também precisa ter adicionado você. " +
+                    "Uma mensagem confirmada por ele (✓✓) é uma prova de comunicação."
             } else {
-                "No answer. They may not hear you, or the answer was lost on the way back. " +
-                    "Try again in a minute."
+                "Sem resposta. O nó pode não ter recebido seu sinal ou a resposta pode ter sido perdida no caminho de volta. " +
+                    "Tente novamente em um minuto."
             }
         }
         fun route(hops: List<String>) =
-            if (hops.isEmpty()) "directly" else "through " + hops.joinToString(", ")
-        return "Two-way. Your messages reach them ${route(outHops)}; theirs reach you ${route(inHops)}."
+            if (hops.isEmpty()) "diretamente" else "por meio de " + hops.joinToString(", ")
+        return "Comunicação bidirecional. Suas mensagens chegam ao nó ${route(outHops)}; as mensagens dele chegam até você ${route(inHops)}."
     }
 }

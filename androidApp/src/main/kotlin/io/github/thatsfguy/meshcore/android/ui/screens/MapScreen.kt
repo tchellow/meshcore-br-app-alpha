@@ -1,24 +1,33 @@
 package io.github.thatsfguy.meshcore.android.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Button
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.delay
 import androidx.navigation.NavController
 import io.github.thatsfguy.meshcore.android.platform.NodeMarkers
 import io.github.thatsfguy.meshcore.android.storage.ContactEntity
+import io.github.thatsfguy.meshcore.android.storage.MessageRepository
 import io.github.thatsfguy.meshcore.android.ui.MeshCoreViewModel
 import io.github.thatsfguy.meshcore.presentation.LinkQuality
 import io.github.thatsfguy.meshcore.presentation.NeighbourEndpoint
@@ -51,6 +60,7 @@ fun MapScreen(vm: MeshCoreViewModel, nav: NavController) {
     val contacts by vm.dbContacts.collectAsState()
     val self by vm.selfInfo.collectAsState()
     val neighbours by vm.neighbourRecords.collectAsState()
+    val mapFocusRequest by vm.mapFocusRequest.collectAsState()
 
     var showLabels by remember { mutableStateOf(true) }
     var fitRequest by remember { mutableIntStateOf(0) }
@@ -67,6 +77,27 @@ fun MapScreen(vm: MeshCoreViewModel, nav: NavController) {
     val located = contacts
         .filter { isPlausiblePosition(it.latitude, it.longitude) }
         .filter { typeFilter.isEmpty() || it.type in typeFilter }
+
+    LaunchedEffect(mapFocusRequest, contacts, typeFilter) {
+        val key = mapFocusRequest ?: return@LaunchedEffect
+        val target = contacts.firstOrNull { it.keyHex == key }
+        if (target == null) {
+            vm.clearMapFocusRequest(key)
+            vm.transientMessage.value = "Este nó não está disponível na lista de contatos."
+            return@LaunchedEffect
+        }
+        if (!isPlausiblePosition(target.latitude, target.longitude)) {
+            vm.clearMapFocusRequest(key)
+            vm.transientMessage.value = "Este nó ainda não anunciou uma localização GPS."
+            return@LaunchedEffect
+        }
+        if (typeFilter.isNotEmpty() && target.type !in typeFilter) {
+            // The selected node must be visible even when the user had a
+            // restrictive type filter saved on the map.
+            typeFilter = emptySet()
+            vm.prefs.mapTypeFilter = emptySet()
+        }
+    }
 
     // Links are resolved against EVERY contact, not the filtered pins:
     // a neighbour hidden by the type filter is still a node we know, and
@@ -94,34 +125,34 @@ fun MapScreen(vm: MeshCoreViewModel, nav: NavController) {
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Map",
+                title = "Mapa",
                 vm = vm,
-                subtitle = "${located.size} nodes with GPS · tiles load over HTTP",
+                subtitle = "${located.size} nós com GPS · mapas carregados via HTTP",
                 menuActions = listOfNotNull(
-                    MenuAction("Show labels", checked = showLabels) { showLabels = !showLabels },
-                    MenuAction("Fit all nodes") { fitRequest++ },
-                    linksFor?.let { MenuAction("Hide neighbour links") { linksFor = null } },
+                    MenuAction("Mostrar nomes", checked = showLabels) { showLabels = !showLabels },
+                    MenuAction("Enquadrar todos os nós") { fitRequest++ },
+                    linksFor?.let { MenuAction("Ocultar conexões dos vizinhos") { linksFor = null } },
                     MenuAction(
-                        "Only contacts",
+                        "Somente contatos",
                         checked = io.github.thatsfguy.meshcore.protocol.Codes.ADV_TYPE_CHAT in typeFilter,
                     ) { toggleType(io.github.thatsfguy.meshcore.protocol.Codes.ADV_TYPE_CHAT) },
                     MenuAction(
-                        "Only repeaters",
+                        "Somente repetidores",
                         checked = io.github.thatsfguy.meshcore.protocol.Codes.ADV_TYPE_REPEATER in typeFilter,
                     ) { toggleType(io.github.thatsfguy.meshcore.protocol.Codes.ADV_TYPE_REPEATER) },
                     MenuAction(
-                        "Only rooms",
+                        "Somente salas",
                         checked = io.github.thatsfguy.meshcore.protocol.Codes.ADV_TYPE_ROOM in typeFilter,
                     ) { toggleType(io.github.thatsfguy.meshcore.protocol.Codes.ADV_TYPE_ROOM) },
-                    MenuAction("Load tiles (network)", checked = tilesEnabled) {
+                    MenuAction("Carregar mapas pela internet", checked = tilesEnabled) {
                         tilesEnabled = !tilesEnabled
                         vm.prefs.mapTilesEnabled = tilesEnabled
                     },
-                    MenuAction("Clear tile cache") {
+                    MenuAction("Limpar cache dos mapas") {
                         runCatching {
                             java.io.File(context.cacheDir, "osmdroid-tiles").deleteRecursively()
                         }
-                        vm.transientMessage.value = "Tile cache cleared"
+                        vm.transientMessage.value = "Cache dos mapas limpo"
                     },
                 ),
             )
@@ -130,7 +161,7 @@ fun MapScreen(vm: MeshCoreViewModel, nav: NavController) {
         if (located.isEmpty()) {
             EmptyHint(
                 modifier = Modifier.padding(padding),
-                text = "No nodes with advertised GPS yet.\nNodes appear here once their adverts include a location.",
+                text = "Nenhum nó anunciou sua localização GPS ainda.\nOs nós aparecerão aqui quando seus anúncios incluírem uma localização.",
             )
             return@Scaffold
         }
@@ -155,10 +186,19 @@ fun MapScreen(vm: MeshCoreViewModel, nav: NavController) {
                 }
             }
         }
+        LaunchedEffect(mapFocusRequest, mapView, contacts, typeFilter) {
+            val key = mapFocusRequest ?: return@LaunchedEffect
+            val target = contacts.firstOrNull { it.keyHex == key } ?: return@LaunchedEffect
+            if (!isPlausiblePosition(target.latitude, target.longitude)) return@LaunchedEffect
+            if (typeFilter.isNotEmpty() && target.type !in typeFilter) return@LaunchedEffect
+            mapView.controller.setZoom(14.0)
+            mapView.controller.setCenter(GeoPoint(target.latitude!!, target.longitude!!))
+            selectedKey = target.keyHex
+            vm.clearMapFocusRequest(key)
+        }
         // A saved camera counts as "already fitted" — only an explicit
-        // "Fit all nodes" from the menu overrides the user's view.
+        // "Enquadrar todos os nós" from the menu overrides the user's view.
         var lastFitHandled by remember { mutableIntStateOf(if (savedCamera != null) 0 else -1) }
-
         DisposableEffect(Unit) {
             onDispose {
                 val center = mapView.mapCenter
@@ -214,8 +254,8 @@ fun MapScreen(vm: MeshCoreViewModel, nav: NavController) {
                         markerFor(
                             map, p,
                             type = 0, isSelf = true,
-                            label = if (showLabels) (self?.name ?: "This node") else null,
-                            title = "This node (${self?.name ?: "me"})",
+                            label = if (showLabels) (self?.name ?: "Este nó") else null,
+                            title = "Este nó (${self?.name ?: "eu"})",
                         ),
                     )
                 }
@@ -260,6 +300,7 @@ fun MapScreen(vm: MeshCoreViewModel, nav: NavController) {
                 map.invalidate()
             },
         )
+
         }
     }
 
@@ -276,7 +317,11 @@ fun MapScreen(vm: MeshCoreViewModel, nav: NavController) {
                 onToggleLinks = { linksFor = if (linksFor == key) null else key },
                 onOpenNode = {
                     selectedKey = null
-                    nav.navigate("repeater/$key")
+                    if (contact.type == io.github.thatsfguy.meshcore.protocol.Codes.ADV_TYPE_CHAT) {
+                        nav.navigate(conversationRoute(MessageRepository.KIND_DM, key))
+                    } else {
+                        nav.navigate("repeater/$key")
+                    }
                 },
                 onDismiss = { selectedKey = null },
             )

@@ -107,7 +107,7 @@ class RegionAdminTest {
         // v1.15.0's CommonCLI has no flood.max.unscoped.
         assertEquals(false, RegionAdmin.supportsHopLimit("v1.15.0-dee3e26 (Build: 1-Apr-2026)"))
         assertEquals(false, RegionAdmin.supportsHopLimit("v1.9.1"))
-        assertNull(RegionAdmin.supportsHopLimit("??: ver"))
+        assertNull(RegionAdmin.supportsHopLimit("??o: ver"))
         assertNull(RegionAdmin.supportsHopLimit(null))
     }
 

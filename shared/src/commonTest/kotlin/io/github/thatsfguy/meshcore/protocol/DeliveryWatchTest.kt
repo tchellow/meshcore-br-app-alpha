@@ -42,6 +42,7 @@ class DeliveryWatchTest {
         val watch = DeliveryWatch()
         val attempts = setOf(0x1111L, 0x2222L, 0x3333L)
         watch.record(0x1111)
+        assertEquals(0x1111L, watch.awaitMatching(attempts, timeoutMs = 0))
         assertTrue(watch.awaitAny(attempts, timeoutMs = 0))
     }
 
@@ -70,6 +71,7 @@ class DeliveryWatchTest {
         // returned true. This is the case that must say no.
         val watch = DeliveryWatch()
         watch.record(0x1234)
+        assertEquals(null, watch.awaitMatching(setOf(0x9999), timeoutMs = 0))
         assertFalse(watch.awaitAny(setOf(0x9999), timeoutMs = 0))
     }
 

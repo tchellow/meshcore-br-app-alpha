@@ -13,7 +13,7 @@ import io.github.thatsfguy.meshcore.protocol.TelemetryReading
  * only the ACL). Signing in is what puts a radio in that table — but the
  * entry is saved to flash and never expires, and the firmware has no
  * logout. So "signed in" in this app is not the gate: a node that has
- * ever had this radio answers it, whatever any app on it thinks.
+ * ever had este rádio answers it, whatever any app on it thinks.
  *
  * That was learned the hard way on 2026-10-08. SpartaMI returned nothing
  * until signed in, which read as "telemetry needs a login", and 0.10.14
@@ -28,19 +28,19 @@ import io.github.thatsfguy.meshcore.protocol.TelemetryReading
  * flags, and has no client table or sign-in to repair with.
  */
 sealed class TelemetryFetch(val message: String?) {
-    data object NotConnected : TelemetryFetch("Not connected to a radio.")
+    data object NotConnected : TelemetryFetch("Nenhum rádio conectado.")
 
     /**
-     * No reply. [clientTable] true means route repair was tried too, so
-     * what is left is reach, or a node that has never had this radio.
+     * Sem resposta. [clientTable] true means route repair was tried too, so
+     * what is left is reach, or a node that has never had este rádio.
      */
     class NoAnswer(clientTable: Boolean) : TelemetryFetch(
         if (clientTable) {
-            "No reply, even after repairing the route. The node may be out of reach, or may " +
-                "not know this radio — sign in from its admin screen once and it will."
+            "Sem resposta, mesmo após tentar recuperar a rota. O nó pode estar fora de alcance ou pode " +
+                "não conhecer este rádio. Faça login uma vez na tela de administração do nó para cadastrá-lo."
         } else {
-            "No reply. The node may publish no telemetry, or may not grant this device " +
-                "permission to read it."
+            "Sem resposta. O nó pode não disponibilizar telemetria ou pode não conceder a este dispositivo " +
+                "permissão para consultá-la."
         },
     )
 

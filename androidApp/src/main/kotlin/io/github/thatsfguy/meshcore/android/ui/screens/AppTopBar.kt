@@ -57,6 +57,7 @@ fun AppTopBar(
     nav: NavController? = null,
     subtitle: String? = null,
     info: (@Composable () -> Unit)? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     TopAppBar(
@@ -87,7 +88,7 @@ fun AppTopBar(
         navigationIcon = {
             if (nav != null) {
                 IconButton(onClick = { nav.popBackStack() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Voltar")
                 }
             }
         },
@@ -114,7 +115,7 @@ fun AppTopBar(
                             },
                             trailingIcon = {
                                 if (action.checked == true) {
-                                    Icon(Icons.Filled.Check, contentDescription = "Enabled")
+                                    Icon(Icons.Filled.Check, contentDescription = "Ativado")
                                 }
                             },
                             onClick = {
@@ -126,6 +127,9 @@ fun AppTopBar(
                 }
             }
         },
+        colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+            containerColor = containerColor,
+        ),
     )
 }
 
@@ -142,15 +146,15 @@ fun ConnectionInfoChip(vm: MeshCoreViewModel) {
 
     val (dotColor, text) = when {
         engineState == EngineState.Ready && plaintext ->
-            MaterialTheme.colorScheme.error to "⚠ TCP unencrypted"
+            MaterialTheme.colorScheme.error to "⚠ TCP sem criptografia"
         engineState == EngineState.Ready ->
             Color(0xFF43A047) to (self?.name ?: "Connected")
         engineState == EngineState.Handshaking ->
-            Color(0xFFFFB300) to "Handshake…"
+            Color(0xFFFFB300) to "Negociando conexão…"
         engineState == EngineState.Connecting ->
-            Color(0xFFFFB300) to "Connecting…"
+            Color(0xFFFFB300) to "Conectando…"
         else ->
-            MaterialTheme.colorScheme.outline to "Offline"
+            MaterialTheme.colorScheme.outline to "Desconectado"
     }
 
     Row(

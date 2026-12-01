@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
  * the air: the firmware guards that command with `sender_timestamp == 0`
  * — true only for the serial console — and writes its output with
  * `Serial.println`, leaving `reply[0] = 0`. Remotely the node answered
- * "??: acl", which reads like firmware too old to support the feature
+ * "??o: acl", which reads like firmware too old to support the feature
  * rather than a question it was never able to answer. Same shape as the
  * neighbours bug: a plausible failure from the wrong mechanism.
  *

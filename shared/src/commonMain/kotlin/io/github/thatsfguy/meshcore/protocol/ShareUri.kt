@@ -67,7 +67,7 @@ object ShareUri {
      *
      * Deliberately NOT carried:
      *
-     *  - **TX power.** Every other field is "match this or you are not
+     *  - **Potência de transmissão.** Every other field is "match this or you are not
      *    on the mesh". Power is not — it is the local legal limit and
      *    what the hardware can do. Shipping it in a code means one
      *    person's jurisdiction propagates to everyone who scans.

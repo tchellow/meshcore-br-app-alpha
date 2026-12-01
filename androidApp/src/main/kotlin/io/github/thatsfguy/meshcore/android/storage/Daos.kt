@@ -24,8 +24,28 @@ data class ChannelSender(val name: String, val messageCount: Int, val lastSeenAt
  */
 data class PathSummary(val contactKey: String, val lastWorkedAt: Long, val lastUsedAt: Long, val attempts: Int)
 
+/** The fields needed to show the latest real received SNR beside a node. */
+data class ReceivedSignalSample(
+    val kind: String,
+    val peerKey: String,
+    val snr: Double?,
+    val hops: Int?,
+    val arrivalPathHex: String?,
+    val arrivalHashWidth: Int?,
+    val receivedAt: Long,
+)
+
 @Dao
 interface MessageDao {
+
+    /** Recent inbound signal readings; no message bodies are loaded for the node list. */
+    @Query(
+        "SELECT kind, peerKey, snr, hops, arrivalPathHex, arrivalHashWidth, receivedAt " +
+            "FROM messages WHERE selfKey = :selfKey AND outgoing = 0 AND snr IS NOT NULL " +
+            "AND receivedAt >= :sinceMs " +
+            "ORDER BY receivedAt DESC LIMIT 1000",
+    )
+    fun observeReceivedSignalSamples(selfKey: String, sinceMs: Long): Flow<List<ReceivedSignalSample>>
 
     /**
      * The routes of messages received since [sinceMs] — one hop hash per
@@ -147,8 +167,17 @@ interface MessageDao {
     )
     fun latestPerThread(selfKey: String): Flow<List<MessageEntity>>
 
-    @Query("UPDATE messages SET status = :status WHERE selfKey = :selfKey AND ackHash = :ackHash")
+    @Query(
+        "UPDATE messages SET status = :status, ackHash = :ackHash " +
+            "WHERE selfKey = :selfKey AND outgoing = 1 AND (" +
+            "ackHash = :ackHash OR id IN (" +
+            "SELECT messageId FROM message_ack_hashes " +
+            "WHERE selfKey = :selfKey AND ackHash = :ackHash))",
+    )
     suspend fun updateStatusByAck(selfKey: String, ackHash: Long, status: Int): Int
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAckHash(entity: MessageAckHashEntity): Long
 
     @Query("UPDATE messages SET status = :status, ackHash = :ackHash WHERE id = :id")
     suspend fun updateResult(id: Long, status: Int, ackHash: Long?)
@@ -552,7 +581,7 @@ interface PathHistoryDao {
     )
     fun summaries(selfKey: String): Flow<List<PathSummary>>
 
-    /** Every row for this radio — the repair pass reads them all once. */
+    /** Every row for este rádio — the repair pass reads them all once. */
     @Query("SELECT * FROM path_history WHERE selfKey = :selfKey")
     suspend fun allOnce(selfKey: String): List<PathHistoryEntity>
 
@@ -607,7 +636,7 @@ interface NeighbourDao {
     suspend fun upsertAll(rows: List<NeighbourEntity>)
 
     /**
-     * Every repeater's rows for this radio, strongest first.
+     * Every repeater's rows for este rádio, strongest first.
      *
      * All of them, not one repeater's: the map draws from this and the
      * whole store is a few dozen rows — a repeater commonly reports two

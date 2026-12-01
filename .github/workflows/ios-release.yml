@@ -126,7 +126,7 @@ jobs:
         run: |
           APP="build/Build/Products/Release-iphoneos/iosApp.app"
           test -d "$APP" || { echo "no .app produced at $APP"; exit 1; }
-          IPA="MeshCoreHardened-iOS-${VERSION_NAME}-unsigned.ipa"
+          IPA="MeshCoreBR-Alpha-iOS-${VERSION_NAME}-unsigned.ipa"
           rm -rf Payload && mkdir Payload
           cp -R "$APP" Payload/
           zip -qry "$IPA" Payload
@@ -135,7 +135,7 @@ jobs:
       - name: Create GitHub release
         uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228 # v3.0.2
         with:
-          name: MeshCore Hardened for iOS ${{ env.VERSION_NAME }}
+          name: MeshCore BR Alpha for iOS ${{ env.VERSION_NAME }}
           body: ${{ env.NOTES }}
           make_latest: false
           files: |

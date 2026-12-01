@@ -80,7 +80,7 @@ object ChannelScopeJoin {
             } else {
                 ", scoped to #${outcome.region}"
             }
-        is Outcome.AlreadyScoped -> ", already scoped to #${outcome.region}"
+        is Outcome.AlreadyScoped -> ", já configurado para a região #${outcome.region}"
         is Outcome.Conflict ->
             " — the code scopes it to #${outcome.codeRegion}, but you have it on " +
                 "#${outcome.localRegion}. Change it in Settings → Channels if that's wrong."

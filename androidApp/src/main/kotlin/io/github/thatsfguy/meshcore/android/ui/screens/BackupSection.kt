@@ -60,7 +60,7 @@ fun BackupSection(vm: MeshCoreViewModel) {
         scope.launch {
             val parsed = vm.readBackupFile(uri)
             if (parsed == null) {
-                note = "That file isn't a MeshCore Hardened backup (or is from a newer version)."
+                note = "Este arquivo não é um backup MeshCore BR Alpha válido ou foi criado em uma versão mais recente."
             } else {
                 importPreview = parsed
             }
@@ -68,12 +68,12 @@ fun BackupSection(vm: MeshCoreViewModel) {
     }
 
     HintText(
-        "A backup is an ordinary file. It leaves the Keystore and every protection this " +
-            "phone gives it, so what goes in is a decision, not a default.",
+        "Um backup é um arquivo comum. Ele fica fora do Keystore e de todas as proteções que este " +
+            "celular oferece. Por isso, o conteúdo incluído deve ser uma escolha consciente.",
     )
     ButtonFlowRow {
-        TextButton(onClick = { exportPrompt = true }) { Text("Export configuration…") }
-        TextButton(onClick = { openFile.launch(arrayOf("*/*")) }) { Text("Import configuration…") }
+        TextButton(onClick = { exportPrompt = true }) { Text("Exportar configuração…") }
+        TextButton(onClick = { openFile.launch(arrayOf("*/*")) }) { Text("Importar configuração…") }
     }
     note?.let { HintText(it) }
 
@@ -86,7 +86,7 @@ fun BackupSection(vm: MeshCoreViewModel) {
                 scope.launch {
                     val text = vm.buildBackup(passphrase)
                     if (text == null) {
-                        note = "Couldn't build the backup."
+                        note = "Não foi possível criar o backup."
                     } else {
                         pendingExport = text
                         createFile.launch(ConfigBackupRepository.suggestedFileName(vm.nowSeconds()))
@@ -123,13 +123,13 @@ private fun ExportDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Export configuration") },
+        title = { Text("Exportar configuração") },
         text = {
             Column {
                 Text(
-                    "Always included: your settings, region names, and your contact list — " +
-                        "names and public keys. That is a map of who you talk to. Keep the " +
-                        "file somewhere you'd keep that.",
+                    "Sempre incluídos: suas configurações, nomes das regiões e lista de contatos — " +
+                        "nomes e chaves públicas. Essas informações revelam com quem você se comunica. Guarde o " +
+                        "arquivo em um local seguro.",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 Spacer(Modifier.height(12.dp))
@@ -139,22 +139,22 @@ private fun ExportDialog(
                         onCheckedChange = { includeSecrets = it },
                         enabled = canEncrypt,
                     )
-                    Text("Include channel keys and passwords")
+                    Text("Incluir chaves dos canais e senhas")
                 }
                 if (!canEncrypt) {
                     Text(
-                        "This build has no authenticated cipher available, so an encrypted " +
-                            "backup can't be written. Settings-only export still works.",
+                        "Esta versão não possui um algoritmo de criptografia autenticada disponível. Por isso, um " +
+                            "backup criptografado não pode ser criado. A exportação somente das configurações continua disponível.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
                 if (includeSecrets) {
                     Text(
-                        "These are encrypted with your passphrase and nothing else. Anyone " +
-                            "who has the file and guesses the passphrase can read every " +
-                            "channel you're in and log into every repeater you administer. " +
-                            "There is no recovery if you forget it.",
+                        "Esses dados são protegidos apenas pela sua frase secreta. Qualquer pessoa " +
+                            "que tiver o arquivo e descobrir a frase secreta poderá acessar todos os " +
+                            "canais dos quais você participa e entrar em todos os repetidores que administra. " +
+                            "Não há como recuperar os dados se você esquecer essa frase.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -162,7 +162,7 @@ private fun ExportDialog(
                     OutlinedTextField(
                         value = passphrase,
                         onValueChange = { passphrase = it },
-                        label = { Text("Passphrase (min ${ConfigBackup.MIN_PASSPHRASE_LENGTH})") },
+                        label = { Text("Frase secreta (mín. ${ConfigBackup.MIN_PASSPHRASE_LENGTH})") },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         modifier = Modifier.fillMaxWidth(),
@@ -170,7 +170,7 @@ private fun ExportDialog(
                     OutlinedTextField(
                         value = confirm,
                         onValueChange = { confirm = it },
-                        label = { Text("Confirm passphrase") },
+                        label = { Text("Confirmar frase secreta") },
                         singleLine = true,
                         isError = confirm.isNotEmpty() && confirm != passphrase,
                         visualTransformation = PasswordVisualTransformation(),
@@ -183,9 +183,9 @@ private fun ExportDialog(
             TextButton(
                 onClick = { onExport(if (includeSecrets) passphrase else null) },
                 enabled = !includeSecrets || passphraseOk,
-            ) { Text(if (includeSecrets) "Export with secrets" else "Export settings only") }
+            ) { Text(if (includeSecrets) "Exportar com dados secretos" else "Exportar somente configurações") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
 
@@ -213,38 +213,38 @@ private fun ImportDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Restore from backup") },
+        title = { Text("Restaurar do backup") },
         text = {
             Column {
                 Text(
-                    "Contains ${parsed.plain.settings.size} setting(s), " +
-                        "${parsed.plain.contacts.size} contact(s), " +
-                        "${parsed.plain.channels.size} channel(s), " +
-                        "${parsed.plain.regions.size} region(s)" +
-                        if (parsed.hasSecrets) ", plus an encrypted section." else ".",
+                    "Contém ${parsed.plain.settings.size} configuração(ões), " +
+                        "${parsed.plain.contacts.size} contato(s), " +
+                        "${parsed.plain.channels.size} canal(is), " +
+                        "${parsed.plain.regions.size} região(ões)" +
+                        if (parsed.hasSecrets) ", além de uma seção criptografada." else ".",
                     style = MaterialTheme.typography.bodySmall,
                 )
                 if (differentRadio) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "This backup was made on a different radio. Restoring contacts or " +
-                            "channels will write them onto the radio connected now.",
+                        "Este backup foi criado em outro rádio. Restaurar contatos ou " +
+                            "canais gravará esses dados no rádio conectado atualmente.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
                 Spacer(Modifier.height(8.dp))
-                CheckRow("Settings", settings) { settings = it }
-                CheckRow("Regions", regions) { regions = it }
-                CheckRow("Channels (writes to the radio)", channels) { channels = it }
-                CheckRow("Contacts (writes to the radio)", contacts) { contacts = it }
+                CheckRow("Configurações", settings) { settings = it }
+                CheckRow("Regiões", regions) { regions = it }
+                CheckRow("Canais (grava no rádio)", channels) { channels = it }
+                CheckRow("Contatos (grava no rádio)", contacts) { contacts = it }
                 if (parsed.hasSecrets) {
-                    CheckRow("Channel keys and passwords", wantSecrets) { wantSecrets = it }
+                    CheckRow("Chaves e senhas dos canais", wantSecrets) { wantSecrets = it }
                     if (wantSecrets) {
                         OutlinedTextField(
                             value = passphrase,
                             onValueChange = { passphrase = it },
-                            label = { Text("Passphrase") },
+                            label = { Text("Frase secreta") },
                             singleLine = true,
                             visualTransformation = PasswordVisualTransformation(),
                             modifier = Modifier.fillMaxWidth(),
@@ -254,7 +254,7 @@ private fun ImportDialog(
                 if (channels || contacts) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Writing to the radio can't be undone from here.",
+                        "As alterações gravadas no rádio não poderão ser desfeitas por aqui.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -273,9 +273,9 @@ private fun ImportDialog(
                     ),
                     passphrase.ifBlank { null },
                 )
-            }) { Text("Restore") }
+            }) { Text("Restaurar") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
     )
 }
 

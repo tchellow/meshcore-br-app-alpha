@@ -32,7 +32,7 @@ class RegionPanelTest {
         assertNull(RegionPanel.refusal("region save", "OK"))
         assertTrue(RegionPanel.refusal("region save", null)!!.startsWith("No reply"))
         assertTrue(RegionPanel.refusal("region save", "Err - not empty")!!.contains("Err - not empty"))
-        assertTrue(RegionPanel.refusal("region def mi", "??: region")!!.endsWith("(it needs firmware 1.16 or newer)"))
+        assertTrue(RegionPanel.refusal("region def mi", "??o: region")!!.endsWith("(it needs firmware 1.16 or newer)"))
     }
 
     @Test

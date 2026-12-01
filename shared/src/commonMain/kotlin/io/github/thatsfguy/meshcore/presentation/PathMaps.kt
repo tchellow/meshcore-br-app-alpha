@@ -16,7 +16,7 @@ import io.github.thatsfguy.meshcore.util.hexToBytesOrNull
 object PathMaps {
 
     private fun positioned(contacts: Collection<Contact>) =
-        contacts.map { PathGeometry.PositionedContact(it.publicKeyHex, it.name, it.latitude, it.longitude) }
+        contacts.map { PathGeometry.PositionedContact(it.publicKeyHex, it.name, it.latitude, it.longitude, it.type) }
 
     private fun hopWaypoint(hop: PathGeometry.HopPoint) = PathSketch.Waypoint(
         label = hop.name ?: hop.hashHex,
@@ -24,9 +24,10 @@ object PathMaps {
         longitude = hop.longitude,
         unidentifiedReason = hop.gap?.takeIf { it != PathGeometry.Gap.NoPosition }?.let { PathGeometry.gapReason(it) },
         isEndpoint = false,
+        nodeType = hop.type,
     )
 
-    /** Sender → each repeater → this radio, for an inbound message with a recorded route; else null. */
+    /** Sender → each repeater → este rádio, for an inbound message with a recorded route; else null. */
     fun arrival(
         m: BookMessage,
         senderLabel: String,
@@ -42,14 +43,14 @@ object PathMaps {
         val peer = m.threadKey.substringAfter('|')
         val sender = contacts.firstOrNull { it.publicKeyHex.equals(peer, ignoreCase = true) }
         val chain = buildList {
-            add(PathSketch.Waypoint(senderLabel, sender?.latitude, sender?.longitude, null, true))
+            add(PathSketch.Waypoint(senderLabel, sender?.latitude, sender?.longitude, null, true, sender?.type))
             plot.hops.forEach { add(hopWaypoint(it)) }
-            add(PathSketch.Waypoint(selfName.ifBlank { "This radio" }, selfLatitude, selfLongitude, null, true))
+            add(PathSketch.Waypoint(selfName.ifBlank { "Este rádio" }, selfLatitude, selfLongitude, null, true))
         }
         return PathSketch.build(chain).takeUnless { it.isEmpty }
     }
 
-    /** This radio → each repeater → [dest], along its stored route; null when it floods. */
+    /** Este rádio → each repeater → [dest], along its stored route; null when it floods. */
     fun storedRoute(
         dest: Contact,
         contacts: Collection<Contact>,
@@ -60,9 +61,10 @@ object PathMaps {
         if (dest.storedPath.isEmpty()) return null
         val plot = PathGeometry.plot(dest.storedPath, dest.pathInfo.hashWidth, positioned(contacts))
         val chain = PathSketch.outboundChain(
-            selfName.ifBlank { "This radio" }, selfLatitude, selfLongitude,
+            selfName.ifBlank { "Este rádio" }, selfLatitude, selfLongitude,
             plot.hops, dest.publicKeyHex, dest.name.ifBlank { dest.publicKeyHex.take(12) },
             dest.latitude, dest.longitude,
+            destType = dest.type,
         )
         if (chain.isEmpty()) return null
         return PathSketch.build(chain).takeUnless { it.isEmpty }
@@ -74,7 +76,7 @@ object PathMaps {
 
     /** A pin's title: an inferred one says it is approximate. */
     fun title(node: PathSketch.Node): String =
-        if (isInferred(node)) "${node.label} — approximate (position unknown)" else node.label
+        if (isInferred(node)) "${node.label} — posição aproximada (GPS desconhecido)" else node.label
 
     /** The legend, when anything on the map was inferred or left off. */
     fun legend(sketch: PathSketch.Sketch): String? =

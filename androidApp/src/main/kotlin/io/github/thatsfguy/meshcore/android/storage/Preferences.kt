@@ -13,6 +13,14 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import io.github.thatsfguy.meshcore.presentation.NodeListModel
 import io.github.thatsfguy.meshcore.presentation.Inbox
+import io.github.thatsfguy.meshcore.presentation.BatteryChemistry
+import io.github.thatsfguy.meshcore.presentation.BatteryProfile
+
+data class NodeSignalReading(
+    val snr: Double,
+    val rssi: Int,
+    val receivedAtMillis: Long,
+)
 
 /**
  * Non-secret app preferences over SharedPreferences. Anything sensitive
@@ -20,6 +28,11 @@ import io.github.thatsfguy.meshcore.presentation.Inbox
  * instead — never here.
  */
 class Preferences(context: Context) {
+
+    private companion object {
+        const val RELAY_SIGNAL_PREFIX = "relay_signal_"
+        const val MAX_RELAY_SIGNAL_ENTRIES = 500
+    }
 
     private val prefs: SharedPreferences =
         context.getSharedPreferences("meshcore_prefs", Context.MODE_PRIVATE)
@@ -162,7 +175,7 @@ class Preferences(context: Context) {
         tcpEnabled = tcpEnabled,
     )
 
-    // --- Saved nodes ---
+    // --- Salvo nodes ---
 
     // List rules shared with iOS (SavedNodes) since 2026-11-18.
     fun savedNodes(): List<SavedNode> =
@@ -256,6 +269,90 @@ class Preferences(context: Context) {
             prefs.edit().putString("units", v).apply()
             unitsFlow.value = v
         }
+
+    /** Battery ranges are app-local and keyed to the node's public identity. */
+    fun batteryProfile(nodeKeyHex: String): BatteryProfile {
+        val key = nodeKeyHex.trim().lowercase()
+        if (key.isEmpty()) return BatteryProfile.defaults(BatteryChemistry.LI_ION_1S)
+        val saved = prefs.getString("battery_profile_$key", null)?.split('|')
+        if (saved?.size != 3) return BatteryProfile.defaults(BatteryChemistry.LI_ION_1S)
+        val chemistry = BatteryChemistry.fromId(saved[0])
+        val emptyMv = saved[1].toIntOrNull() ?: return BatteryProfile.defaults(chemistry)
+        val fullMv = saved[2].toIntOrNull() ?: return BatteryProfile.defaults(chemistry)
+        return BatteryProfile(chemistry, emptyMv, fullMv)
+            .takeIf { it.isValid } ?: BatteryProfile.defaults(chemistry)
+    }
+
+    fun setBatteryProfile(nodeKeyHex: String, profile: BatteryProfile) {
+        val key = nodeKeyHex.trim().lowercase()
+        if (key.isEmpty() || !profile.isValid) return
+        prefs.edit()
+            .putString(
+                "battery_profile_$key",
+                "${profile.chemistry.id}|${profile.emptyMillivolts}|${profile.fullMillivolts}",
+            )
+            .apply()
+    }
+
+    /** Last direct, signature-verified advert signal for a node. */
+    fun nodeSignal(nodeKeyHex: String): NodeSignalReading? {
+        val key = nodeKeyHex.trim().lowercase()
+        if (key.isEmpty()) return null
+        return parseNodeSignal(prefs.getString("node_signal_$key", null))
+    }
+
+    /** Latest per-hop readings, keyed by the short public-key prefix in the packet route. */
+    fun relaySignalReadings(): Map<String, NodeSignalReading> =
+        prefs.all.entries.mapNotNull { (key, value) ->
+            if (!key.startsWith(RELAY_SIGNAL_PREFIX)) return@mapNotNull null
+            val hash = key.removePrefix(RELAY_SIGNAL_PREFIX)
+            val reading = parseNodeSignal(value as? String) ?: return@mapNotNull null
+            hash to reading
+        }.toMap()
+
+    /**
+     * Save the receiver-side SNR/RSSI against the final repeater hash even
+     * when that contact has not synced yet. The UI resolves the prefix only
+     * when it is unique, avoiding attribution to a colliding node.
+     */
+    fun setRelaySignal(lastHopHashHex: String, snr: Double, rssi: Int, receivedAtMillis: Long) {
+        val hash = lastHopHashHex.trim().lowercase()
+        if (hash.length !in 2..6 || hash.length % 2 != 0 ||
+            hash.any { it !in '0'..'9' && it !in 'a'..'f' } ||
+            !snr.isFinite() || receivedAtMillis <= 0
+        ) return
+
+        val key = "$RELAY_SIGNAL_PREFIX$hash"
+        val encoded = "$snr|$rssi|$receivedAtMillis"
+        val candidates = prefs.all.entries.mapNotNull { (storedKey, value) ->
+            if (!storedKey.startsWith(RELAY_SIGNAL_PREFIX) || storedKey == key) return@mapNotNull null
+            val reading = parseNodeSignal(value as? String) ?: return@mapNotNull null
+            storedKey to reading
+        } + (key to NodeSignalReading(snr, rssi, receivedAtMillis))
+        val keep = candidates.sortedByDescending { it.second.receivedAtMillis }
+            .take(MAX_RELAY_SIGNAL_ENTRIES).mapTo(HashSet()) { it.first }
+        val editor = prefs.edit().putString(key, encoded)
+        prefs.all.keys.filter { it.startsWith(RELAY_SIGNAL_PREFIX) && it !in keep }
+            .forEach { editor.remove(it) }
+        editor.apply()
+    }
+
+    private fun parseNodeSignal(raw: String?): NodeSignalReading? {
+        val fields = raw?.split('|') ?: return null
+        if (fields.size != 3) return null
+        val snr = fields[0].toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
+        val rssi = fields[1].toIntOrNull() ?: return null
+        val receivedAt = fields[2].toLongOrNull()?.takeIf { it > 0 } ?: return null
+        return NodeSignalReading(snr, rssi, receivedAt)
+    }
+
+    fun setNodeSignal(nodeKeyHex: String, snr: Double, rssi: Int, receivedAtMillis: Long) {
+        val key = nodeKeyHex.trim().lowercase()
+        if (key.isEmpty() || !snr.isFinite() || receivedAtMillis <= 0) return
+        prefs.edit()
+            .putString("node_signal_$key", "$snr|$rssi|$receivedAtMillis")
+            .apply()
+    }
 
     /**
      * Whether first-run setup has been dismissed. Not "has a radio" —

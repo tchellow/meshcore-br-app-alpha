@@ -68,6 +68,42 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Engine lifecycle, layered above the raw transport state. */
 enum class EngineState { Detached, Connecting, Handshaking, Ready }
 
+/** Último pacote recebido diretamente pelo rádio, com métricas do último salto. */
+data class LastRxPacket(
+    val payloadType: Int,
+    val routeType: Int,
+    val hopCount: Int,
+    val lastHopHashHex: String?,
+    /** Todos os hashes de salto, na ordem em que o pacote chegou ao rádio. */
+    val pathHex: String,
+    val hashWidth: Int,
+    val snr: Double,
+    val rssi: Int,
+    val receivedAtMillis: Long,
+    /** Size of the original radio log frame; payload bytes are never retained here. */
+    val packetSizeBytes: Int = 0,
+    /** False when the radio frame was received but could not be decoded. */
+    val parsed: Boolean = true,
+)
+
+/** Pacote recebido, identificado pela ordem de chegada nesta sessão. */
+data class RxPacketRecord(
+    val sequence: Long,
+    val packet: LastRxPacket,
+)
+
+/** A user-facing RF transmission accepted by the radio (never message text). */
+data class TxPacketRecord(
+    val sequence: Long,
+    val payloadType: Int,
+    val label: String,
+    val routeLabel: String,
+    val sentAtMillis: Long,
+    val destinationKeyHex: String? = null,
+    val channelIndex: Int? = null,
+    val payloadBytes: Int? = null,
+)
+
 /**
  * What a repeater/room granted in response to a login.
  *
@@ -231,9 +267,18 @@ sealed class MeshEvent {
         val payload: ByteArray,
         /**
          * Repeaters the advert passed through on its way here. Zero is
-         * a node within this radio's own range. Null when not known.
+         * a node within este rádio's own range. Null when not known.
          */
         val hops: Int? = null,
+        /** Last repeater hash from the received packet path, if relayed. */
+        val lastHopHashHex: String? = null,
+    ) : MeshEvent()
+
+    /** A verified copy of our advert returned by the mesh, with the measured final relay. */
+    data class OwnAdvertEchoHeard(
+        val lastHopHashHex: String,
+        val snr: Double,
+        val rssi: Int,
     ) : MeshEvent()
 
     /** Repeater/room login outcome. */
@@ -278,7 +323,7 @@ class MeshCoreEngine(
     private val scope: CoroutineScope,
     private val crypto: CryptoProvider,
     private val nowSeconds: () -> Long,
-    private val appName: String = "MeshCoreHardened",
+    private val appName: String = "MeshCoreBRAlpha",
     private val log: (String) -> Unit = {},
 ) {
     private val _state = MutableStateFlow(EngineState.Detached)
@@ -292,6 +337,40 @@ class MeshCoreEngine(
 
     private val _contacts = MutableStateFlow<Map<String, Contact>>(emptyMap())
     val contacts: StateFlow<Map<String, Contact>> = _contacts.asStateFlow()
+
+    private val _lastRxPacket = MutableStateFlow<LastRxPacket?>(null)
+    val lastRxPacket: StateFlow<LastRxPacket?> = _lastRxPacket.asStateFlow()
+
+    private var rxPacketSequence = 0L
+    private val _rxPacketHistory = MutableStateFlow<List<RxPacketRecord>>(emptyList())
+    val rxPacketHistory: StateFlow<List<RxPacketRecord>> = _rxPacketHistory.asStateFlow()
+
+    private var txPacketSequence = 0L
+    private val _txPacketHistory = MutableStateFlow<List<TxPacketRecord>>(emptyList())
+    val txPacketHistory: StateFlow<List<TxPacketRecord>> = _txPacketHistory.asStateFlow()
+
+    private fun recordTxPacket(
+        payloadType: Int,
+        label: String,
+        routeLabel: String,
+        destinationKeyHex: String? = null,
+        channelIndex: Int? = null,
+        payloadBytes: Int? = null,
+    ) {
+        txPacketSequence += 1
+        _txPacketHistory.value = (
+            _txPacketHistory.value + TxPacketRecord(
+                sequence = txPacketSequence,
+                payloadType = payloadType,
+                label = label,
+                routeLabel = routeLabel,
+                sentAtMillis = nowSeconds() * 1000L,
+                destinationKeyHex = destinationKeyHex,
+                channelIndex = channelIndex,
+                payloadBytes = payloadBytes,
+            )
+        ).takeLast(150)
+    }
 
     private val _channels = MutableStateFlow<List<Channel>>(emptyList())
     val channels: StateFlow<List<Channel>> = _channels.asStateFlow()
@@ -586,11 +665,11 @@ class MeshCoreEngine(
     }
 
     /** Fire-and-forget send (no response expected / caller listens itself). */
-    private suspend fun sendOnly(frame: ByteArray) {
-        commandMutex.withLock {
-            logFrame("TX", frame)
-            transport?.send(frame)
-        }
+    private suspend fun sendOnly(frame: ByteArray): Boolean = commandMutex.withLock {
+        val t = transport ?: return@withLock false
+        logFrame("TX", frame)
+        t.send(frame)
+        true
     }
 
     /**
@@ -1033,10 +1112,71 @@ class MeshCoreEngine(
                 atMillis = nowMillis(),
             ),
         )
+        val width = packet.pathHashWidth
+        if (packet.hopCount > 0 && packet.pathBytes.size >= width) {
+            val lastHopHash = packet.pathBytes
+                .copyOfRange(packet.pathBytes.size - width, packet.pathBytes.size)
+                .toHex()
+            _meshEvents.tryEmit(
+                MeshEvent.OwnAdvertEchoHeard(
+                    lastHopHashHex = lastHopHash,
+                    snr = event.snr,
+                    rssi = event.rssi,
+                ),
+            )
+        }
     }
 
     private fun handleRxLog(event: DeviceEvent.LogRxData) {
-        val packet = RawPacket.parse(event.packet) ?: return
+        val packet = runCatching { RawPacket.parse(event.packet) }.getOrNull()
+        if (packet == null) {
+            val receivedPacket = LastRxPacket(
+                payloadType = -1,
+                routeType = -1,
+                hopCount = -1,
+                lastHopHashHex = null,
+                pathHex = "",
+                hashWidth = 0,
+                snr = event.snr,
+                rssi = event.rssi,
+                receivedAtMillis = nowSeconds() * 1000L,
+                packetSizeBytes = event.packet.size,
+                parsed = false,
+            )
+            _lastRxPacket.value = receivedPacket
+            rxPacketSequence += 1L
+            _rxPacketHistory.value = (_rxPacketHistory.value + RxPacketRecord(
+                sequence = rxPacketSequence,
+                packet = receivedPacket,
+            )).takeLast(150)
+            log("RX packet could not be decoded (${event.packet.size} bytes)")
+            return
+        }
+        val width = packet.pathHashWidth
+        val lastHopHash = if (packet.hopCount > 0 && packet.pathBytes.size >= width) {
+            packet.pathBytes.copyOfRange(packet.pathBytes.size - width, packet.pathBytes.size).toHex()
+        } else {
+            null
+        }
+        val receivedPacket = LastRxPacket(
+            payloadType = packet.payloadType,
+            routeType = packet.routeType,
+            hopCount = packet.hopCount,
+            lastHopHashHex = lastHopHash,
+            pathHex = packet.pathBytes.toHex(),
+            hashWidth = width,
+            snr = event.snr,
+            rssi = event.rssi,
+            receivedAtMillis = nowSeconds() * 1000L,
+            packetSizeBytes = event.packet.size,
+            parsed = true,
+        )
+        _lastRxPacket.value = receivedPacket
+        rxPacketSequence += 1L
+        _rxPacketHistory.value = (_rxPacketHistory.value + RxPacketRecord(
+            sequence = rxPacketSequence,
+            packet = receivedPacket,
+        )).takeLast(150)
         when (packet.payloadType) {
             // We cannot decrypt this — but we CAN keep its route until
             // the radio hands us the message it carried.
@@ -1114,6 +1254,7 @@ class MeshCoreEngine(
                         event.rssi,
                         packet.payload,
                         hops = packet.hopCount,
+                        lastHopHashHex = lastHopHash,
                     ),
                 )
             }
@@ -1235,7 +1376,7 @@ class MeshCoreEngine(
      * in `DEVICE_INFO` (`MyMesh.cpp` sends `MAX_GROUP_CHANNELS`
      * verbatim). [sendAndAwait] resolves on ANY `Err` — it cannot tell
      * whose it is — so a refusal belonging to something else, arriving
-     * while a sweep is in flight, used to be read as "this radio has no
+     * while a sweep is in flight, used to be read as "este rádio has no
      * channels" and published as truth.
      *
      * That is what emptied a live channel list after a flood advert:
@@ -1340,11 +1481,22 @@ class MeshCoreEngine(
         attempt: Int = 0,
         timestampSeconds: Long = nowSeconds(),
     ): DeviceEvent.Sent? {
+        val frame = Frames.sendTextMessage(recipientPubKey, text, timestampSeconds, attempt)
         val ev = sendAndAwait(
-            Frames.sendTextMessage(recipientPubKey, text, timestampSeconds, attempt),
+            frame,
             timeoutMs = 10_000,
         ) { it is DeviceEvent.Sent }
-        return ev as? DeviceEvent.Sent
+        val sent = ev as? DeviceEvent.Sent
+        if (sent != null) {
+            recordTxPacket(
+                payloadType = Codes.PAYLOAD_TYPE_TXT_MSG,
+                label = "Mensagem direta",
+                routeLabel = if (sent.isFlood) "Flood" else "Rota automática",
+                destinationKeyHex = recipientPubKey.toHex(),
+                payloadBytes = text.encodeToByteArray().size,
+            )
+        }
+        return sent
     }
 
     /**
@@ -1428,7 +1580,17 @@ class MeshCoreEngine(
         val ev = sendAndAwait(frame, timeoutMs = 10_000) {
             it is DeviceEvent.Ok || it is DeviceEvent.Err
         }
-        return ev is DeviceEvent.Ok
+        val accepted = ev is DeviceEvent.Ok
+        if (accepted) {
+            recordTxPacket(
+                payloadType = Codes.PAYLOAD_TYPE_GRP_DATA,
+                label = "Dados binários de canal",
+                routeLabel = "Flood",
+                channelIndex = channelIndex,
+                payloadBytes = payload.size,
+            )
+        }
+        return accepted
     }
 
     private suspend fun rawChannelSend(
@@ -1436,11 +1598,22 @@ class MeshCoreEngine(
         text: String,
         timestampSeconds: Long,
     ): Boolean {
+        val frame = Frames.sendChannelTextMessage(channelIndex, text, timestampSeconds)
         val ev = sendAndAwait(
-            Frames.sendChannelTextMessage(channelIndex, text, timestampSeconds),
+            frame,
             timeoutMs = 10_000,
         ) { it is DeviceEvent.Sent || it is DeviceEvent.Ok }
-        return ev is DeviceEvent.Sent || ev is DeviceEvent.Ok
+        val accepted = ev is DeviceEvent.Sent || ev is DeviceEvent.Ok
+        if (accepted) {
+            recordTxPacket(
+                payloadType = Codes.PAYLOAD_TYPE_GRP_TXT,
+                label = "Mensagem de canal",
+                routeLabel = "Flood",
+                channelIndex = channelIndex,
+                payloadBytes = text.encodeToByteArray().size,
+            )
+        }
+        return accepted
     }
 
     // ------------------------------------------------------------------
@@ -1639,11 +1812,28 @@ class MeshCoreEngine(
             Frames.sendCliCommand(repeaterPubKey, command, nowSeconds()),
             timeoutMs = 10_000,
         ) { it is DeviceEvent.Sent }
-        return ev as? DeviceEvent.Sent
+        val sent = ev as? DeviceEvent.Sent
+        if (sent != null) {
+            recordTxPacket(
+                payloadType = Codes.PAYLOAD_TYPE_TXT_MSG,
+                label = "Comando administrativo",
+                routeLabel = if (sent.isFlood) "Flood" else "Rota automática",
+                destinationKeyHex = repeaterPubKey.toHex(),
+                payloadBytes = command.encodeToByteArray().size,
+            )
+        }
+        return sent
     }
 
     suspend fun requestStatus(repeaterPubKey: ByteArray) {
-        sendOnly(Frames.sendStatusRequest(repeaterPubKey))
+        if (sendOnly(Frames.sendStatusRequest(repeaterPubKey))) {
+            recordTxPacket(
+                payloadType = Codes.PAYLOAD_TYPE_CONTROL,
+                label = "Solicitação de status",
+                routeLabel = "Rota automática",
+                destinationKeyHex = repeaterPubKey.toHex(),
+            )
+        }
     }
 
     /**
@@ -2314,8 +2504,17 @@ class MeshCoreEngine(
     suspend fun setTxPower(dbm: Int): Boolean =
         okAndRefreshSelf(Frames.setRadioTxPower(dbm))
 
-    suspend fun sendSelfAdvert(flood: Boolean): Boolean =
-        sendAndAwait(Frames.sendSelfAdvert(flood)) { it is DeviceEvent.Ok } is DeviceEvent.Ok
+    suspend fun sendSelfAdvert(flood: Boolean): Boolean {
+        val sent = sendAndAwait(Frames.sendSelfAdvert(flood)) { it is DeviceEvent.Ok } is DeviceEvent.Ok
+        if (sent) {
+            recordTxPacket(
+                payloadType = Codes.PAYLOAD_TYPE_ADVERT,
+                label = "Anúncio deste nó",
+                routeLabel = if (flood) "Flood" else "Direto (0 saltos)",
+            )
+        }
+        return sent
+    }
 
     suspend fun reboot() {
         sendOnly(Frames.reboot())

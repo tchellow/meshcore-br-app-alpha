@@ -98,7 +98,7 @@ fun RoutingSheet(
                 .padding(bottom = 32.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text("Routing", style = MaterialTheme.typography.headlineSmall)
+            Text("Roteamento", style = MaterialTheme.typography.headlineSmall)
             Text(
                 contact.name.ifBlank { keyHex.take(12) },
                 style = MaterialTheme.typography.bodySmall,
@@ -115,17 +115,25 @@ fun RoutingSheet(
                             if (m != RoutingMode.Manual) vm.setRouting(keyHex, m)
                         },
                         shape = SegmentedButtonDefaults.itemShape(i, RoutingMode.entries.size),
-                    ) { Text(m.name) }
+                    ) {
+                        Text(
+                            when (m) {
+                                RoutingMode.Auto -> "Automático"
+                                RoutingMode.Flood -> "Flood"
+                                RoutingMode.Manual -> "Manual"
+                            }
+                        )
+                    }
                 }
             }
             HintText(
                 when (mode) {
                     RoutingMode.Auto ->
-                        "The radio learns and updates the route itself (resets the stored path)."
+                        "O rádio aprende e atualiza a rota automaticamente (limpa o caminho armazenado)."
                     RoutingMode.Flood ->
-                        "Every packet floods the mesh — slower and noisier, but works when a route is broken."
+                        "Todos os pacotes são enviados por Flood na rede mesh — é mais lento e gera mais tráfego, mas funciona quando uma rota está interrompida."
                     RoutingMode.Manual ->
-                        "Pin an exact hop list. Each hop is the repeater's path-hash prefix."
+                        "Defina uma sequência exata de saltos. Cada salto corresponde ao prefixo do hash de rota de um repetidor."
                 },
             )
 
@@ -133,9 +141,9 @@ fun RoutingSheet(
                 Spacer(Modifier.height(8.dp))
 
                 // --- the route, in order --------------------------------
-                Text("Route", style = MaterialTheme.typography.titleSmall)
+                Text("Rota", style = MaterialTheme.typography.titleSmall)
                 if (hops.isEmpty()) {
-                    HintText("No hops yet. Tap a node below to add it, in the order a packet should travel.")
+                    HintText("Nenhum salto adicionado. Toque em um nó abaixo para incluí-lo na ordem em que o pacote deverá percorrer a rota.")
                 }
                 val unresolved = HopSelection.unresolvedIndices(hops, hopWidth)
                 hops.forEachIndexed { i, hop ->
@@ -156,9 +164,9 @@ fun RoutingSheet(
                     // if we pad or truncate it, not a vaguer version of
                     // the same one.
                     HintText(
-                        "Hop(s) ${unresolved.joinToString(", ") { (it + 1).toString() }} can't be " +
-                            "addressed at this mesh's ${hopWidth * 2}-hex-digit width — " +
-                            "remove them, or re-add from the list below.",
+                        "Não é possível endereçar o(s) salto(s) ${unresolved.joinToString(", ") { (it + 1).toString() }} com a largura de " +
+                            " ${hopWidth * 2} dígitos hexadecimais desta rede mesh — " +
+                            "remova-os ou adicione-os novamente pela lista abaixo.",
                     )
                 }
 
@@ -172,15 +180,15 @@ fun RoutingSheet(
                 Spacer(Modifier.height(8.dp))
                 if (relays.isEmpty()) {
                     HintText(
-                        "No repeaters known yet — they appear here as they advertise. Until then " +
-                            "use the advanced field below.",
+                        "Nenhum repetidor conhecido ainda — eles aparecerão aqui quando enviarem anúncios. Até lá, " +
+                            "use o campo avançado abaixo.",
                     )
                 } else {
                     HintText(
                         if (full) {
-                            "Route is full (${PathCodec.maxHopsFor(hopWidth)} hops max on this mesh)."
+                            "A rota está completa (máximo de ${PathCodec.maxHopsFor(hopWidth)} saltos nesta rede mesh)."
                         } else {
-                            "Tap to add a hop:"
+                            "Toque para adicionar um salto:"
                         },
                     )
                     LazyColumn(Modifier.heightIn(max = 180.dp)) {
@@ -228,32 +236,32 @@ fun RoutingSheet(
                     TextButton(
                         enabled = hops.isNotEmpty(),
                         onClick = { hops = emptyList() },
-                    ) { Text("Clear route") }
+                    ) { Text("Limpar rota") }
                     TextButton(
                         enabled = hops.isNotEmpty(),
                         onClick = {
                             val hex = HopSelection.toHex(hops, hopWidth)
                             if (hex == null) {
                                 vm.transientMessage.value =
-                                    "Some hops can't be used on this mesh — fix them before applying."
+                                    "Alguns saltos não podem ser usados nesta rede mesh — corrija-os antes de aplicar."
                             } else {
                                 vm.setRouting(keyHex, RoutingMode.Manual, hex)
                             }
                         },
-                    ) { Text("Apply path") }
+                    ) { Text("Aplicar rota") }
                 }
 
                 // --- advanced: the old free-text field ------------------
                 TextButton(onClick = {
                     showAdvanced = !showAdvanced
                     if (showAdvanced) manualHops = HopSelection.toTokens(hops, hopWidth)
-                }) { Text(if (showAdvanced) "Hide hex entry" else "Enter hops as hex") }
+                }) { Text(if (showAdvanced) "Ocultar entrada hexadecimal" else "Inserir saltos em hexadecimal") }
                 if (showAdvanced) {
                     HintText(
-                        "For routes copied from elsewhere. Hops are ${hopWidth * 2}-hex-digit " +
-                            "tokens on this mesh, in travel order.",
+                        "Para rotas copiadas de outros lugares. Os saltos usam tokens de ${hopWidth * 2} dígitos hexadecimais, " +
+                            "nesta rede mesh e na ordem do percurso.",
                     )
-                    SettingsTextField("Hops", manualHops) { manualHops = it }
+                    SettingsTextField("Saltos", manualHops) { manualHops = it }
                     ButtonFlowRow {
                         TextButton(
                             enabled = manualHops.isNotBlank(),
@@ -267,7 +275,7 @@ fun RoutingSheet(
                                 val parsed = HopSelection.fromTokens(manualHops, hopWidth)
                                 if (parsed.isNullOrEmpty()) {
                                     vm.transientMessage.value =
-                                        "Hops must be ${hopWidth * 2}-hex-digit tokens " +
+                                        "Os saltos devem ser tokens de ${hopWidth * 2} dígitos hexadecimais " +
                                             "(max ${PathCodec.maxHopsFor(hopWidth)})"
                                 } else {
                                     // Into the same ordered list, so the hex
@@ -281,7 +289,7 @@ fun RoutingSheet(
                                     showAdvanced = false
                                 }
                             },
-                        ) { Text("Use these hops") }
+                        ) { Text("Usar estes saltos") }
                     }
                 }
             }
@@ -294,13 +302,13 @@ fun RoutingSheet(
             val replyRoute by remember(keyHex) { vm.replyRouteFromArrival(keyHex) }.collectAsState()
             replyRoute?.let { (hex, width) ->
                 Spacer(Modifier.height(12.dp))
-                Text("Reply the way they reached me", style = MaterialTheme.typography.titleSmall)
+                Text("Responder pelo caminho usado por eles", style = MaterialTheme.typography.titleSmall)
                 val reversedHops = remember(hex, width, contactNames) {
                     HopSelection.fromPath(hexToBytes(hex), width, contactNames)
                 }
                 HintText(
-                    "Their last message arrived over ${reversedHops.size} repeater(s). " +
-                        "Reversed here into the order a reply would travel.",
+                    "A última mensagem chegou por ${reversedHops.size} repetidor(es). " +
+                        "O caminho foi invertido para mostrar a ordem que uma resposta percorreria.",
                 )
                 Text(
                     reversedHops.joinToString(" → ") { it.label(width) },
@@ -310,13 +318,13 @@ fun RoutingSheet(
                 TextButton(onClick = {
                     hops = reversedHops
                     mode = RoutingMode.Manual
-                }) { Text("Use this route") }
+                }) { Text("Usar esta rota") }
             }
 
             Spacer(Modifier.height(12.dp))
-            Text("Known paths", style = MaterialTheme.typography.titleSmall)
+            Text("Rotas conhecidas", style = MaterialTheme.typography.titleSmall)
             if (paths.isEmpty()) {
-                HintText("No paths recorded yet — they appear as the radio learns routes and as messages get delivered.")
+                HintText("Nenhuma rota registrada ainda — elas aparecerão conforme o rádio aprende os caminhos e as mensagens são entregues.")
             }
             for (p in paths) {
                 PathRow(
@@ -335,7 +343,7 @@ fun RoutingSheet(
             }
             if (paths.isNotEmpty()) {
                 TextButton(onClick = { vm.clearPathHistory(keyHex) }) {
-                    Text("Clear path history", color = MaterialTheme.colorScheme.error)
+                    Text("Limpar histórico de rotas", color = MaterialTheme.colorScheme.error)
                 }
             }
 
@@ -351,7 +359,7 @@ fun RoutingSheet(
             }
 
             Spacer(Modifier.height(12.dp))
-            Text("Trace", style = MaterialTheme.typography.titleSmall)
+            Text("Teste de rota", style = MaterialTheme.typography.titleSmall)
             // Confirmed on hardware: the radio answers a trace with no
             // path with RESP_CODE_ERR. There is genuinely nothing to
             // report for a direct contact, so say that instead of
@@ -360,11 +368,11 @@ fun RoutingSheet(
                 .decodePathLen(contact.pathLen).hops > 0
             HintText(
                 if (hasRoute) {
-                    "Ask the mesh to report the hops (and per-hop SNR) a packet travels."
+                    "Solicite à rede informações sobre os saltos percorridos por um pacote e o SNR de cada salto."
                 } else {
-                    "Nothing to trace: this contact is reached directly, with no repeater " +
-                        "in between. A trace reports the hops along a route, so it needs a " +
-                        "route with at least one hop."
+                    "Não há rota para testar: este contato é alcançado diretamente, sem nenhum repetidor " +
+                        "entre os dispositivos. O teste informa os saltos de uma rota e, por isso, precisa de um caminho " +
+                        "com pelo menos um salto."
                 },
             )
             ButtonFlowRow {
@@ -381,28 +389,28 @@ fun RoutingSheet(
                                 // probe in the first place.
                                 vm.transientMessage.value =
                                     if (contact.pathLen == 0xFF || contact.pathLen < 0) {
-                                        "No stored route to trace — this contact is reached " +
-                                            "by flooding. Pin a path first, or trace a " +
-                                            "contact that has one."
+                                        "Não há rota armazenada para testar — este contato é alcançado " +
+                                            "por Flood. Defina uma rota primeiro ou teste um " +
+                                            "contato que possua uma rota."
                                     } else {
                                         // A trace has to traverse the whole route and come
                                         // back, so one node being down anywhere along it
                                         // looks exactly like a broken feature. Say which
                                         // to check rather than implying a fault.
-                                        "No reply. A trace has to reach every hop on this " +
-                                            "route and return — check the nodes on it have " +
-                                            "been heard recently."
+                                        "Sem resposta. O teste precisa alcançar todos os saltos desta rota " +
+                                            "e retornar — verifique se os nós envolvidos " +
+                                            "foram ouvidos recentemente."
                                     }
                             }
                         }
                     },
-                ) { Text(if (tracing) "Tracing…" else "Run trace") }
+                ) { Text(if (tracing) "Testando rota…" else "Executar teste") }
             }
-            if (tracing) SectionSpinner("Waiting for trace…")
+            if (tracing) SectionSpinner("Aguardando resultado do teste…")
             trace?.let { t ->
                 Text(
-                    if (t.hopCount == 0) "Direct (no hops)"
-                    else "${t.hopCount} hop(s): ${t.hops.joinToString(" → ")}",
+                    if (t.hopCount == 0) "Direto (sem saltos)"
+                    else "${t.hopCount} salto(s): ${t.hops.joinToString(" → ")}",
                     style = MaterialTheme.typography.bodyMedium,
                     fontFamily = FontFamily.Monospace,
                 )
@@ -430,7 +438,7 @@ fun RoutingSheet(
                         // Split at the trace's OWN width (shared traceViewOf).
                         hops = view.hops
                         mode = RoutingMode.Manual
-                    }) { Text("Use traced path") }
+                    }) { Text("Usar rota testada") }
                 }
             }
         }
@@ -500,7 +508,7 @@ private fun PathRow(
     ) {
         Column(Modifier.weight(1f)) {
             Text(
-                if (isFlood) "flood" else PathCodec.formatHops(hexToBytes(path.pathHex), width),
+                if (isFlood) "Flood" else PathCodec.formatHops(hexToBytes(path.pathHex), width),
                 fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -512,12 +520,12 @@ private fun PathRow(
                         // width column held a BYTE count here, and this
                         // list is exactly where "2 hops" read as "4".
                         val hops = PathHistoryHygiene.hopCount(path.pathHex.length / 2, width)
-                        append(" · $hops hop(s)")
+                        append(" · $hops salto(s)")
                     }
                     append(" · ${path.successes}✓/${path.failures}✗")
                     if (path.lastWorkedAt > 0) {
                         append(
-                            " · worked " +
+                            " · utilizado " +
                                 DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
                                     .format(Date(path.lastWorkedAt)),
                         )
@@ -527,7 +535,7 @@ private fun PathRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (!isFlood) TextButton(onClick = onUse) { Text("Use") }
+        if (!isFlood) TextButton(onClick = onUse) { Text("Usar") }
         TextButton(onClick = onDelete) { Text("×", color = MaterialTheme.colorScheme.error) }
     }
 }

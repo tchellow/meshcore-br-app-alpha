@@ -4,7 +4,7 @@ package io.github.thatsfguy.meshcore.presentation
  * The letter in a node's avatar circle.
  *
  * It used to be the name's first non-space CHARACTER. An emoji outside the
- * Basic Multilingual Plane — 🐄, 🐸, most of them — is two characters (a
+ * B?sico Multilingual Plane — 🐄, 🐸, most of them — is two characters (a
  * surrogate pair), so a name like "🐄Donk-N8FWG" put half of one in the
  * circle, which renders as "�". Reported 2026-09-25.
  *

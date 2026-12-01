@@ -266,7 +266,7 @@ class MeshCoreService : Service() {
         // …and the visible list, from the same place. Doing this in the
         // ViewModel's connect calls meant an auto-reconnect or a
         // supervisor retry updated the reconnect memory but not the
-        // list, so a radio could be connected and missing from Saved
+        // list, so a radio could be connected and missing from Salvo
         // nodes at once.
         prefs.saveNode(SavedNode.of(memory))
         startSupervisor { attempt -> buildTransport(memory, attempt) }
@@ -542,7 +542,7 @@ class MeshCoreService : Service() {
     private fun updateNotification(state: EngineState) {
         val label = _connectionLabel.value
         val text = when (state) {
-            EngineState.Ready -> "Connected to ${label ?: "radio"}"
+            EngineState.Ready -> "Conectado a ${label ?: "rádio"}"
             EngineState.Handshaking -> "Handshaking with ${label ?: "radio"}…"
             EngineState.Connecting -> if (label != null) "Reconnecting to $label…" else "Connecting…"
             EngineState.Detached -> "Not connected"
@@ -645,7 +645,7 @@ class MeshCoreService : Service() {
                 NotificationCompat.Builder(this, MSG_CHANNEL)
                     .setSmallIcon(R.drawable.ic_stat_message)
                     .setContentTitle(getString(R.string.app_name_full))
-                    .setContentText("New message")
+                    .setContentText("Nova mensagem")
                     .setContentIntent(intent)
                     .setAutoCancel(true)
                     .build(),

@@ -120,7 +120,7 @@ object ContactNodes {
     )
 
     /**
-     * The New message picker over the radio's nodes (shared NewMessage rule).
+     * The Nova mensagem picker over the radio's nodes (shared NewMessage rule).
      * Not named `new…`: Kotlin/Native renames those for Objective-C's
      * ownership convention, and Swift then sees `doNew…`.
      */

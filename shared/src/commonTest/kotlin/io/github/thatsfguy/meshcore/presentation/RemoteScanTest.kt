@@ -50,7 +50,7 @@ class RemoteScanTest {
         val s = RemoteScan.decode(link)!!
         assertNull(s.refusal("Harbor", "set radio 1,2,3,4", "> OK"))
         assertEquals("Harbor didn't take `set radio 1,2,3,4`: no reply", s.refusal("Harbor", "set radio 1,2,3,4", null))
-        assertTrue(s.refusal("Harbor", "region def mi", "??: region")!!.endsWith("(it needs firmware 1.16 or newer)"))
+        assertTrue(s.refusal("Harbor", "region def mi", "??o: region")!!.endsWith("(it needs firmware 1.16 or newer)"))
     }
 
     @Test

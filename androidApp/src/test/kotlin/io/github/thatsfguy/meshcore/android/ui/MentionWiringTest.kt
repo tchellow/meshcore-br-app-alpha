@@ -218,7 +218,8 @@ class MentionWiringTest {
         // commonest action on the tightest budget in the app.
         assertTrue(
             "Mention must be its own action",
-            screen.contains("""ActionLabel("Mention", onMention)"""),
+            screen.contains("""text = { Text("Mencionar") }""") &&
+                screen.contains("onClick = onMention"),
         )
         assertTrue(
             "Mention is only useful where more than one person can read it",

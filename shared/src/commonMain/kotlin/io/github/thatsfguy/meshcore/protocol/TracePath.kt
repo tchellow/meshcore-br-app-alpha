@@ -145,7 +145,7 @@ object PathCodec {
      */
     const val HOPS_ROUTED = -1
 
-    /** How a received message reached this radio. */
+    /** How a received message reached este rádio. */
     data class ArrivalInfo(
         /** True when the packet was flooded; false when it was routed. */
         val flooded: Boolean,

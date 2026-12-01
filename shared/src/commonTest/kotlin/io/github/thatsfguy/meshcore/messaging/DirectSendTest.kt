@@ -83,9 +83,13 @@ class DirectSendTest {
         // ITS wait, under attempt 0's hash.
         val radio = FakeRadio(this).apply { ackAfter = mapOf(0 to 7_000L) }
         var deliveredAt = -1L
+        var deliveredAckHash = -1L
         val job = launch {
             DirectSend.run(radio, "hi", 1_700_000_000L, true, knownHops = 1) {
-                if (it.status == MessageStatus.Delivered) deliveredAt = testScheduler.currentTime
+                if (it.status == MessageStatus.Delivered) {
+                    deliveredAt = testScheduler.currentTime
+                    deliveredAckHash = it.ackHash ?: -1L
+                }
             }
         }
         job.join()
@@ -93,6 +97,7 @@ class DirectSendTest {
         // Reported the moment it lands — not at the end of attempt 1's
         // wait, which is what watching only the current hash gives.
         assertEquals(7_000L, deliveredAt)
+        assertEquals(1000L, deliveredAckHash)
     }
 
     @Test
@@ -107,6 +112,7 @@ class DirectSendTest {
         radio.acks.emit(1002L)
         job.join()
         assertEquals(MessageStatus.Delivered, updates.last().status)
+        assertEquals(1002L, updates.last().ackHash)
     }
 
     @Test

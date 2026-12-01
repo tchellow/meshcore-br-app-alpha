@@ -122,8 +122,8 @@ class BlockListTest {
         // The UI shows this string verbatim; if it ever stops saying
         // that a name isn't an identity, the feature is mislabelled.
         val caveat = BlockList.CHANNEL_FILTER_CAVEAT.lowercase()
-        assertTrue("name, not a key" in caveat || "name" in caveat)
-        assertTrue("cannot stop a person" in caveat)
+        assertTrue("nome, não uma chave" in caveat || "nome" in caveat)
+        assertTrue("não pode impedir uma pessoa" in caveat)
     }
 
     // ------------------------------------------------------------------

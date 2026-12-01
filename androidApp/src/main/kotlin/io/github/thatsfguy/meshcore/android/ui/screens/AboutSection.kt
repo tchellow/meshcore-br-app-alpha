@@ -36,7 +36,11 @@ fun AboutSection(vm: MeshCoreViewModel) {
         }.getOrNull() ?: "unknown"
     }
 
-    Text("MeshCore Hardened", style = MaterialTheme.typography.titleSmall)
+    Text("MeshCore BR Alpha", style = MaterialTheme.typography.titleSmall)
+    HintText(
+        "Versão de testes (protótipo) da comunidade MeshCore Brasil. Não é o app oficial " +
+            "do MeshCore. Baseado no MeshCore Hardened (thatSFguy), licença AGPL-3.0.",
+    )
     HintText("Version $version")
     Spacer(Modifier.height(8.dp))
     HintText(
@@ -45,7 +49,7 @@ fun AboutSection(vm: MeshCoreViewModel) {
             "reporting.",
     )
     Spacer(Modifier.height(8.dp))
-    Text("What this app does and doesn't do", style = MaterialTheme.typography.labelLarge)
+    Text("O que este aplicativo faz e o que não faz", style = MaterialTheme.typography.labelLarge)
     for (line in listOf(
         "• Map tiles are the only outbound internet connection, and they can be turned off.",
         "• Messages, contacts and keys live on this phone and the radio. Nothing is uploaded.",
@@ -59,13 +63,13 @@ fun AboutSection(vm: MeshCoreViewModel) {
 
     Spacer(Modifier.height(8.dp))
     ButtonFlowRow {
-        TextButton(onClick = { changelog = true }) { Text("What's new") }
+        TextButton(onClick = { changelog = true }) { Text("Novidades") }
     }
 
     if (changelog) {
         AlertDialog(
             onDismissRequest = { changelog = false },
-            title = { Text("What's new") },
+            title = { Text("Novidades") },
             text = {
                 Column {
                     for ((release, notes) in CHANGELOG) {
@@ -77,7 +81,7 @@ fun AboutSection(vm: MeshCoreViewModel) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { changelog = false }) { Text("Close") } },
+            confirmButton = { TextButton(onClick = { changelog = false }) { Text("Fechar") } },
         )
     }
 }
@@ -118,7 +122,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
         "Export nodes as GPX is removed.",
     ),
     "0.11.0" to listOf(
-        "Simple mode: Chats and Settings only, for people who just need a group's channel. It " +
+        "Modo simples: Chats and Settings only, for people who just need a group's channel. It " +
             "hides things and changes no settings.",
         "meshcore:// links from other apps open the same confirmation as a scanned QR code. " +
             "Contact codes from other apps are now really added.",
@@ -130,337 +134,336 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
             "people and sensors have a Check button.",
     ),
     "0.10.17" to listOf(
-        "Reconnects on its own when the phone's Bluetooth service restarts, instead of showing " +
-            "\"connected\" while nothing gets through.",
-        "Drops the link straight away when Bluetooth is turned off.",
-        "No longer crashes in a loop when Android restarts the app in the background and " +
-            "refuses it a foreground service.",
+        "Reconecta automaticamente quando o serviço Bluetooth do celular é reiniciado, em vez de mostrar " +
+            "\"conectado\" enquanto nenhuma comunicação é possível.",
+        "Encerra a conexão imediatamente quando o Bluetooth é desligado.",
+        "Corrige o ciclo de falhas quando o Android reinicia o aplicativo em segundo plano e " +
+            "impede a execução de um serviço em primeiro plano.",
     ),
     "0.10.16" to listOf(
-        "Settings → Radio shows your radio's noise floor, the last packet's signal and packet " +
-            "counts, read every 2 seconds without using airtime.",
-        "Ping a repeater or room server from its sheet to check a direct link, with the " +
-            "signal each way.",
+        "Configurações → Rádio mostra o nível de ruído do rádio, o sinal do último pacote e a quantidade de pacotes " +
+            "recebidos, consultados a cada 2 segundos sem consumir tempo de transmissão.",
+        "Permite testar um repetidor ou servidor de sala pela tela de detalhes, verificando a conexão direta e o " +
+            "sinal em cada sentido.",
         "Relayed message bubbles say \"last hop\", since that SNR is the last repeater's, " +
-            "not the sender's. Queued channel messages keep their SNR.",
-        "Heard repeaters show their distance, the list sorts by nearest, and the heard section " +
-            "follows the sort.",
-        "Long channel names stay on one line in the top bar instead of showing only \"#\".",
+            "e não o do remetente. Mensagens de canal na fila mantêm seu SNR.",
+        "Repetidores detectados mostram a distância, a lista é ordenada do mais próximo ao mais distante, e a seção de nós ouvidos " +
+            "segue essa ordenação.",
+        "Names longos de canais permanecem em uma única linha na barra superior, em vez de exibir apenas \"#\".",
     ),
     "0.10.15" to listOf(
-        "Telemetry asks first instead of signing in, so the saved password isn't sent each time. " +
-            "A node answers any radio that has ever signed in to it.",
-        "If a node doesn't answer, the app repairs the route and asks again, trying a blank " +
-            "probe before the saved password.",
+        "A telemetria consulta primeiro, sem fazer login, evitando o envio da senha salva a cada tentativa. " +
+            "Um nó responde a qualquer rádio que já tenha feito login nele.",
+        "Se um nó não responder, o aplicativo corrige a rota e tenta novamente, primeiro com uma " +
+            "consulta sem senha e depois com a senha salva.",
     ),
     "0.10.14" to listOf(
-        "Telemetry shows the battery again. Replies were read one byte off, which turned the " +
-            "voltage into a \"Digital out\" and added a phantom \"Digital in 0\".",
-        "Telemetry from a repeater, room or sensor signs in first, with the saved or a blank " +
-            "password, since those only answer someone signed in.",
-        "Battery readings show an estimated percentage, the figure the radio draws on its own " +
-            "screen (3.0 V to 4.2 V). Outside one lithium cell's range, volts only.",
-        "Soil-moisture sensor telemetry is no longer cut off at its moisture reading.",
-        "Search boxes have an ✕ to clear them.",
+        "A telemetria voltou a mostrar a bateria. As respostas eram lidas com deslocamento de um byte, transformando a " +
+            "tensão em \"Digital out\" e adicionando uma entrada inexistente \"Digital in 0\".",
+        "A telemetria de repetidores, salas ou sensores faz login primeiro, usando a senha salva ou uma senha " +
+            "em branco, pois esses dispositivos só respondem a quem já fez login.",
+        "As leituras da bateria mostram uma porcentagem estimada, baseada no indicador exibido na própria " +
+            "tela do rádio (3,0 V a 4,2 V). Fora da faixa de uma célula de lítio, somente a tensão é exibida.",
+        "A telemetria dos sensores de umidade do solo não é mais interrompida após a leitura de umidade.",
+        "Os campos de busca agora têm um ✕ para limpar o conteúdo.",
     ),
     "0.10.13" to listOf(
-        "Tapping a room signs you in, then opens the room. A room only takes posts from, and " +
-            "sends new ones to, people who have signed in.",
-        "The room sign-in says rooms often keep the default password \"hello\". A room opened " +
-            "without signing in says so above the message box.",
-        "Signing in with the room password shows MEMBER and lets you post, not \"read-only\". " +
-            "Admins find the room's tools in its menu → Manage room…",
-        "Rooms and sensors get Regions, Packet forwarding and the repeat, flood.max and region " +
-            "commands: both forward packets unless repeat is off.",
+        "Ao tocar em uma sala, você faz login e ela é aberta. Uma sala recebe publicações somente de pessoas que fizeram login e " +
+            "envia novas publicações somente para essas pessoas.",
+        "A tela de login da sala informa que muitas salas mantêm a senha padrão \"hello\". Quando uma sala é aberta " +
+            "sem login, isso é informado acima da caixa de mensagem.",
+        "Ao entrar com a senha da sala, o status exibido é MEMBER e você pode publicar, em vez de ficar em modo somente leitura. " +
+            "Administradores encontram as ferramentas da sala no menu → Gerenciar sala…",
+        "Salas e sensores passam a oferecer Regiões, Encaminhamento de pacotes e os comandos repeat, flood.max e region: ambos encaminham pacotes, a menos que repeat esteja desativado.",
     ),
     "0.10.12" to listOf(
-        "Only hashtag channels show a #. Public shows a globe and private channels a lock, read " +
-            "from the key, not the name. Names are shown as saved.",
-        "A conversation's subtitle says who can read it: Public, Hashtag (anyone can read) or " +
-            "Private (not secure).",
-        "Adding a channel offers Public, Create private, Join private and Hashtag, each explained. " +
-            "A private channel can't be named #x, which used to make it the public #x.",
+        "Somente canais do tipo hashtag exibem #. Canais públicos mostram um globo e canais privados, um cadeado, definidos " +
+            "pela chave, não pelo nome. Os nomes são exibidos conforme foram salvos.",
+        "O subtítulo de uma conversa informa quem pode lê-la: Público, Hashtag (qualquer pessoa pode ler) ou " +
+            "Private (não seguro).",
+        "Ao adicionar um canal, são oferecidas as opções Público, Criar privado, Entrar em privado e Hashtag, cada uma com sua explicação. " +
+            "Um canal privado não pode receber um nome como #x, pois isso fazia com que ele se tornasse o canal público #x.",
     ),
     "0.10.11" to listOf(
-        "Mesh policies → Global flood scope is saved on the radio as its default region, so it " +
-            "holds across reboots. The screen shows what the radio has saved.",
-        "Clear now means no region. It used to leave a radio's saved default in place while " +
-            "the screen said global.",
-        "The radio's own flooded adverts now carry the region too. A region set in an earlier " +
-            "version is saved to a radio that has none.",
+        "Políticas da mesh → O escopo global do Flood é salvo no rádio como região padrão e permanece " +
+            "mesmo após reinicializações. A tela mostra o que está salvo no rádio.",
+        "Limpar agora significa não usar região. Antes, a região padrão salva no rádio permanecia ativa, enquanto " +
+            "a tela indicava escopo global.",
+        "Os próprios anúncios Flood do rádio agora também incluem a região. Uma região definida em uma versão anterior " +
+            "é salva no rádio caso ele ainda não tenha uma.",
     ),
     "0.10.10" to listOf(
-        "As a guest, a repeater's hub shows Status and a card to ask for its owner info and the " +
-            "regions it floods. Settings, Regions and Command help are admin-only: a repeater " +
-            "runs text commands only for an admin, reads included.",
-        "Owner and Regions are sent only when you tap Ask the node. Regions needs a stored " +
-            "direct route, and lists only the regions the repeater floods.",
-        "A blank password gets whatever the repeater has on file for your radio, admin " +
-            "included. Signing out in the app doesn't change that.",
+        "Como convidado, o painel do repetidor mostra o Estado e um cartão para solicitar informações do proprietário e as " +
+            "regiões que ele retransmite por Flood. Configurações, Regiões e Ajuda dos comandos são exclusivas do administrador: o repetidor " +
+            "executa comandos de texto somente para administradores, inclusive comandos de leitura.",
+        "As informações do proprietário e as regiões só são solicitadas quando você toca em Consultar nó. A consulta de regiões exige uma " +
+            "rota direta salva e lista somente as regiões retransmitidas pelo repetidor.",
+        "Uma senha em branco permite usar o nível de acesso que o repetidor tem registrado para o seu rádio, inclusive o de " +
+            "administrador. Sair do aplicativo não altera essa condição.",
     ),
     "0.10.9" to listOf(
-        "Tap or long-press a node heard but not added for a sheet like a contact's: key, " +
-            "position, when heard, hops. Add from there opens the full contact sheet.",
-        "Nodes list menu → \"Hide nodes not added\" mutes newcomers and their tab badges; " +
-            "the list says how many are hidden, with a Show button.",
-        "Mesh policies → Regions lists names without a '#', which read as part of the name. " +
-            "The region itself is unchanged.",
+        "Toque ou mantenha pressionado um nó detectado, mas ainda não adicionado, para abrir uma tela com informações como as de um contato: chave, " +
+            "localização, horário da última detecção e saltos. A opção Add abre a tela completa do contato.",
+        "No menu da lista de Nós → \"Ocultar nós não adicionados\", você pode ocultar novos nós e seus indicadores na aba; " +
+            "a lista informa quantos estão ocultos e oferece um botão para exibi-los.",
+        "Políticas da mesh → Regiões exibe os nomes sem '#', que é interpretado como parte do nome. " +
+            "A região em si não é alterada.",
     ),
     "0.10.8" to listOf(
-        "A mesh-settings code can carry an area's region tree (e.g. midwest › mi › west › grr) " +
-            "and a default. Scanning it offers every level, with the default preselected.",
-        "Scanned from a repeater's settings, a code shows only what would change on it, and " +
-            "can write the regions. Scanning it again sends nothing, and a region set to " +
-            "refuse flood stays that way.",
-        "A tree that isn't valid is refused and shown; the default region still applies. " +
-            "Older versions of the app use the default.",
-        "The web generator builds the tree and picks a default, and can write both to a " +
-            "repeater over USB (firmware 1.16+).",
+        "Um código de configurações da mesh pode incluir a árvore de regiões de uma área (por exemplo, midwest › mi › west › grr) " +
+            "e uma região padrão. Ao ler o código, todos os níveis são oferecidos, com a região padrão pré-selecionada.",
+        "Quando lido nas configurações de um repetidor, o código mostra somente o que seria alterado nele e " +
+            "permite gravar as regiões. Ler o mesmo código novamente não envia nada, e uma região configurada para " +
+            "recusar Flood continua com essa configuração.",
+        "Uma árvore inválida é recusada e exibida; a região padrão continua sendo aplicada. " +
+            "Versões anteriores do aplicativo usam a região padrão.",
+        "O gerador web cria a árvore e seleciona uma região padrão. Também pode gravar ambas em um " +
+            "repetidor por USB (firmware 1.16 ou superior).",
     ),
     "0.10.7" to listOf(
-        "The Regions screen no longer shows \"Relay all\" when a repeater's answer was lost; " +
-            "an unread hop limit says so.",
-        "A repeater question that goes unanswered is asked again, up to three times. Commands " +
-            "that change a setting are still sent once.",
-        "A repeater's answer is matched to its question by its shape, so a late answer is no " +
-            "longer taken as the answer to the next question.",
-        "Admin commands go out one at a time, including the repeater settings switches.",
+        "A tela Regiões não exibe mais \"Retransmitir tudo\" quando a resposta do repetidor é perdida; " +
+            "um limite de saltos não consultado indica essa condição.",
+        "Uma consulta sem resposta ao repetidor é repetida até três vezes. Comandos " +
+            "que alteram configurações continuam sendo enviados apenas uma vez.",
+        "A resposta do repetidor é associada à consulta pelo seu formato, evitando que uma resposta atrasada seja " +
+            "interpretada como resposta à consulta seguinte.",
+        "Os comandos de administração são enviados um de cada vez, inclusive os comandos de alteração das configurações do repetidor.",
     ),
     "0.10.6" to listOf(
-        "A repeater's Regions screen reads the regions it actually has, as a tree, instead " +
-            "of saying the node's answer wasn't recognised.",
-        "The default scope is read correctly; it showed as unknown on every node.",
-        "\"Untagged traffic (*)\" shows whether the repeater relays traffic carrying no " +
-            "region, and an admin can refuse it.",
-        "A region list cut off by the node's reply length says so.",
-        "Tap a region to make it the default or home, add one under it, or change it. A new " +
-            "region's parent is picked from the tree, not typed.",
-        "Untagged traffic is one control: relay all, relay only nearby (a hop limit, on " +
-            "firmware 1.16+), or refuse.",
-        "Scanning a mesh-settings code that names a region offers to set it, behind its own " +
-            "checkbox. A region that isn't a clean lowercase name is refused, not rewritten.",
-        "Settings → Radio → \"Share these settings…\" shows this radio's settings as a code.",
-        "Your region survives an app restart; it used to be lost at the next radio reboot.",
-        "The web QR generator lowercases the region and refuses one the app would refuse.",
+        "A tela Regiões do repetidor lê as regiões realmente configuradas nele, organizadas em árvore, em vez " +
+            "de informar que a resposta do nó não foi reconhecida.",
+        "O escopo padrão agora é lido corretamente; antes, aparecia como desconhecido em todos os nós.",
+        "\"Tráfego sem identificação (*)\" indica se o repetidor retransmite pacotes sem " +
+            "região, e o administrador pode recusá-los.",
+        "A lista de regiões informa quando foi cortada devido ao limite de tamanho da resposta do nó.",
+        "Toque em uma região para defini-la como padrão ou inicial, adicionar uma região subordinada ou alterá-la. A região nova " +
+            "tem sua região superior selecionada na árvore, sem necessidade de digitá-la.",
+        "O tráfego sem identificação possui um único controle: retransmitir tudo, retransmitir somente nas proximidades (com limite de saltos, no " +
+            "firmware 1.16 ou superior) ou recusar.",
+        "Ao ler um código de configurações da mesh que identifica uma região, o aplicativo oferece defini-la, com uma opção própria " +
+            "de seleção. Uma região cujo nome não esteja em letras minúsculas e no formato válido é recusada, sem ser reescrita.",
+        "Configurações → Rádio → \"Compartilhar estas configurações…\" exibe as configurações deste rádio em formato de código.",
+        "Sua região é mantida quando o aplicativo é reiniciado; antes, ela era perdida na reinicialização seguinte do rádio.",
+        "O gerador web de QR Code converte o nome da região para letras minúsculas e recusa nomes que o aplicativo também recusaria.",
     ),
     "0.10.5" to listOf(
-        "Heard, not added rows show how far away a node is: \"direct\", \"1 hop\" or " +
-            "\"N hops\", the fewest hops any of its adverts took.",
-        "The signal figure is shown only beside \"direct\". For a relayed advert it measured " +
-            "the last repeater, not the node.",
+        "Os nós detectados, mas não adicionados, mostram a distância: \"direto\", \"1 salto\" ou " +
+            "\"N saltos\", indicando o menor número de saltos percorrido por seus anúncios.",
+        "O nível de sinal é exibido somente ao lado de \"direto\". Quando o anúncio é retransmitido, a medição corresponde " +
+            "ao último repetidor, e não ao próprio nó.",
     ),
     "0.10.4" to listOf(
-        "Contacts, favourites included, could vanish from the app while the radio still had " +
-            "them: adding several nodes in a row could make a partial read of the contact " +
-            "list pass for the whole list. A read now counts as the whole list only when it " +
-            "delivered as many contacts as the radio says it holds.",
-        "Nodes added in quick succession all appear: a node added in the same second as the " +
-            "one before could reach the radio but not the app.",
-        "Heard repeaters show why they might be worth adding: \"relayed N messages you " +
-            "received\" (3 or more in a week) and \"heard direct\". Those are listed first.",
-        "With the radio's repeater auto-add off, two new switches can add the useful ones " +
-            "automatically: ones that relayed your messages, and ones heard directly. Off by " +
-            "default.",
-        "Relay counts cover the whole route, so a far repeater on a busy flood path can " +
-            "qualify; heard-direct is the stricter signal for neighbours.",
-        "A name starting with an emoji shows its initial in the avatar circle, not \"�\".",
-        "A search on Nodes or Chats is still there after opening a result and coming back.",
+        "Contatos, inclusive os favoritos, podiam desaparecer do aplicativo enquanto ainda estavam no rádio: " +
+            "a adição de vários nós em sequência podia fazer uma leitura parcial da lista de contatos " +
+            "ser interpretada como uma lista completa. Agora, a leitura só é considerada completa quando " +
+            "retorna a mesma quantidade de contatos que o rádio informa armazenar.",
+        "Nós adicionados em sequência agora aparecem corretamente: um nó adicionado no mesmo segundo que o " +
+            "anterior podia chegar ao rádio, mas não ao aplicativo.",
+        "Os repetidores detectados mostram por que vale a pena adicioná-los: \"retransmitiu N mensagens suas " +
+            "recebidas\" (3 ou mais em uma semana) e \"detectado diretamente\". Esses aparecem primeiro.",
+        "Mesmo com a adição automática de repetidores do rádio desativada, duas novas opções permitem adicionar automaticamente os mais úteis: " +
+            "os que retransmitiram suas mensagens e os detectados diretamente. Por padrão, " +
+            "essas opções ficam desativadas.",
+        "A contagem de retransmissões considera toda a rota. Assim, um repetidor distante em uma rota Flood movimentada pode " +
+            "ser considerado relevante; a detecção direta é um indicador mais rigoroso para identificar nós vizinhos.",
+        "Um nome iniciado por emoji exibe sua inicial no círculo do avatar, em vez do caractere \"�\".",
+        "A busca nas telas Nós ou Conversas é mantida depois de abrir um resultado e voltar.",
     ),
     "0.10.3" to listOf(
-        "A phone put away on a conversation no longer stays silent for it. The conversation " +
-            "last on screen was treated as being read even with the screen off, so its " +
-            "messages made no sound and did not count as unread.",
-        "While you are looking at a conversation it still stays quiet; coming back to it " +
-            "clears its notification.",
-        "The diagnostics log records each notification decision, never the message text.",
+        "O celular não fica mais em silêncio quando o aplicativo é minimizado durante uma conversa. Antes, a conversa " +
+            "que estava aberta por último era considerada lida mesmo com a tela desligada, fazendo com que suas " +
+            "mensagens não emitissem som nem fossem contabilizadas como não lidas.",
+        "Enquanto você está visualizando uma conversa, ela continua sem emitir notificações; ao voltar para ela, " +
+            "a notificação é removida.",
+        "O registro de diagnóstico armazena cada decisão de notificação, mas nunca o conteúdo das mensagens.",
     ),
     "0.10.2" to listOf(
-        "The app icon no longer carries a badge all the time. The ongoing connection " +
-            "notification counted toward it, so it never went away; now only messages badge " +
-            "the icon.",
+        "O ícone do aplicativo não exibe mais um indicador permanentemente. Antes, a notificação de conexão contínua " +
+            "também era contabilizada, fazendo com que o indicador nunca desaparecesse; agora, somente as mensagens exibem " +
+            "um indicador no ícone.",
     ),
     "0.10.1" to listOf(
-        "Text is the size you set on your phone. The app used a compacted type scale — body " +
-            "text at 14 sp where other apps use 16 — so it read smaller than everything else at " +
-            "any system setting. It now uses Android's standard sizes.",
-        "A message shown while the app was in the background now appears when you come back " +
-            "instead of being lost. (PR #4, from Verlintas.)",
+        "O texto agora respeita o tamanho definido no celular. O aplicativo utilizava uma escala de fontes reduzida — o texto principal " +
+            "tinha 14 sp, enquanto outros aplicativos usam 16 — e por isso parecia menor que o restante, independentemente da configuração do sistema. " +
+            "Agora são utilizados os tamanhos padrão do Android.",
+        "Uma mensagem recebida enquanto o aplicativo estava em segundo plano agora aparece quando você retorna, " +
+            "em vez de ser perdida. (PR #4, de Verlintas.)",
     ),
     "0.10.0" to listOf(
-        "A repeater that doesn't answer is asked again. Commands to a repeater carry no " +
-            "delivery receipt, so a lost answer looked like a lost command and a firmware " +
-            "update could stall on an unanswered ver.",
-        "board and ver are asked again after 10 seconds of silence, up to three times. " +
-            "start ota is resent once only: a second one answers \"Error\" when the first " +
-            "worked, and the app now says so instead of reporting a refusal.",
-        "The New tab is gone: a node the radio heard but did not add appears at the top of " +
-            "the tab for its own kind, under \"Heard, not added\", and each tab shows a count. " +
-            "With auto-add on it never appears; it folds away when it does.",
+        "Um repetidor que não responde é consultado novamente. Os comandos enviados a um repetidor não possuem " +
+            "confirmação de entrega. Por isso, uma resposta perdida parecia indicar que o comando também havia sido perdido, e uma atualização de firmware " +
+            "poderia ficar parada aguardando uma resposta de versão.",
+        "board e ver são consultados novamente após 10 segundos sem resposta, por até três vezes. " +
+            "start ota é reenviado apenas uma vez: uma segunda execução retorna \"Erro\" quando a primeira " +
+            "foi concluída, e agora o aplicativo informa isso em vez de indicar uma recusa.",
+        "A aba Novos foi removida: um nó detectado pelo rádio, mas ainda não adicionado, aparece no início da " +
+            "aba correspondente ao seu tipo, na seção \"Ouvidos, não adicionados\", e cada aba exibe uma contagem. " +
+            "Com a adição automática ativada, ele não aparece nessa lista; quando é adicionado, deixa de ser exibido ali.",
     ),
     "0.9.8" to listOf(
-        "Firmware updates now tell the two nRF52 bootloaders apart, because they fail in " +
-            "opposite ways. Once an update has begun the old firmware is gone: restarted, " +
-            "the standard Adafruit bootloader comes back as a USB drive, while OTAFIX comes " +
-            "back in Bluetooth update mode.",
-        "A standard-bootloader node is never restarted once its firmware is erased, and is " +
-            "not retried: it refuses any new update until it restarts. The app says it needs " +
-            "a USB cable instead of sending it to one.",
-        "An OTAFIX node recovers by itself: a transfer that fails part-way is restarted and " +
-            "tried again, up to twice. Proven with Bluetooth switched off mid-update.",
-        "\"Try again\" appears only where it can work, and \"Retry more slowly\" is gone. " +
-            "Every failure message says what is true for that bootloader.",
-        "Fixed: an update could hang for ever at \"Asking the radio to restart in update " +
-            "mode\" — the app reconnected before the phone had closed the last connection.",
-        "start ota never recorded a node's Bluetooth address, and often called a node that " +
-            "was advertising \"not advertising\": since 0.8.1 the console stored replies with " +
-            "addresses masked, and the address is read back out of that reply. Only secrets " +
-            "are masked there now, so the next update finds the node straight away.",
-        "Fixed: an unanswered start ota from an earlier visit blocked the next one; OTAFIX " +
-            "bootloaders were not recognised by name; a scan gave up while Bluetooth was " +
-            "still switching on; the logged transfer rate included the scan.",
-        "A finished update no longer greets the next one, and the version shown for a node " +
-            "is what it runs now rather than what it ran before its last flash.",
+        "As atualizações de firmware agora distinguem os dois bootloaders nRF52, pois eles apresentam falhas de " +
+            "formas opostas. Depois que uma atualização começa, o firmware antigo é apagado. Ao reiniciar, " +
+            "o bootloader padrão da Adafruit aparece como uma unidade USB, enquanto o OTAFIX retorna ao " +
+            "modo de atualização por Bluetooth.",
+        "Um nó com bootloader padrão nunca é reiniciado depois que seu firmware é apagado, nem " +
+            "recebe uma nova tentativa: ele rejeita qualquer atualização até ser reiniciado. O aplicativo informa que é necessário usar " +
+            "um cabo USB, em vez de tentar atualizá-lo sem ele.",
+        "Um nó com OTAFIX se recupera sozinho: se uma transferência falhar no meio do processo, ela é reiniciada e " +
+            "tentada novamente, por até duas vezes. Esse comportamento foi testado desligando o Bluetooth durante a atualização.",
+        "\"Tentar novamente\" aparece somente quando pode funcionar, e a opção \"Tentar novamente mais devagar\" foi removida. " +
+            "Cada mensagem de falha informa o comportamento correspondente àquele bootloader.",
+        "Correção: uma atualização podia ficar travada indefinidamente em \"Solicitando que o rádio reinicie no modo de atualização " +
+            "modo\" — o aplicativo se reconectava antes que o celular encerrasse a conexão anterior.",
+        "O comando start ota não registrava o endereço Bluetooth do nó e frequentemente identificava como " +
+            "estando \"sem anúncio\" um nó que estava anunciando: desde a versão 0.8.1, o console armazenava respostas com " +
+            "os endereços ocultos, e o endereço era recuperado dessa resposta. Agora, somente os segredos " +
+            "são ocultados, permitindo que a próxima atualização encontre o nó imediatamente.",
+        "Correções: um comando start ota sem resposta de uma tentativa anterior bloqueava a próxima; os bootloaders OTAFIX " +
+            "não eram reconhecidos pelo nome; uma busca era encerrada enquanto o Bluetooth ainda estava " +
+            "iniciando; a taxa de transferência registrada incluía o tempo da busca.",
+        "Uma atualização concluída não interfere mais na seguinte, e a versão exibida para um nó " +
+            "agora corresponde ao firmware em execução, e não à versão anterior à última gravação.",
     ),
     "0.9.7" to listOf(
-        "The contact list now stays in step with the radio. When the radio drops a contact " +
-            "to make room, the app removes it too — including drops made while no phone was " +
-            "connected, which are caught on the next connect.",
-        "A node you have started a firmware update on is kept even so: its recorded " +
-            "Bluetooth address is how a node stuck in its bootloader is found again. " +
-            "Conversations are always kept.",
-        "Adding a node from the New tab works. It never did — the button sent the radio a " +
-            "copy of the advert it could not read, and blamed the signature.",
-        "Nodes the radio declined no longer become contacts behind its back. Since firmware " +
-            "1.12 the radio announces a declined node in the shape of a contact record, and " +
-            "the app took it for one; it now asks the radio.",
-        "A full radio is said so, on the New tab and when Add is refused.",
-        "\"Sync contacts\" is gone from the Nodes and Map menus: it never removed anything " +
-            "you could see, and what it was for now happens by itself.",
-        "Auto-add settings now say that favourites are never overwritten.",
+        "A lista de contatos agora permanece sincronizada com o rádio. Quando o rádio remove um contato " +
+            "para liberar espaço, o aplicativo também o remove — inclusive quando isso acontece sem o celular " +
+            "conectado, pois essas remoções são identificadas na próxima conexão.",
+        "Um nó para o qual você iniciou uma atualização de firmware é mantido na lista: o endereço " +
+            "Bluetooth registrado permite localizar novamente um nó preso no bootloader. " +
+            "As conversas são sempre preservadas.",
+        "Agora é possível adicionar um nó pela aba Novos. Antes, isso não funcionava: o botão enviava ao rádio uma " +
+            "cópia do anúncio que ele não conseguia ler e atribuía a falha à assinatura.",
+        "Nós rejeitados pelo rádio não são mais adicionados à lista de contatos sem autorização. Desde o firmware " +
+            "1.12, o rádio anuncia um nó rejeitado no formato de um registro de contato, e " +
+            "o aplicativo o interpretava como um contato; agora, consulta o rádio.",
+        "Quando a memória do rádio está cheia, essa informação é exibida na aba Novos e também quando uma adição é recusada.",
+        "\"Sincronizar contatos\" foi removido dos menus Nós e Mapa: essa opção nunca removia nada " +
+            "que pudesse ser visto, e sua função agora é executada automaticamente.",
+        "As configurações de adição automática agora informam que os favoritos nunca são sobrescritos.",
     ),
     "0.9.6" to listOf(
-        "Conversations now say what day a message was sent. A bubble showed a time and " +
-            "nothing else, so a thread read cold gave no way to tell this morning's message " +
-            "from one three weeks back. Days are separated by a heading: Today, Yesterday, a " +
-            "weekday name inside the last week, and a spelled-out date beyond that.",
-        "The heading uses the sender's timestamp, because that is what the bubble underneath " +
-            "prints and what the thread is sorted by.",
-        "The weekday window stops at six days: seven days ago shares its name with today, so " +
-            "that one gets a date instead. A message stamped in the future gets a date too, " +
-            "rather than being disguised as something familiar.",
-        "The oldest message on screen always gets a heading — the top of the scrollback is " +
-            "where you least know what you are looking at.",
-        "Sending the same datagram bytes twice does nothing: a datagram carries no timestamp, " +
-            "so an identical type and payload make a packet the mesh drops as one it has " +
-            "already seen. It still says \"Sent\". Vary the payload.",
+        "As conversas agora informam em que dia uma mensagem foi enviada. Antes, o balão mostrava apenas o horário, " +
+            "sem nenhuma outra indicação. Assim, ao abrir uma conversa, não havia como distinguir uma mensagem desta manhã " +
+            "de outra enviada três semanas antes. Os dias agora são separados por títulos: Hoje, Ontem, " +
+            "o dia da semana para os últimos seis dias e a data completa para períodos anteriores.",
+        "O título utiliza o horário do remetente, pois é esse horário que o balão abaixo " +
+            "exibe e que determina a ordenação da conversa.",
+        "O período de exibição do dia da semana termina em seis dias: há sete dias, o dia da semana é igual ao de hoje, então " +
+            "essa mensagem passa a exibir a data completa. Mensagens com horário futuro também mostram a data, " +
+            "em vez de serem apresentadas como se fossem de um dia conhecido.",
+        "A mensagem mais antiga exibida na tela sempre recebe um título — o início do histórico rolável é " +
+            "justamente onde é mais difícil identificar o contexto das mensagens.",
+        "Enviar duas vezes os mesmos bytes de um datagrama não produz efeito: um datagrama não possui horário, " +
+            "portanto, um tipo e conteúdo idênticos geram um pacote que a mesh descarta por já ter sido " +
+            "recebido anteriormente. Mesmo assim, o aplicativo exibe \"Enviado\". Altere o conteúdo do pacote.",
     ),
     "0.9.5" to listOf(
-        "MeshCore publishes protocol specs and this app had never read them. A systematic " +
-            "cross-check found no disagreement on any code value, and three things worth " +
-            "fixing.",
-        "Node names could have been corrupted by an advert this app has never seen. An " +
-            "advert carries two optional \"feature\" fields between the coordinates and the " +
-            "name; both are reserved, so skipping them was invisible — until firmware starts " +
-            "setting them and every such name gains binary at the front.",
-        "A flags byte that never existed: the V3 channel frame's reserved bytes were being " +
-            "read as a flag meaning \"a path follows\". It worked only because the firmware " +
-            "writes zeros there. No path is ever sent to a client on any receive frame.",
-        "Channel data datagrams now work in both directions — binary payloads addressed to a " +
-            "channel and tagged with a 16-bit type naming the sending application.",
-        "Inbound datagrams are logged as hex in the diagnostics log, never rendered as text: " +
-            "the bytes belong to another application and are chosen by whoever sent them.",
+        "O MeshCore publica as especificações do protocolo, mas este aplicativo ainda não as havia consultado. Uma verificação sistemática " +
+            "não encontrou divergências nos valores dos códigos e identificou três pontos que valiam a pena " +
+            "corrigir.",
+        "Os nomes dos nós poderiam ser corrompidos por um anúncio que o aplicativo nunca havia encontrado. Um anúncio " +
+            "contém dois campos opcionais \"feature\" entre as coordenadas e o " +
+            "nome. Ambos são reservados, então ignorá-los não causava problemas — até que o firmware começasse a " +
+            "preenchê-los, fazendo com que esses nomes passassem a apresentar dados binários no início.",
+        "Um byte de flags que nunca existiu: os bytes reservados do quadro de canal V3 estavam sendo " +
+            "interpretados como uma flag com o significado \"há uma rota a seguir\". Isso só funcionava porque o firmware " +
+            "gravava zeros nesses campos. Nenhuma rota é enviada ao cliente em qualquer quadro recebido.",
+        "Os datagramas de dados de canal agora funcionam nos dois sentidos — conteúdos binários endereçados a um " +
+            "canal e identificados por um tipo de 16 bits que informa qual aplicativo os enviou.",
+        "Os datagramas recebidos são registrados em formato hexadecimal no log de diagnóstico, nunca convertidos em texto: " +
+            "os bytes pertencem a outro aplicativo e são definidos por quem os enviou.",
     ),
     "0.9.4" to listOf(
-        "Distances, temperatures and altitudes can now be shown in miles, feet and °F. " +
-            "Settings -> Appearance and alerts -> Units, with three choices: System, Metric, " +
+        "Distâncias, temperaturas e altitudes agora podem ser exibidas em milhas, pés e °F. " +
+            "Configurações -> Aparência e alertas -> Unidades, com três opções: Sistema, Métrico e " +
             "Imperial.",
-        "\"System\" means the phone's region, answered every time it is read — so travelling " +
-            "or changing your device locale gives you the new units without touching this " +
-            "setting.",
-        "Converted: the \"Distance away\" row on a node, the distance in the identity " +
-            "generator's node list, and the temperature and altitude in both telemetry panels.",
-        "Not converted, on purpose: pressure stays in hPa, and every radio figure stays put — " +
-            "frequency in MHz, signal in dB and dBm.",
-        "Nothing is stored converted. A reading is kept in the units the node actually sent and " +
-            "converted as it is drawn, so switching back and forth loses nothing.",
+        "\"System\" corresponde à região do celular, consultada sempre que necessário — assim, viajar " +
+            "ou alterar a região do dispositivo atualiza as unidades sem modificar esta " +
+            "configuração.",
+        "Itens convertidos: a linha \"Distância\" nos detalhes de um nó, a distância na lista de nós do gerador de identidade " +
+            "e a temperatura e a altitude nos dois painéis de telemetria.",
+        "Itens que não são convertidos, intencionalmente: a pressão permanece em hPa, e todos os valores de rádio continuam iguais — " +
+            "frequência em MHz e sinal em dB e dBm.",
+        "Nenhum valor convertido é armazenado. Cada leitura é mantida nas unidades enviadas pelo próprio nó e " +
+            "convertida apenas na exibição, sem perda de informação ao alternar entre as unidades.",
     ),
     "0.9.3" to listOf(
-        "A message sent to you once no longer arrives nine times. A contact 4-11 hops away " +
-            "delivered the same direct message nine times, some copies showing different hop " +
-            "counts. Every copy was a real, separate transmission.",
-        "A direct message is retried when its ACK does not get back in time, and each attempt " +
-            "carries its own attempt number inside the encrypted payload — so it hashes " +
-            "differently, the mesh passes it, and the receiving radio queues every copy with " +
-            "no duplicate check anywhere. That is by design, and it leaves de-duplication " +
-            "entirely to the app.",
-        "Direct messages were stored with no dedup key at all. They now key on the sender, the " +
-            "sender's own timestamp and the text, and the extra copies are counted rather than " +
-            "discarded: the thread shows one message and its info sheet says how many arrived. " +
-            "A message you deliberately send twice is still two messages.",
-        "A retry no longer buzzes the phone again, and a re-sent reaction no longer counts its " +
-            "emoji once per attempt.",
-        "\"Flood\" and a hop count were printed the wrong way round. On an arriving message the " +
-            "firmware reports no hop count when the packet was NOT flooded, and a real count " +
-            "when it was. Messages now read \"routed\" or \"Flooded — 4 hops\".",
-        "This app waits longer for an ACK before retrying a distant node. The radio's flood " +
-            "timeout is the same whether the recipient is one hop away or eleven, so past that " +
-            "distance a send times out while its ACK is still in flight — and the retry is a " +
-            "duplicate on somebody else's phone.",
-        "The ACK itself was never ours to change: the radio composes it on receipt, with no " +
-            "involvement from the phone.",
+        "Uma mensagem enviada para você não chega mais nove vezes. Um contato a 4–11 saltos de distância " +
+            "entregava a mesma mensagem direta nove vezes, algumas cópias exibindo contagens de saltos diferentes. " +
+            "Cada cópia era uma transmissão real e independente.",
+        "Uma mensagem direta é reenviada quando seu ACK não chega a tempo. Cada tentativa " +
+            "leva seu próprio número de tentativa no conteúdo criptografado — por isso, gera um hash diferente, " +
+            "a mesh a retransmite e o rádio receptor coloca cada cópia na fila sem " +
+            "verificar duplicidades. Isso é intencional e deixa a eliminação de duplicatas " +
+            "inteiramente a cargo do aplicativo.",
+        "As mensagens diretas eram armazenadas sem nenhuma chave de deduplicação. Agora, ela considera o remetente, o " +
+            "horário registrado pelo próprio remetente e o texto. As cópias adicionais são contabilizadas, em vez de " +
+            "descartadas: a conversa exibe uma única mensagem, e sua tela de informações mostra quantas cópias chegaram. " +
+            "Uma mensagem que você enviar duas vezes intencionalmente continuará sendo exibida como duas mensagens.",
+        "Uma nova tentativa não faz o celular vibrar novamente, e uma reação reenviada não contabiliza seu " +
+            "emoji uma vez por tentativa.",
+        "\"Flood\" e a contagem de saltos eram exibidos de forma invertida. Ao receber uma mensagem, o " +
+            "firmware não informa a quantidade de saltos quando o pacote NÃO foi enviado por Flood, mas informa a contagem real " +
+            "quando foi. Agora, as mensagens exibem \"routed\" or \"Flooded — 4 hops\".",
+        "Este aplicativo aguarda mais tempo pelo ACK antes de tentar novamente enviar uma mensagem a um nó distante. O tempo limite de Flood do rádio " +
+            "é o mesmo, independentemente de o destinatário estar a um ou onze saltos. Assim, em distâncias maiores, " +
+            "o envio expira enquanto o ACK ainda está a caminho — e a nova tentativa acaba sendo uma " +
+            "duplicata no celular de outra pessoa.",
+        "O próprio ACK nunca esteve sob controle do aplicativo: o rádio o gera ao receber a mensagem, sem " +
+            "qualquer participação do celular.",
     ),
     "0.9.2" to listOf(
-        "A node's position and \"last heard\" now update when it advertises, instead of " +
-            "waiting for the next reconnection. A repeater could show a position 31 days old " +
-            "— and wrong — while the node had been advertising a correct one the whole time.",
-        "The advert was reaching the app and being thrown away: for a node the radio already " +
-            "held, the handler returned without doing anything, so the verified name, position " +
-            "and arrival time went on the floor.",
-        "The radio's own record was never the problem. The firmware rewrites a contact on " +
-            "every advert it hears; this app re-read that list only when it connected, and a " +
-            "foreground service can hold the link up for weeks.",
-        "Only what the advert carries is written. A name and a position are both optional, and " +
-            "an advert without one is not a claim that the node has no name or has moved to " +
-            "nowhere, so an absent field leaves the stored value alone.",
-        "The contact list is also re-read every 15 minutes while connected, not only when " +
-            "connecting. It asks for just the records the radio has touched since we last " +
-            "looked, so the usual answer is an empty sweep and nothing goes on the air.",
+        "A localização de um nó e o campo \"ouvido pela última vez\" agora são atualizados quando ele anuncia sua presença, em vez de " +
+            "aguardar a próxima reconexão. Um repetidor podia exibir uma localização com 31 dias de idade " +
+            "— e incorreta — mesmo enquanto o nó anunciava uma localização correta.",
+        "O anúncio chegava ao aplicativo, mas era descartado: para um nó que o rádio já " +
+            "armazenava, o manipulador encerrava sem fazer nada. Assim, o nome, a localização " +
+            "e o horário de chegada verificados eram perdidos.",
+        "O registro mantido pelo próprio rádio nunca foi o problema. O firmware atualiza um contato a cada " +
+            "anúncio recebido; este aplicativo relia essa lista somente ao se conectar, e um serviço " +
+            "em primeiro plano pode manter a conexão ativa por semanas.",
+        "Somente as informações presentes no anúncio são gravadas. Name e localização são opcionais, e " +
+            "um anúncio sem algum desses dados não significa que o nó esteja sem nome ou tenha se movido para " +
+            "lugar nenhum. Portanto, um campo ausente não altera o valor armazenado.",
+        "A lista de contatos também é relida a cada 15 minutos enquanto há conexão, e não apenas ao " +
+            "se conectar. O aplicativo solicita somente os registros modificados pelo rádio desde a última " +
+            "consulta. Assim, normalmente não há alterações e nenhuma transmissão é necessária.",
     ),
     "0.9.1" to listOf(
-        "A node with no position no longer appears in the Gulf of Guinea. Opening a node's " +
-            "info could show \"Position 0.00000, 0.00000\" with \"Distance away: Unknown\" " +
-            "directly underneath it — the two rows contradicting each other in the same sheet.",
-        "Coordinates cross the wire as int32 microdegrees, so \"unset\" is not always exactly " +
-            "zero: a partial or garbage fix arrives as a handful of raw units, a few metres " +
-            "from Null Island and just as fictional. Anything within about 111 m of 0, 0 is " +
-            "now treated as unset when the frame is parsed, so it never becomes a position.",
-        "The rule now lives in one place. \"Is this a real position\" had been written inline " +
-            "eight times, and the weakest copy was the one behind the contact sheet — which is " +
-            "why the map correctly left the same node off while the sheet put it on the equator.",
-        "The equator is still a real place: a node genuinely at latitude 0, or on the prime " +
-            "meridian, has one axis at zero and is not unset.",
+        "Um nó sem localização não aparece mais no Golfo da Guiné. Ao abrir as informações de um nó, " +
+            "podia ser exibido \"Position 0.00000, 0.00000\" with \"Distance away: Unknown\" " +
+            "logo abaixo — duas informações contraditórias na mesma tela.",
+        "As coordenadas são transmitidas como int32 em mic graus, portanto \"unset\" is not always exactly " +
+            "zero: uma localização parcial ou inválida chega como algumas unidades brutas, a poucos metros " +
+            "da Ilha Nula e igualmente fictícia. Qualquer coordenada a aproximadamente 111 m de 0, 0 " +
+            "agora é considerada não definida durante a leitura do quadro e nunca se torna uma localização.",
+        "Agora, essa regra está centralizada em um único lugar. \"Is this a real position\" estava repetida diretamente no código " +
+            "oito vezes, e a implementação menos confiável era a usada na tela de contatos — por isso " +
+            "o mapa ocultava corretamente esse nó, enquanto a tela de contatos o posicionava no Equador.",
+        "O Equador continua sendo um lugar real: um nó realmente localizado na latitude 0 ou no meridiano de Greenwich " +
+            "tem uma das coordenadas igual a zero, mas isso não significa que sua localização esteja indefinida.",
     ),
     "0.9.0" to listOf(
-        "You can tag somebody in a message. Typing \"@\" offers the names it knows, and " +
-            "picking one writes \"@[Name]\" — the same form the official MeshCore app uses, " +
-            "so a tag sent from here reads as a tag over there. A message that tags you is " +
-            "tinted and outlined in the thread.",
-        "A mention is a convention, not a protocol feature: MeshCore has no mention field, so " +
-            "this is plain text that clients agree to render specially. It carries a name and " +
-            "no key — it addresses nobody in particular, and anyone can be tagged as anyone. " +
-            "That is why a mention is tinted but not tappable.",
-        "Tagging is offered where it means something: in a channel, the names seen posting " +
-            "there; in a direct message, the one person who will read it.",
-        "\"Mention\" is its own action, separate from Reply. Reply quotes the text being " +
-            "answered and costs those bytes out of a ~150-byte frame; a mention costs the name.",
-        "0, 0 is a node with no fix, not a place in the Gulf of Guinea. Picking a position " +
-            "with no fix and no remembered map view used to open on the whole world at 0, 0; " +
-            "it now starts from the middle of the nodes it can place.",
-        "Settings → Identity leaves the coordinates blank when the radio has none, instead of " +
-            "printing 0.0 and 0.0 — which in a text field looks like something you typed.",
-        "A repeater's GPS sensor no longer reports a fix it does not have. A GPS channel with " +
-            "no lock reports 0, 0, and the status page rendered it as \"Latitude 0.0000 °\" — " +
-            "a measurement, on the one screen where somebody would believe it.",
+        "Agora você pode mencionar alguém em uma mensagem. Ao digitar \"@\" o aplicativo sugere os nomes conhecidos, e " +
+            "ao selecionar um deles, insere \"@[Name]\" — no mesmo formato usado pelo aplicativo oficial MeshCore, " +
+            "assim, uma menção enviada daqui é reconhecida como tal no outro aplicativo. Uma mensagem que menciona você fica " +
+            "destacada por uma cor e um contorno na conversa.",
+        "Uma menção é uma convenção, não um recurso do protocolo: o MeshCore não possui um campo específico para menções, portanto " +
+            "trata-se de texto simples que os aplicativos concordam em exibir de forma especial. Ele contém um nome, mas " +
+            "não uma chave — não identifica um destinatário específico, e qualquer pessoa pode ser mencionada usando qualquer nome. " +
+            "Por isso, a menção é destacada visualmente, mas não pode ser selecionada.",
+        "As sugestões de menção aparecem onde fazem sentido: em um canal, são exibidos os nomes de quem publica mensagens " +
+            "nele; em uma mensagem direta, aparece a única pessoa que vai recebê-la.",
+        "Ao tocar em Responder, o aplicativo agora cita somente o autor com uma menção no formato @[Nome]:; " +
+            "o conteúdo da mensagem anterior não é copiado para a resposta.",
+        "As coordenadas 0, 0 indicam um nó sem localização válida, não um lugar no Golfo da Guiné. Ao escolher uma localização " +
+            "sem GPS válido e sem uma visualização anterior do mapa, a tela abria mostrando o mundo inteiro em 0, 0; " +
+            "agora, ela começa centralizada nos nós cuja localização é conhecida.",
+        "Configurações → Identidade deixa as coordenadas em branco quando o rádio não possui uma localização, em vez de " +
+            "exibir 0,0 e 0,0 — valores que, em um campo de texto, parecem ter sido digitados por você.",
+        "O sensor GPS de um repetidor não informa mais uma localização que não possui. Um canal GPS sem " +
+            "sinal de satélite informa 0, 0, e a página de status exibia esse valor como \"Latitude 0.0000 °\" — " +
+            "uma medição, justamente na tela em que alguém poderia acreditar que fosse real.",
     ),
     "0.8.10" to listOf(
         "A repeater far away is given the time the radio says it needs. Fetching status, the " +
@@ -478,654 +481,474 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
             "proper wait, which was the actual problem.",
     ),
     "0.8.9" to listOf(
-        "\"Last heard\" now means when your radio heard the node, not what the node claims. A " +
-            "repeater heard this morning was showing as \"20688 days ago · Jan 1, 1970\", and " +
-            "others as 830 days — those nodes are on the air; their clocks are wrong.",
-        "Sort by \"Last heard\" and the \"Heard in last 24 h\" filter were the ones that " +
-            "mattered: a node with a stopped clock could never look recently heard however " +
-            "recently it was heard, and one claiming a future date sorted to the top for ever.",
-        "The node list, the contact sheet and the map popup showed the same wrong age.",
-        "A node whose clock is wrong is now told about rather than quietly corrected — the " +
-            "contact sheet says what its own clock claims, but only when that disagrees with " +
-            "what we observed by more than a day.",
+        "\"Ouvido pela última vez\" agora indica quando seu rádio recebeu o sinal do nó, e não o horário informado pelo próprio nó. " +
+            "um repetidor ouvido naquela manhã aparecia como \"há 20.688 dias · 1º de janeiro de 1970\", e " +
+            "outros como tendo sido ouvidos há 830 dias — esses nós estavam ativos; seus relógios é que estavam incorretos.",
+        "A ordenação por \"Ouvido pela última vez\" e o filtro \"Ouvidos nas últimas 24 h\" eram os recursos que " +
+            "realmente importavam: um nó com o relógio parado nunca aparecia como ouvido recentemente, independentemente de " +
+            "quando seu sinal havia sido recebido; já um nó que informava uma data futura permanecia sempre no topo da lista.",
+        "A lista de nós, a tela de contatos e a janela do mapa exibiam o mesmo tempo incorreto.",
+        "Agora, o aplicativo informa quando o relógio de um nó está incorreto, em vez de corrigi-lo silenciosamente — a " +
+            "tela de contatos mostra o horário informado pelo próprio nó, mas somente quando ele diverge " +
+            "em mais de um dia do horário observado pelo rádio.",
     ),
     "0.8.8" to listOf(
-        "The map draws a repeater's neighbours. Tapping a pin used to do nothing; it now opens " +
-            "the node, and for a repeater it draws lines to every neighbour the app can place, " +
-            "coloured by the signal that repeater heard it at, with the quality written on the " +
-            "line itself — \"Strong · 12.0 dB\" — so there is no colour key to decode.",
-        "Remove stale nodes: a slider from 3 to 30 days on the Nodes menu, and everything " +
-            "nothing has been heard from for longer than that goes from the radio's contact " +
-            "list. Favourites are never removed, whatever the slider says, and nor is a node " +
-            "never heard from at all. The list is shown before the button is pressed.",
-        "\"Last heard\" there means what THIS radio heard, not what the node claims. An advert " +
-            "carries the sending node's own clock, and on this mesh that reported live nodes as " +
-            "last heard 830 days ago — sweeping on it would have deleted them for having a bad " +
-            "clock.",
-        "A neighbour table is now kept, stamped with the moment it was read. The radio reports " +
-            "how long ago it heard each node — an elapsed time on its own clock — so a stored " +
-            "reading with no collection time would go on claiming \"4 minutes ago\" a week " +
-            "later. The popup says how old the whole reading is.",
-        "Every neighbour fetch is recorded, from whichever screen asked, so a read on a " +
-            "repeater's Status screen also fills the map.",
-        "Fetching from the map signs itself in: the session you already have, then the password " +
-            "saved for that node, and otherwise a blank one, which is the ordinary read-only " +
-            "way in. It says which it is about to use, and never saves a blank password.",
-        "A repeater that turns a password down says nothing at all, so a silence is no longer " +
-            "reported as a refusal — it may want a guest password, or be out of reach.",
-        "A line is only drawn where the app is sure who it points at. A neighbour is named by " +
-            "six bytes of its public key, so a row matching two known nodes, or none, or one " +
-            "with no position, is listed with the reason rather than drawn at a guess.",
+        "O mapa agora mostra os vizinhos de um repetidor. Tocar em um marcador antes não fazia nada; agora abre " +
+            "o nó e, no caso de um repetidor, desenha linhas até cada vizinho cuja posição o aplicativo consegue identificar, " +
+            "com cores que representam a intensidade do sinal recebido pelo repetidor e a qualidade indicada na própria " +
+            "linha — \"Forte · 12,0 dB\" — sem necessidade de consultar uma legenda de cores.",
+        "Remover nós inativos: um controle deslizante de 3 a 30 dias no menu Nós. Todos os nós " +
+            "dos quais não se recebe nenhum sinal há mais tempo que o período selecionado são removidos da lista de contatos " +
+            "do rádio. Os favoritos nunca são removidos, independentemente do período selecionado. Também não é removido um nó " +
+            "do qual nunca se recebeu um sinal. A lista de remoção é exibida antes da confirmação.",
+        "\"Ouvido pela última vez\" significa quando ESTE rádio recebeu o sinal, e não o horário informado pelo nó. Um anúncio " +
+            "contém o relógio do próprio nó transmissor. Nesta mesh, isso fazia nós ativos aparecerem como se tivessem sido ouvidos " +
+            "pela última vez havia 830 dias. Usar esse horário na limpeza teria excluído esses nós por causa de seus relógios incorretos " +
+            ".",
+        "Agora, a tabela de vizinhos é armazenada com a data e a hora da consulta. O rádio informa " +
+            "há quanto tempo recebeu o sinal de cada nó — um tempo decorrido medido pelo próprio relógio. Assim, uma consulta armazenada " +
+            "sem horário de coleta não continuará informando \"há 4 minutos\" mesmo uma semana " +
+            "depois. A janela informa há quanto tempo a consulta completa foi realizada.",
+        "Toda consulta de vizinhos agora é registrada, independentemente da tela que a iniciou. Assim, uma consulta feita na tela " +
+            "Estado do repetidor também atualiza as informações exibidas no mapa.",
+        "A consulta iniciada pelo mapa faz a autenticação automaticamente: primeiro usa a sessão já conectada, depois a senha " +
+            "salva para aquele nó e, se não houver, tenta uma senha em branco, que permite o acesso normal somente para leitura. " +
+            "O aplicativo informa qual método será utilizado e nunca salva uma senha em branco.",
+        "Quando um repetidor rejeita uma senha, ele não envia nenhuma resposta. Por isso, a ausência de resposta não é mais " +
+            "interpretada como uma recusa: ele pode exigir uma senha de convidado ou simplesmente estar fora de alcance.",
+        "Uma linha só é desenhada quando o aplicativo consegue identificar com segurança o nó de destino. Cada vizinho é identificado por " +
+            "seis bytes de sua chave pública. Por isso, uma entrada que corresponda a dois nós conhecidos, a nenhum deles ou a um nó " +
+            "sem localização é exibida com a explicação correspondente, em vez de ser desenhada com base em uma suposição.",
     ),
     "0.8.7" to listOf(
-        "A long conversation opens at its newest message, not at its oldest. Leaving a big " +
-            "chat and going back in put you at the very top, above \"Load older\", with the " +
-            "whole thread to scroll back down.",
-        "The \"Load older\" row is no longer shown before any messages are. The count and the " +
-            "messages are separate database queries and counting is faster, so for a moment the " +
-            "list held only that row — and a list remembers its position by which item was " +
-            "in view, so it clung to it while the messages arrived in front of it.",
-        "A conversation now lands on its newest message once its contents arrive, whatever the " +
-            "list did while it was empty. Earlier fixes relied on the list anchoring itself " +
-            "correctly through every way a thread can fill in; this states the rule outright. " +
-            "It happens once per conversation, so loading older messages keeps your place.",
-        "The message list is now tested on a real phone rather than by reading the source. " +
-            "This bug has been reported five times, and every fix was guarded by a test that " +
-            "checks the code still says the right thing — which cannot see layout, so every " +
-            "version of the bug passed. Six tests now assert that the newest message is really " +
-            "on screen; three of them fail against the build that shipped last.",
-        "The README now records which reaction format this app sends and why — a survey of " +
-            "the local mesh came back about 6:1 in favour of MeshCore Open's. If that changes, " +
-            "the app switches. Both formats are read either way.",
+        "Uma conversa longa agora é aberta na mensagem mais recente, e não na mais antiga. Antes, ao sair de uma conversa extensa " +
+            "e entrar novamente, o aplicativo levava você ao início, acima de \"Carregar mensagens antigas\", obrigando a percorrer " +
+            "toda a conversa até chegar às mensagens mais recentes.",
+        "A opção \"Carregar mensagens antigas\" não aparece mais antes das mensagens. A contagem e as mensagens são " +
+            "consultas separadas ao banco de dados, e a contagem é mais rápida. Por isso, durante alguns instantes, a " +
+            "lista continha apenas essa opção. Como a lista memoriza sua posição pelo item que estava " +
+            "visível, ela permanecia presa a esse item enquanto as mensagens eram carregadas antes dele.",
+        "Agora, assim que o conteúdo é carregado, a conversa é posicionada na mensagem mais recente, independentemente do que a " +
+            "lista tenha feito enquanto estava vazia. As correções anteriores dependiam de a própria lista manter o posicionamento " +
+            "correto em todas as situações de carregamento da conversa; agora, a regra é definida explicitamente. " +
+            "Isso acontece uma única vez por conversa, portanto carregar mensagens antigas não altera sua posição.",
+        "A lista de mensagens agora é testada em um celular real, em vez de ser validada apenas pela leitura do código-fonte. " +
+            "Esse problema foi relatado cinco vezes, e cada correção era protegida por um teste que " +
+            "verificava se o código continuava apresentando o comportamento esperado — mas não conseguia avaliar o layout. Por isso, todas as " +
+            "versões do problema passavam nos testes. Agora, seis testes verificam se a mensagem mais recente realmente aparece " +
+            "na tela; três deles falham quando executados na versão anteriormente publicada.",
+        "O README agora documenta qual formato de reação este aplicativo envia e por quê — uma pesquisa " +
+            "na mesh local apontou uma preferência de aproximadamente 6 para 1 pelo formato do MeshCore Open. Se isso mudar, " +
+            "o aplicativo também mudará o formato enviado. Ambos os formatos continuam sendo reconhecidos.",
     ),
     "0.8.6" to listOf(
-        "Reactions from MeshCore One land on the right message. They were arriving as " +
-            "ordinary messages reading an emoji, a name in brackets and eight " +
-            "random-looking characters — which is what a reaction looks like to a " +
-            "client that does not know the format. MeshCore has no reaction field, so " +
-            "every app invents one; this one now reads MeshCore One's as well as the " +
-            "format it already sent.",
-        "We still send the same format as before, so nothing that worked stops working.",
-        "A reaction whose target cannot be found now reads \"reacted to an earlier " +
-            "message\" instead of raw wire text, whichever format it arrived in.",
-        "A message that merely tags somebody is still a message: the reaction shape is " +
-            "matched strictly, because a false match would hide what somebody typed.",
+        "As reações enviadas pelo MeshCore One agora aparecem na mensagem correta. Antes, elas chegavam como " +
+            "mensagens comuns contendo um emoji, um nome entre colchetes e oito " +
+            "caracteres aparentemente aleatórios — exatamente como uma reação é exibida por um " +
+            "aplicativo que não reconhece esse formato. O MeshCore não possui um campo específico para reações, então " +
+            "cada aplicativo implementa seu próprio formato. Agora, este aplicativo reconhece tanto o formato do MeshCore One quanto o " +
+            "formato que já enviava.",
+        "O aplicativo continua enviando o mesmo formato de antes, portanto os recursos que já funcionavam continuam funcionando.",
+        "Quando não é possível localizar a mensagem de destino de uma reação, agora é exibido \"reagiu a uma mensagem anterior " +
+            "em vez do conteúdo bruto do protocolo, independentemente do formato recebido.",
+        "Uma mensagem que apenas menciona alguém continua sendo uma mensagem comum: o padrão de reação é " +
+            "identificado de forma rigorosa, pois uma correspondência incorreta ocultaria o texto digitado por alguém.",
     ),
     "0.8.5" to listOf(
-        "Chats open at the newest message again. A reversed message list packs its " +
-            "content against the composer — that is what keeps the newest bubble " +
-            "visible on entry, on arrival and when the keyboard opens — and the 4dp " +
-            "gap between bubbles had quietly replaced that default. Short threads floated " +
-            "at the top with a hole above the composer, and the keyboard pushed the newest " +
-            "messages out of view.",
-        "A thread no longer reopens wherever you last left it, which for a chat meant " +
-            "opening days back and scrolling down through everything since.",
-        "A route step that could be more than one node now names them, nearest first, " +
-            "instead of saying \"(2 matches)\". A hop is a truncated hash, so several nodes " +
-            "can answer to it; naming them all asserts nothing, and the nearest is the " +
-            "likelier carrier. A node with no known position is listed last — unknown " +
-            "is not near.",
+        "As conversas voltaram a abrir na mensagem mais recente. Uma lista de mensagens em ordem inversa posiciona seu " +
+            "conteúdo junto ao campo de envio — é isso que mantém a mensagem mais recente " +
+            "visível ao abrir a conversa, ao receber mensagens e ao abrir o teclado. O espaçamento de 4 dp " +
+            "entre as mensagens havia substituído silenciosamente esse comportamento padrão. Conversas curtas ficavam " +
+            "no topo, deixando um espaço vazio acima do campo de envio, e o teclado empurrava as mensagens mais recentes " +
+            "para fora da área visível.",
+        "Uma conversa não é mais reaberta no ponto em que você a deixou. Em conversas longas, isso significava " +
+            "abrir mensagens de vários dias atrás e precisar rolar por todo o conteúdo recebido desde então.",
+        "Uma etapa da rota que pode corresponder a mais de um nó agora identifica todos eles, começando pelo mais próximo, " +
+            "em vez de exibir apenas \"(2 correspondências)\". Um salto é identificado por um hash truncado, portanto vários nós " +
+            "podem corresponder a ele. Exibir todos os possíveis nós não confirma qual retransmitiu o pacote, mas o mais próximo é o " +
+            "candidato mais provável. Um nó sem posição conhecida aparece por último — uma localização desconhecida " +
+            "não significa que ele esteja próximo.",
     ),
     "0.8.4" to listOf(
-        "Replacing a repeater's identity key can restart the node, and no longer leaves " +
-            "you waiting for it. The confirmation dialog has a \"Restart the node now\" " +
-            "tick box, on by default — a stored key does nothing until the node reboots.",
-        "The new identity is added to your radio's contact list straight away, carrying " +
-            "the old entry's name, favourite mark, Bluetooth address, nickname and saved " +
-            "password. A rebooted node announces itself only to radios in direct range, " +
-            "and its next flooded advert can be 47 hours away, so waiting for one is not " +
-            "a plan. The old entry is left alone until you delete it: until the node " +
-            "restarts, it is still the live one.",
-        "The restart is reported honestly. A node never acknowledges a reboot, so the app " +
-            "waits for it to come back and tries to sign in to the new identity — a " +
-            "granted session is the only real proof. Silence says \"not yet confirmed\", " +
-            "and says that is not yet a failure.",
-        "The admin command box no longer autocorrects. It was an ordinary text field, so " +
-            "Android capitalised the first letter and \"corrected\" the rest — on a screen " +
-            "whose whole purpose is sending strings a node compares byte for byte. A " +
-            "mangled command comes back as an error that names nothing, so the app looks " +
-            "broken and the field looks right. Region name and parent are fixed the same " +
-            "way.",
-        "The Chats tab carries an unread count. Each conversation already had its own " +
-            "badge inside the list, which is no use from the Nodes, Map or Settings tab. " +
-            "The total stops at \"99+\", and there is no badge at all at zero.",
+        "A substituição da chave de identidade de um repetidor pode reiniciar o nó, e agora você não precisa mais ficar " +
+            "aguardando sem saber. A janela de confirmação possui a opção \"Reiniciar o nó agora\", " +
+            "marcada por padrão — uma chave armazenada só entra em vigor depois que o nó é reiniciado.",
+        "A nova identidade é adicionada imediatamente à lista de contatos do rádio, preservando " +
+            "o nome, a marcação de favorito, o endereço Bluetooth, o apelido e a senha salva da entrada anterior. " +
+            "Após reiniciar, o nó anuncia sua presença somente aos rádios que estão ao alcance direto. " +
+            "O próximo anúncio Flood pode demorar até 47 horas, portanto esperar por ele não é " +
+            "uma solução. A entrada antiga é mantida até que você a exclua: enquanto o nó " +
+            "não reiniciar, ela continua sendo a identidade ativa.",
+        "O resultado da reinicialização é informado com precisão. Um nó nunca confirma que foi reiniciado, por isso o aplicativo " +
+            "aguarda seu retorno e tenta autenticar-se com a nova identidade — uma " +
+            "sessão autenticada é a única confirmação efetiva. A ausência de resposta significa \"ainda não confirmado\", " +
+            "e não deve ser interpretada como falha.",
+        "O campo de comandos administrativos não corrige mais o texto automaticamente. Antes, ele era um campo de texto comum, então " +
+            "o Android colocava a primeira letra em maiúscula e \"corrigia\" o restante — justamente em uma tela " +
+            "cuja finalidade é enviar sequências de caracteres que o nó compara byte a byte. Um " +
+            "comando alterado retorna um erro sem explicação, fazendo o aplicativo parecer " +
+            "com defeito, embora o campo pareça correto. O mesmo ajuste foi aplicado aos campos de nome e região principal. " +
+            " ",
+        "A aba Conversas agora exibe a contagem de mensagens não lidas. Cada conversa já tinha seu próprio " +
+            "indicador na lista, mas ele não podia ser visto nas abas Nós, Mapa ou Configurações. " +
+            "O total é limitado a \"99+\" e nenhum indicador é exibido quando a contagem é zero.",
     ),
     "0.8.3" to listOf(
-        "Generating a repeater identity key produced a key no node would accept. MeshCore " +
-            "stores a 64-byte private key and reads exactly 128 hex characters; the app " +
-            "sent the 32-byte seed as 64, so every generated key came back \"Error, bad " +
-            "key\" — and every key read back from a node was 128 characters the app did " +
-            "not recognise, reported as a refusal. Both directions are fixed, and the box " +
-            "takes either form.",
-        "\"Generate a new one\" now produces a key whose leading bytes are this node's " +
-            "alone. A routed path names a repeater by one to three leading bytes of its " +
-            "public key, so two repeaters sharing those bytes are one node as far as a " +
-            "stored route is concerned. The generator asks the node how wide its path hash " +
-            "is, avoids every node this phone knows about, and says which bytes the new " +
-            "identity would answer to.",
-        "When a mesh has no free name left, the clash is chosen rather than accepted. Every " +
-            "candidate is scored by the worst node it would collide with — distance from " +
-            "this radio where both have a position, hops otherwise, and an ordinary node " +
-            "always ahead of a repeater — so the collision lands on something far away " +
-            "instead of the repeater on the next hill. Whatever it settles for is named on " +
-            "screen.",
-        "Keys the firmware refuses outright — public keys beginning 00 or ff, about one in " +
-            "128 — are never offered, and a key typed by hand is checked against the same " +
-            "rules.",
-        "Reading a key explains that a node only answers over its USB serial console, never " +
-            "over the mesh, so the refusal is no longer indistinguishable from a bad link.",
+        "A geração de uma chave de identidade para repetidor produzia uma chave que nenhum nó aceitava. O MeshCore " +
+            "armazena uma chave privada de 64 bytes e lê exatamente 128 caracteres hexadecimais; o aplicativo " +
+            "enviava a semente de 32 bytes como se tivesse 64, fazendo com que todas as chaves geradas retornassem \"Error, bad " +
+            "key\" — além disso, toda chave lida de um nó tinha 128 caracteres, formato que o aplicativo não " +
+            "reconhecia e interpretava como uma recusa. Os dois sentidos foram corrigidos, e o campo " +
+            "agora aceita ambos os formatos.",
+        "\"Gerar uma nova\" agora produz uma chave cujos bytes iniciais são exclusivos deste nó. " +
+            "Uma rota identifica um repetidor por um a três bytes iniciais de sua " +
+            "chave pública. Portanto, dois repetidores com os mesmos bytes iniciais são considerados o mesmo nó por uma " +
+            "rota armazenada. O gerador consulta o nó para descobrir o tamanho do hash utilizado nas rotas, " +
+            "evita conflitos com todos os nós conhecidos pelo celular e informa quais bytes a nova " +
+            "identidade poderá compartilhar com outros nós.",
+        "Quando não há mais identificadores livres na mesh, o conflito é escolhido de forma controlada, em vez de ser aceito aleatoriamente. Cada " +
+            "candidato é avaliado pelo pior conflito que poderia causar — considerando a distância " +
+            "em relação a este rádio quando ambos os nós têm localização conhecida; caso contrário, considera-se o número de saltos. Um nó comum " +
+            "sempre tem prioridade sobre um repetidor — assim, o conflito fica associado a um nó distante, " +
+            "em vez de afetar o repetidor que está logo adiante. A opção escolhida é exibida na " +
+            "tela.",
+        "Chaves que o firmware rejeita imediatamente — chaves públicas iniciadas por 00 ou ff, aproximadamente uma em " +
+            "128 — nunca são oferecidas. Uma chave digitada manualmente também é verificada de acordo com as mesmas " +
+            "regras.",
+        "A leitura de uma chave agora informa que o nó responde somente pelo console serial USB, nunca " +
+            "pela mesh. Assim, a ausência de resposta não é mais confundida com uma falha de conexão.",
     ),
     "0.8.2" to listOf(
-        "The node list has a sort and filter menu beside the search box. Order by recent " +
-            "activity, last heard, name or fewest hops; show only favourites, only unread, " +
-            "or only nodes heard in the last 24 hours. The choice is remembered, and a " +
-            "list emptied by a filter says so rather than looking empty.",
-        "Node rows say how long ago a node was heard — \"14 min ago\" — instead of a date " +
-            "that made you do the subtraction and read the same for everything heard today. " +
-            "The detail sheet still shows the exact timestamp.",
+        "A lista de nós agora possui um menu de ordenação e filtros ao lado da busca. É possível ordenar por atividade recente, " +
+            "última vez ouvido, nome ou menor número de saltos; e exibir somente favoritos, mensagens não lidas " +
+            "ou nós ouvidos nas últimas 24 horas. A escolha é salva, e quando um filtro " +
+            "não encontra resultados, o aplicativo informa isso em vez de mostrar uma lista aparentemente vazia.",
+        "As linhas dos nós mostram há quanto tempo cada um foi ouvido — \"há 14 min\" — em vez de uma data " +
+            "que exigia calcular o tempo decorrido e aparecia igual para todos os nós ouvidos naquele dia. " +
+            "A tela de detalhes continua mostrando o horário exato.",
     ),
     "0.8.1" to listOf(
-        "A radio that goes out of range comes back on its own. A connect attempt that " +
-            "began while the radio was walking away used to hang forever, with the " +
-            "reconnect loop stuck behind it — so returning to range did nothing. " +
-            "Attempts now have a deadline, and after the first try the app asks Bluetooth " +
-            "to complete the link by itself whenever the radio next appears.",
-        "Reconnect backoff no longer counts time spent failing as time connected, so an " +
-            "absent radio is retried at a widening interval instead of every second.",
-        "The Bluetooth link writes to the diagnostics log. Radio addresses are trimmed to " +
-            "their last two octets, so the log stays shareable and two radios stay " +
-            "distinguishable.",
+        "Quando um rádio sai do alcance, a conexão é restabelecida automaticamente ao retornar. Antes, uma tentativa de conexão " +
+            "iniciada enquanto o rádio se afastava podia ficar travada indefinidamente, mantendo o processo de " +
+            "reconexão bloqueado — por isso, voltar ao alcance não resolvia o problema. " +
+            "Agora, as tentativas têm um tempo limite e, após a primeira tentativa, o aplicativo solicita ao Bluetooth " +
+            "que conclua a conexão automaticamente assim que o rádio voltar a ser detectado.",
+        "O intervalo progressivo entre as tentativas de reconexão não contabiliza mais o tempo em que a conexão falhou como tempo conectado. Assim, um rádio " +
+            "ausente passa a ser procurado em intervalos cada vez maiores, em vez de ser consultado a cada segundo.",
+        "A conexão Bluetooth agora registra informações no log de diagnóstico. Os endereços dos rádios são reduzidos " +
+            "aos dois últimos octetos, permitindo compartilhar o log e ainda " +
+            "diferenciar os rádios.",
     ),
     "0.8.0" to listOf(
-        "Firmware updates over Bluetooth. An nRF52 radio can be updated from Settings → " +
-            "Firmware: pick a build, confirm the board, watch it flash. Needs companion " +
-            "firmware v1.15 or newer, which is when MeshCore started exposing the update " +
-            "service; the screen says so plainly when a radio does not have it.",
-        "Repeaters and room servers have a Firmware tile too, for admins. `start ota` " +
-            "goes over the mesh; the firmware itself does not and cannot — you have to be " +
-            "within Bluetooth range of the node to finish it. The node keeps repeating " +
-            "with its Bluetooth on, and only reboots when the transfer starts.",
-        "The radio reports what it is running. Board name, firmware version and build " +
-            "date were always in the DEVICE_INFO frame and were being skipped.",
-        "Firmware can be fetched in the app or opened from storage. Checking reads the " +
-            "MeshCore release list from GitHub — the second outbound request this app " +
-            "makes, after map tiles, and only when you ask. Downloads are verified " +
-            "against the checksum the release published and refused on a mismatch.",
-        "The board is confirmed by name before anything is written. A DFU package cannot " +
-            "say which board it is for — every nRF52 board declares the same device type " +
-            "— so the filename is the only evidence and a human reads it.",
-        "ESP32 boards are told the truth: their over-the-air path is a WiFi hotspot and a " +
-            "browser, which this app does not offer and does not pretend to.",
-        "You choose the version, not just the latest. Every published version is listed " +
-            "and the installed one is marked — MeshCore releases often, and the version " +
-            "worth putting on a hard-to-reach node is usually one already running " +
-            "somewhere you can reach. Going backwards is allowed.",
-        "A node stuck in update mode can be recovered by long-pressing it in the node " +
-            "list. The address it announced is remembered, so it can be restarted or " +
-            "flashed again without the mesh — which is what it no longer has.",
-        "A transfer is refused over a link too weak to finish it. The node erases its " +
-            "firmware before writing the new copy, so a transfer that stops half way costs " +
-            "a visit; below -95 dBm the app says so and offers to try anyway.",
-        "A failed update says what state the node is left in. Interrupted means waiting in " +
-            "update mode, not bricked — the difference between a retry and a trip up a mast.",
-        "The update link asks for the fastest connection interval it can get. Android's " +
-            "default packs several packets into each connection event, so the bootloader " +
-            "gets a whole window in two or three bursts — faster than it writes to flash, " +
-            "and it answers \"operation failed\" a few hundred bytes in. A node that still " +
-            "cannot keep up is retried more slowly automatically.",
-        "A finished update is no longer reported as a failure on its last write — the node " +
-            "reboots while handling it, so it can never be acknowledged. Packets are also " +
-            "sized from the link now rather than fixed at 20 bytes, which is twelve times " +
-            "quicker on a bootloader that negotiates a larger one.",
-        "\"Retry more slowly\" was a dead button. It was offered on the failure screen and " +
-            "did nothing, at the one moment the node is sitting with its firmware erased.",
-        "A node is asked for its version before it is asked to enter update mode. `start " +
-            "ota` cannot be taken back without walking to the node, so sending it to one " +
-            "that has stopped listening does not fail — it just leaves the app believing " +
-            "something. `ver` goes first: free if unanswered, proof the firmware is " +
-            "running if it is answered, and the version recorded at the last moment " +
-            "anything can ask for it. Only the node's own reply puts it in update mode.",
-        "Signing in to a node takes it out of update mode. A bootloader has no LoRa stack, " +
-            "so any answer to a login — even a rejected password — proves otherwise.",
-        "A node's `start ota` reply is read once rather than for ever. The admin console " +
-            "is stored, so that reply was being re-read as a present-tense fact on every " +
-            "visit, and no correction could survive it.",
-        "A node's board and firmware version are no longer swapped. They were asked for at " +
-            "the same moment and their replies could be filed under the other command, so " +
-            "a version was stored as the board name — which is what the firmware picker " +
-            "and the search for a node in update mode both work from.",
-        "Packet flow control follows the MeshCore FAQ's per-board figures, and the board " +
-            "name now reaches the flash step for a node that has left the mesh.",
-        "A transfer can no longer hang inside a single packet. Every step was bounded " +
-            "except the one that sends data: each write waits for the Bluetooth stack to " +
-            "confirm it, and nothing bounded that wait, so a confirmation that never came " +
-            "left the transfer frozen at its last byte count with no error and no way out " +
-            "but killing the app.",
-        "The short connection interval is re-requested as the transfer runs. It is " +
-            "advisory, stacks let it lapse, and nothing can read it back — so asking once " +
-            "at the start covered the part that was never in doubt.",
-        "A node that announced its update address is found by it. The search applied the " +
-            "bootloader's +1 to an address the node had not jumped to yet, leaving its " +
-            "`_OTA` name — which every node in update mode wears — as the only thing to " +
-            "match on. An announced address now means that node in either state.",
-        "The radio in your pocket is released before another node is flashed, instead of " +
-            "holding a second live Bluetooth link beside the transfer.",
-        "The packets are paced, which is what made an over-the-air update finish. The " +
-            "bootloader buffers each packet and flushes it to flash in the background, and " +
-            "answers \"operation failed\" when that buffer fills — its receipt " +
-            "notifications cannot prevent it, because one means a packet was received, not " +
-            "that it reached flash. Sending as fast as the Bluetooth stack allowed died at " +
-            "5-15 KB every time. A 20 ms pause between packets, used only on a link that " +
-            "never raised its MTU, moves a 404 KB image in about eight minutes.",
-        "A node's board and firmware version are no longer filled in by an unrelated " +
-            "reply. `OK - mac: …` was refused as a board name and accepted as a version, " +
-            "so a repeater read as \"ProMicro DIY · OK - mac: FF:5C:…\" — and that string " +
-            "was stored and compared against release tags.",
-        "A node whose firmware has already been erased is never restarted. Abandoning a " +
-            "transfer used to reset the node so its bootloader would forget the " +
-            "half-finished session — right until the start step is accepted, which is " +
-            "when the node erases its application. A bootloader restarted with nothing " +
-            "to boot comes back in USB mass-storage mode and stops advertising over " +
-            "Bluetooth, so the reset meant to rescue the node was what put it out of " +
-            "reach. It is now left advertising and retryable.",
-        "Packet writes no longer wait for a confirmation that may never come. Android " +
-            "reports a no-response write as done when it frees the buffer, and that is a " +
-            "courtesy rather than a guarantee — waiting on it deadlocked the transfer on " +
-            "real hardware while every control-point write completed instantly. Flow " +
-            "control is the node's own receipt notification instead.",
-        "A node's board, firmware version and update address survive reconnecting to the " +
-            "radio. The radio owns the contact list and it is re-read on every " +
-            "connection, which wiped everything the app had learned and the radio had " +
-            "not — the very fields that exist because the node cannot be asked again.",
-        "The update log no longer erases itself. Progress was written on every " +
-            "acknowledgement — about 1,860 lines against a 500-line buffer — so a failed " +
-            "flash left a log holding nothing but its own progress bar. Progress is now " +
-            "sampled and carries the transfer rate.",
+        "Atualizações de firmware via Bluetooth. Um rádio nRF52 pode ser atualizado em Configurações → " +
+            "Firmware: escolha uma versão, confirme a placa e acompanhe a gravação. Requer firmware complementar " +
+            "v1.15 ou superior, versão em que o MeshCore passou a disponibilizar o serviço de atualização. " +
+            "A tela informa claramente quando o rádio não oferece esse serviço.",
+        "Repetidores e servidores de sala também possuem uma seção Firmware para administradores. O comando `start ota` " +
+            "é enviado pela mesh; o arquivo de firmware, porém, não é transmitido por ela — é necessário estar " +
+            "ao alcance Bluetooth do nó para concluir a atualização. O nó continua retransmitindo pacotes com o Bluetooth ligado " +
+            "e só reinicia quando a transferência começa.",
+        "O rádio informa o firmware em execução. O nome da placa, a versão do firmware e a " +
+            "data de compilação já estavam presentes no quadro DEVICE_INFO, mas não eram exibidos.",
+        "O firmware pode ser baixado pelo aplicativo ou aberto a partir do armazenamento. A busca consulta " +
+            "a lista de versões do MeshCore no GitHub — a segunda solicitação externa feita pelo aplicativo, " +
+            "depois dos mapas, e somente quando você solicita. Os arquivos baixados são verificados " +
+            "com o checksum publicado na versão e rejeitados quando há divergência.",
+        "A placa é confirmada pelo nome antes de qualquer gravação. Um pacote DFU não informa " +
+            "para qual placa foi criado — todas as placas nRF52 declaram o mesmo tipo de dispositivo. " +
+            "Por isso, o nome do arquivo é a única referência, e a confirmação precisa ser feita por uma pessoa.",
+        "Para placas ESP32, o aplicativo informa corretamente que a atualização sem fio é feita por um ponto de acesso Wi-Fi e " +
+            "um navegador, recursos que este aplicativo não oferece nem tenta simular.",
+        "Você escolhe a versão, não apenas a mais recente. Todas as versões publicadas são listadas, " +
+            "e a versão instalada é identificada. O MeshCore recebe atualizações frequentes, e a versão " +
+            "mais adequada para instalar em um nó de difícil acesso geralmente é uma que já esteja em execução " +
+            "em algum dispositivo ao qual você tenha acesso. Também é possível instalar versões anteriores.",
+        "Um nó preso no modo de atualização pode ser recuperado mantendo-o pressionado na " +
+            "lista de nós. O endereço anunciado por ele é armazenado, permitindo reiniciá-lo ou " +
+            "gravar o firmware novamente sem depender da mesh, à qual ele já não tem acesso.",
+        "A transferência é recusada quando a conexão é fraca demais para concluí-la. O nó apaga o " +
+            "firmware antes de gravar a nova versão. Portanto, uma transferência interrompida exige uma visita ao local. " +
+            "Abaixo de -95 dBm, o aplicativo avisa sobre o risco e oferece a opção de continuar mesmo assim.",
+        "Quando uma atualização falha, o aplicativo informa em que estado o nó ficou. Interrompida significa que ele está aguardando " +
+            "no modo de atualização, e não inutilizado — a diferença entre tentar novamente e precisar subir até uma antena.",
+        "A conexão de atualização solicita o menor intervalo de conexão possível. O padrão do Android " +
+            "agrupa vários pacotes em cada evento de conexão. Assim, o bootloader " +
+            "recebe uma janela inteira de dados em dois ou três blocos — mais rápido do que consegue gravar na memória flash, " +
+            "e retorna \"operation failed\" após algumas centenas de bytes. Um nó que ainda " +
+            "não conseguir acompanhar a transferência passa automaticamente a ser atualizado em uma velocidade menor.",
+        "Uma atualização concluída não é mais indicada como falha na última gravação — o nó " +
+            "reinicia durante o processamento dessa gravação, portanto ela nunca pode ser confirmada. O tamanho dos pacotes também " +
+            "agora é definido de acordo com a conexão, em vez de permanecer fixo em 20 bytes, tornando a transferência até doze vezes " +
+            "mais rápida em bootloaders que negociam pacotes maiores.",
+        "\"Tentar novamente mais devagar\" era um botão sem funcionamento. Ele aparecia na tela de falha, mas " +
+            "não fazia nada justamente quando o nó estava com o firmware apagado.",
+        "O aplicativo consulta a versão do nó antes de solicitar a entrada no modo de atualização. O comando `start " +
+            "ota` não pode ser desfeito sem ir até o nó. Portanto, enviá-lo a um dispositivo " +
+            "que parou de responder não gera uma falha: apenas faz o aplicativo acreditar " +
+            "que algo aconteceu. Primeiro é enviado `ver`: se não houver resposta, não há consequência; se houver, isso comprova que o firmware " +
+            "está em execução e permite registrar a versão no último momento em que " +
+            "ainda é possível consultá-la. Somente a resposta do próprio nó confirma sua entrada no modo de atualização.",
+        "Autenticar-se em um nó comprova que ele saiu do modo de atualização. Um bootloader não possui pilha LoRa, " +
+            "portanto, qualquer resposta à tentativa de autenticação — até mesmo uma senha recusada — comprova que ele está fora desse modo.",
+        "A resposta do nó ao comando `start ota` agora é lida uma única vez. O console administrativo " +
+            "é armazenado, e por isso a resposta era relida a cada " +
+            "acesso como se ainda fosse atual, impedindo que qualquer correção permanecesse salva.",
+        "O modelo da placa e a versão do firmware do nó não são mais confundidos. Ambos eram consultados " +
+            "ao mesmo tempo, e as respostas podiam ser associadas ao comando errado. Assim, " +
+            "a versão acabava armazenada como nome da placa — informação utilizada pelo seletor de firmware " +
+            "e pela busca de nós no modo de atualização.",
+        "O controle de fluxo dos pacotes agora segue os valores específicos de cada placa publicados nas perguntas frequentes do MeshCore, e o nome da placa " +
+            "também é preservado até a etapa de gravação do firmware, mesmo quando o nó já saiu da mesh.",
+        "A transferência não pode mais ficar travada durante o envio de um único pacote. Todas as etapas já tinham um tempo limite, " +
+            "exceto o envio dos dados: cada gravação aguardava a confirmação da pilha Bluetooth, " +
+            "mas essa espera não tinha limite. Assim, quando a confirmação não chegava, " +
+            "a transferência ficava congelada na contagem do último byte enviado, sem erro nem possibilidade de sair " +
+            "sem encerrar o aplicativo.",
+        "O intervalo curto de conexão é solicitado novamente durante a transferência. Esse parâmetro é " +
+            "apenas uma preferência: a pilha Bluetooth pode deixar de aplicá-lo, e não há como consultar o valor efetivo. Por isso, solicitá-lo apenas " +
+            "no início não era suficiente para garantir sua manutenção durante todo o processo.",
+        "Um nó que anuncia seu endereço de atualização agora é localizado por esse mesmo endereço. Antes, a busca aplicava " +
+            "o deslocamento +1 do bootloader a um endereço para o qual o nó ainda não havia mudado, deixando o nome " +
+            "`_OTA` — utilizado por todos os nós no modo de atualização — como único critério de " +
+            "identificação. Agora, o endereço anunciado identifica o nó em ambos os estados.",
+        "O rádio conectado ao celular é liberado antes da gravação do firmware em outro nó, em vez de " +
+            "manter uma segunda conexão Bluetooth ativa durante a transferência.",
+        "O envio dos pacotes agora é controlado por intervalos, o que tornou possível concluir uma atualização sem fio. O " +
+            "bootloader armazena os pacotes em um buffer e os grava na memória flash em segundo plano. Ele " +
+            "retorna \"operation failed\" quando esse buffer fica cheio. As notificações de recebimento " +
+            "não evitam esse problema, pois indicam apenas que o pacote foi recebido, e não " +
+            "que chegou à memória flash. Enviar pacotes na velocidade máxima permitida pelo Bluetooth fazia a transferência falhar " +
+            "sempre entre 5 e 15 KB. Uma pausa de 20 ms entre os pacotes, aplicada somente quando a conexão " +
+            "não negocia um MTU maior, permite transferir uma imagem de 404 KB em aproximadamente oito minutos.",
+        "O modelo da placa e a versão do firmware de um nó não são mais preenchidos com respostas de comandos não relacionados. " +
+            "A resposta `OK - mac: …` era rejeitada como nome de placa e aceita como versão, " +
+            "fazendo um repetidor aparecer como \"ProMicro DIY · OK - mac: FF:5C:…\". Essa informação " +
+            "era armazenada e comparada com as identificações das versões publicadas.",
+        "Um nó cujo firmware já foi apagado nunca mais é reiniciado pelo aplicativo. Antes, ao abandonar uma " +
+            "transferência, o aplicativo reiniciava o nó para que o bootloader esquecesse a " +
+            "sessão incompleta. Isso funcionava até a etapa inicial ser aceita, momento em que o nó " +
+            "apaga seu firmware principal. Um bootloader reiniciado sem nada " +
+            "para inicializar entra no modo de armazenamento USB e deixa de anunciar sua presença via " +
+            "Bluetooth. Assim, a reinicialização que deveria recuperar o nó acabava tornando-o " +
+            "inacessível. Agora, ele permanece anunciando sua presença e pode receber uma nova tentativa de atualização.",
+        "O envio dos pacotes não aguarda mais uma confirmação que talvez nunca chegue. O Android " +
+            "informa que uma gravação sem resposta foi concluída quando libera o buffer, mas isso é apenas " +
+            "uma indicação, não uma garantia. Aguardar essa confirmação travava a transferência em " +
+            "dispositivos reais, enquanto todas as gravações do ponto de controle eram concluídas imediatamente. O controle de fluxo " +
+            "agora utiliza a própria notificação de recebimento enviada pelo nó.",
+        "O modelo da placa, a versão do firmware e o endereço de atualização do nó são preservados após a reconexão " +
+            "com o rádio. Como o rádio controla a lista de contatos, ela é lida novamente a cada " +
+            "conexão, o que apagava todas as informações descobertas pelo aplicativo, mas que o rádio não " +
+            "armazenava — justamente os dados que precisam ser preservados porque não é possível consultar o nó novamente.",
+        "O log de atualização não apaga mais seu próprio histórico. O progresso era registrado a cada " +
+            "confirmação — cerca de 1.860 linhas para um buffer de apenas 500. Assim, uma " +
+            "gravação malsucedida deixava no log apenas as próprias mensagens de progresso. Agora, o progresso " +
+            "é registrado por amostragem e inclui a velocidade da transferência.",
     ),
     "0.7.16" to listOf(
-        "Channel codes carry their flood scope. region_scope is documented and the " +
-            "mainstream app has emitted it since v1.47.0; this app dropped it, so joining " +
-            "a scoped channel flooded the whole mesh while its owner believed it was " +
-            "contained. Now shown before you join, applied after, and shared on your codes.",
-        "A code whose region this app can't use now says so in the join dialog. It used " +
-            "to be indistinguishable from a code with no region at all.",
-        "Re-sharing a scoped code to someone who already has the channel applies the " +
-            "scope — that is how a community rolls a region out, and it used to be a no-op.",
-        "Deleting a channel forgets its region. The radio hands the freed slot to the " +
-            "next join, which inherited the scope of a channel you had deleted.",
-        "Favouriting a contact, or pinning its route, no longer stops its adverts. The " +
-            "firmware reads that field as the contact's last advert and drops anything " +
-            "older as a replay, so writing the phone's clock into it froze the contact's " +
-            "name, location and route until the node's own clock caught up.",
-        "A channel can no longer be overwritten by a failed channel read — and a " +
-            "channel's key cannot be recovered from the radio once it is gone.",
-        "Direct contacts stop reporting a pinned route they never had, on a mesh with " +
-            "2-byte hop hashes.",
-        "Inbound messages are no longer dropped in the first moment after connecting.",
-        "A meshcore:// link pasted with a sentence after it works, and so does one with " +
-            "anything after a #.",
-        "On a device whose keystore refuses to store secrets, the app says so instead of " +
-            "silently not saving a password — and a channel whose key can't be cached " +
-            "stays in your chat list.",
-        "Node names ending in an emoji are no longer cut in half when written to the radio.",
+        "Os códigos de canal agora preservam o escopo Flood da região. O campo region_scope é documentado e vem sendo enviado pelo aplicativo oficial desde a versão v1.47.0. Este aplicativo descartava esse campo, fazendo com que entrar em um canal com escopo regional propagasse mensagens por toda a mesh, embora o responsável acreditasse que a transmissão estivesse limitada à região. Agora, o escopo é exibido antes de entrar, aplicado depois e incluído nos códigos compartilhados.",
+        "Agora, a tela de entrada informa quando o aplicativo não consegue utilizar a região indicada no código. Antes, essa situação era indistinguível de um código sem região.",
+        "Ao compartilhar novamente um código com escopo regional com alguém que já participa do canal, o escopo agora é aplicado. É assim que uma comunidade distribui uma região, mas antes essa ação não produzia efeito.",
+        "Ao excluir um canal, sua região também é esquecida. O rádio libera o espaço e o utiliza na próxima entrada em um canal, que antes acabava herdando o escopo do canal excluído.",
+        "Marcar um contato como favorito ou fixar sua rota não interrompe mais seus anúncios. O firmware interpreta esse campo como o horário do último anúncio do contato e descarta anúncios mais antigos como repetições. Ao gravar nele o relógio do celular, o nome, a localização e a rota do contato ficavam congelados até o relógio do próprio nó alcançar aquele horário.",
+        "Um canal não pode mais ser sobrescrito por uma leitura malsucedida. Além disso, a chave de um canal não pode ser recuperada do rádio depois de ser perdida.",
+        "Contatos diretos não exibem mais uma rota fixada que nunca tiveram em meshes que utilizam hashes de salto de 2 bytes.",
+        "Mensagens recebidas não são mais descartadas nos primeiros instantes após a conexão.",
+        "Links meshcore:// colados junto com uma frase depois deles agora funcionam, inclusive quando há qualquer conteúdo depois de #.",
+        "Em dispositivos cujo armazenamento seguro do Android não aceita salvar segredos, o aplicativo agora informa o problema em vez de deixar de salvar uma senha silenciosamente. Um canal cuja chave não possa ser armazenada em cache também permanece na lista de conversas.",
+        "Names de nós terminados em emoji não são mais cortados ao meio quando gravados no rádio.",
     ),
     "0.7.15" to listOf(
-        "The QR scanner can read inverted codes — for the first time. Apps in dark mode " +
-            "render white codes on near-black, and this app could not see them at all. " +
-            "0.7.11 claimed to fix this and did not: the hints were set on a decoder the " +
-            "scanning library replaced a moment later, so they never reached a frame.",
-        "Channel QR codes from other MeshCore apps work. The channel key is called " +
-            "\"secret\"; this app asked for \"channel_secret\", a name it invented and " +
-            "also emitted, so its codes were readable only by itself. Older codes from " +
-            "this app still scan.",
-        "Spaces in a scanned name stay spaces — a channel shared as West+Michigan+GMRS " +
-            "arrived with the plus signs in its name.",
-        "Paste a code, under Nodes → ⋮. Other clients share contacts by copying a " +
-            "meshcore:// link rather than showing a QR, and there was no way to give one " +
-            "to this app.",
-        "Joining a channel you are already in no longer adds a second copy. It matches on " +
-            "the key, not the name, because the key is what a channel is.",
+        "O leitor de QR Code agora consegue ler códigos invertidos. Aplicativos no modo escuro geram códigos brancos sobre fundo quase preto, que antes não eram reconhecidos. A versão 0.7.11 afirmava corrigir isso, mas não corrigia: as configurações eram aplicadas a um decodificador que a biblioteca de leitura substituía logo depois, antes que chegassem a qualquer imagem.",
+        "Códigos QR de canais gerados por outros aplicativos MeshCore agora funcionam. A chave do canal é identificada pelo campo \"secret\", mas este aplicativo solicitava \"channel_secret\", um nome que havia inventado e também utilizava ao gerar códigos. Por isso, os códigos só podiam ser lidos pelo próprio aplicativo. Códigos antigos gerados por ele continuam funcionando.",
+        "Os espaços em nomes lidos por QR Code são preservados. Antes, um canal compartilhado como West+Michigan+GMRS aparecia com os sinais de mais no nome.",
+        "Agora é possível colar um código em Nós → ⋮. Outros clientes compartilham contatos copiando um link meshcore:// em vez de exibir um QR Code, e antes não havia como fornecer esse link ao aplicativo.",
+        "Entrar em um canal do qual você já participa não cria mais uma cópia duplicada. A identificação é feita pela chave, e não pelo nome, pois é a chave que define o canal.",
     ),
     "0.7.14" to listOf(
-        "Contact QR codes from other MeshCore clients import. The meshcore://<hex> form " +
-            "— a shared raw advert — was rejected every time with \"Import failed (bad " +
-            "signature?)\". A radio exports a whole packet, and this app checked the " +
-            "signature as though it were the advert alone, reading the packet header as " +
-            "the first byte of the public key.",
-        "That code had never imported: nothing this app emits takes that form, so the " +
-            "only codes reaching the path came from elsewhere.",
-        "Spaces in a scanned name are no longer turned into \"+\". A contact shared as " +
-            "name=Example+Contact — the encoding in MeshCore's own QR documentation — " +
-            "arrived called \"Example+Contact\".",
+        "Códigos QR de contatos gerados por outros clientes MeshCore agora podem ser importados. O formato meshcore://<hex> — um anúncio bruto compartilhado — era sempre rejeitado com a mensagem \"Import failed (bad signature?)\". O rádio exporta um pacote completo, mas este aplicativo verificava a assinatura como se o conteúdo fosse apenas o anúncio, interpretando o cabeçalho do pacote como o primeiro byte da chave pública.",
+        "Esse código nunca havia sido importado: nenhum código gerado por este aplicativo utiliza esse formato. Portanto, os únicos códigos que chegavam a esse fluxo eram provenientes de outros aplicativos.",
+        "Espaços em nomes lidos por QR Code não são mais convertidos em \"+\". Um contato compartilhado como name=Example+Contact — formato descrito na própria documentação de QR Code do MeshCore — aparecia com o nome \"Example+Contact\".",
     ),
     "0.7.13" to listOf(
-        "Blocking a repeater no longer breaks its console. It never could block a " +
-            "repeater — traffic through one carries the original sender's key, so there " +
-            "is nothing on the repeater's key to block. What it did do was swallow the " +
-            "node's CLI replies silently, so the Console went quiet while the Settings " +
-            "form carried on working.",
-        "A block now never applies to a reply you asked for by name.",
-        "The Block action is gone from repeaters and sensors, which send no messages of " +
-            "their own. Rooms keep it — a room's chat really does arrive as direct " +
-            "messages from the server. It also stays visible on anything currently " +
-            "blocked, so nothing can be blocked with no way back.",
+        "Bloquear um repetidor não interrompe mais seu console. Na prática, o bloqueio nunca poderia impedir o tráfego de um repetidor: os pacotes encaminhados por ele carregam a chave do remetente original, portanto não há nada na chave do repetidor que possa ser bloqueado. O que acontecia era o descarte silencioso das respostas CLI do próprio nó. Assim, o Console ficava sem respostas, embora o formulário de Configurações continuasse funcionando.",
+        "Um bloqueio nunca é aplicado a uma resposta que você solicitou explicitamente pelo nome.",
+        "A ação Bloquear foi removida de repetidores e sensores, que não enviam mensagens próprias. Ela permanece nas salas, pois as mensagens de uma sala realmente chegam como mensagens diretas do servidor. A opção também continua visível em qualquer item já bloqueado, para que sempre seja possível desfazer o bloqueio.",
     ),
     "0.7.12" to listOf(
-        "A repeater that goes quiet now repairs itself. The app clears the route, " +
-            "re-establishes it and retries — what you were doing by hand with Sign out / " +
-            "Sign in. The first repair is a login carrying no password, which is enough " +
-            "for a node that already knows you, so your credential only goes back on the " +
-            "air if that fails.",
-        "There is no session to expire on a repeater: a login is permanent and survives a " +
-            "reboot. What re-signing-in ever fixed was the route.",
-        "Except when you pinned the route yourself, where it says so instead — a pinned " +
-            "route cannot be repaired this way, so it fails fast and names the pin.",
-        "The settings-QR generator estimates sensitivity and path loss across every " +
-            "spreading factor and bandwidth, with airtime beside it. No distance: that " +
-            "needs terrain, and a confident wrong number is worse than none.",
+        "Um repetidor que deixa de responder agora pode recuperar a conexão automaticamente. O aplicativo limpa a rota, estabelece uma nova e tenta novamente — o mesmo procedimento que antes era feito manualmente com Sair da sessão / Entrar na sessão. A primeira tentativa de recuperação faz login sem senha, o que basta para um nó que já conhece você. Sua credencial só volta a ser transmitida se isso não funcionar.",
+        "Uma sessão de repetidor não expira: o login é permanente e continua válido após uma reinicialização. O que o novo login corrigia, na verdade, era a rota.",
+        "Quando você fixa a rota manualmente, o aplicativo informa essa condição. Uma rota fixada não pode ser recuperada dessa maneira, então a operação falha imediatamente e identifica a rota fixada.",
+        "O gerador de QR Code das configurações estima a sensibilidade e a perda de percurso para todos os fatores de espalhamento e larguras de banda, exibindo também o tempo de transmissão. Não estima a distância: isso exigiria dados do terreno, e um número incorreto apresentado com confiança é pior do que não apresentar nenhum.",
     ),
     "0.7.11" to listOf(
-        "\"Scan settings QR…\" is on both radio screens, beside \"Use a regional " +
-            "preset…\" — Settings → Radio for the radio in your hand, and a repeater's " +
-            "own Radio panel for a node across the mesh.",
-        "Scanning from the Chats button now does something. The confirmation dialogs " +
-            "were drawn only by the Nodes screen, so a code scanned anywhere else set " +
-            "everything up and then showed you nothing — contact cards and channel " +
-            "shares included.",
-        "The scanner opens the right way up, and can now read dark-mode QR codes from " +
-            "every button. One launcher was built by hand and missed the configuration " +
-            "carrying both, so it silently could not decode about half the codes in " +
-            "circulation.",
+        "A opção \"Ler QR Code de configurações…\" está disponível nas duas telas de rádio, ao lado de \"Escolher uma configuração regional…\". Ela aparece em Configurações → Rádio para o rádio conectado ao celular e também no painel Rádio de um repetidor acessado pela mesh.",
+        "A leitura iniciada pelo botão Conversas agora funciona corretamente. Antes, as caixas de confirmação eram exibidas somente pela tela Nós. Assim, ao ler um código em qualquer outra tela, a configuração era aplicada, mas nada era mostrado — inclusive para cartões de contato e compartilhamentos de canais.",
+        "O leitor abre na orientação correta e agora consegue ler QR Codes do modo escuro a partir de qualquer botão. Um dos inicializadores era criado manualmente e não incluía a configuração necessária para os dois tipos de código, impedindo silenciosamente a leitura de aproximadamente metade dos códigos existentes.",
     ),
     "0.7.10" to listOf(
-        "The access list works — it never had. It asked over the air for something only " +
-            "the node's own serial console can answer, so the node replied \"??: acl\", " +
-            "which reads like old firmware rather than an unanswerable question.",
-        "…and it no longer invents an entry. The first working version showed a fourth " +
-            "row, 000000000000 Guest — an account with access to your repeater that does " +
-            "not exist. The encrypted reply is padded, and the padding was exactly the " +
-            "size of one more entry.",
-        "Unused channel slots are out of the Chats list again. Two parts of the app " +
-            "disagreed about what counts as a channel, and opening Settings → Channels " +
-            "put the blank ones back. One rule now, which also drops a channel you have " +
-            "just cleared instead of leaving a nameless row.",
-        "Settings → Channels lists your real channels and an Add channel button, not " +
-            "every empty slot the radio happens to have.",
+        "A lista de acessos agora funciona. Antes, o aplicativo solicitava pela rede uma informação que somente o console serial do próprio nó poderia responder. O nó retornava \"??o: acl\", o que parecia indicar um firmware antigo, quando na verdade a pergunta não podia ser respondida por aquele meio.",
+        "A lista também deixou de inventar uma entrada. A primeira versão funcional exibia uma quarta linha, 000000000000 Guest, representando uma conta com acesso ao repetidor que não existia. A resposta criptografada contém preenchimento, e esse preenchimento tinha exatamente o tamanho de mais uma entrada.",
+        "Espaços de canais não utilizados deixaram de aparecer na lista Conversas. Duas partes do aplicativo discordavam sobre o que deveria ser considerado um canal, e abrir Configurações → Canais fazia os espaços vazios reaparecerem. Agora existe uma única regra, que também remove um canal recém-limpo em vez de deixar uma linha sem nome.",
+        "Configurações → Canais agora mostra somente os canais existentes e o botão Add canal, em vez de todos os espaços vazios disponíveis no rádio.",
     ),
     "0.7.9" to listOf(
-        "Join a mesh by scanning a QR. A code can carry an area's frequency, bandwidth, " +
-            "spreading factor, coding rate, path-hash width and flood region. Scanning " +
-            "shows every value and asks first — nothing in a QR is signed.",
-        "The code carries no transmit power and no channel keys. Power is the legal limit " +
-            "where you are standing; a key would make the code a secret rather than " +
-            "something safe to print.",
-        "Applying radio settings to a repeater now offers to reboot it. The node saves " +
-            "them and keeps running on the old ones until it restarts, so without this a " +
-            "preset looked like it had done nothing. Your own radio applies immediately.",
-        "Generate codes at thatsfguy.github.io/meshcore-mobile-app/settings-qr/ — it runs " +
-            "in your browser, and the image carries the settings as readable text.",
+        "Agora é possível entrar em uma mesh lendo um QR Code. O código pode conter a frequência, a largura de banda, o fator de espalhamento, a taxa de codificação, a largura do hash de rota e a região Flood de uma área. A leitura exibe todos os valores e solicita confirmação antes de aplicá-los — nenhum dado de um QR Code é assinado.",
+        "O código não contém potência de transmissão nem chaves de canal. A potência deve respeitar o limite legal do local onde você está; uma chave transformaria o código em um segredo, em vez de algo que pode ser impresso e compartilhado com segurança.",
+        "Ao aplicar configurações de rádio a um repetidor, o aplicativo agora oferece a opção de reiniciá-lo. O nó salva os parâmetros, mas continua funcionando com os antigos até ser reiniciado. Sem essa opção, parecia que a configuração não havia produzido efeito. No rádio conectado diretamente ao celular, a aplicação é imediata.",
+        "Os códigos podem ser gerados em thatsfguy.github.io/meshcore-mobile-app/settings-qr/. A ferramenta funciona no navegador e a imagem contém as configurações em texto legível.",
     ),
     "0.7.8" to listOf(
-        "New preset: USA Rural — 906.375 MHz, 250 kHz, SF9, CR4/5, 22 dBm. Wide " +
-            "bandwidth at a higher spreading factor, for sparse coverage where hops are " +
-            "long and few.",
-        "Presets can be applied to a repeater or room, not just the radio in your hand. " +
-            "The confirmation names the node it will retune, and warns that this radio " +
-            "cannot reach it afterwards to undo a mistake.",
-        "Applying a preset remotely sends TX power before the retune — anything sent " +
-            "after it goes out on parameters the node has already left.",
+        "Nova configuração regional: USA Rural — 906,375 MHz, 250 kHz, SF9, CR4/5 e 22 dBm. Largura de banda ampla e fator de espalhamento mais alto, para áreas com cobertura esparsa, onde os saltos são longos e pouco frequentes.",
+        "As configurações regionais agora podem ser aplicadas a repetidores e salas, não apenas ao rádio conectado ao celular. A confirmação identifica o nó que será reconfigurado e avisa que, depois da alteração, este rádio poderá não conseguir mais alcançá-lo para desfazer uma configuração incorreta.",
+        "Ao aplicar uma configuração regional remotamente, a potência TX é enviada antes da alteração dos parâmetros de rádio. Qualquer comando enviado depois da mudança utilizaria parâmetros que o nó já teria deixado de usar.",
     ),
     "0.7.7" to listOf(
-        "Frequency is MHz and bandwidth is kHz on both the local and the remote radio " +
-            "screens. They disagreed because the transports do — the companion API takes " +
-            "kHz and Hz, the CLI takes MHz and kHz — and each screen showed its own. The " +
-            "wire is unchanged; conversion happens at the edge.",
-        "The frequency no longer reads 910.5250244. The node stores it as a 32-bit " +
-            "float, 910.525 has no exact representation in one, and the CLI printed the " +
-            "nearest value in full. It is shortened only when the shorter form is the " +
-            "same number to the radio.",
+        "A frequência agora é exibida em MHz e a largura de banda em kHz nas telas do rádio local e remoto. Antes, os valores divergiam porque os meios de comunicação utilizam unidades diferentes: a API companion usa kHz e Hz, enquanto o CLI usa MHz e kHz. Cada tela exibia as unidades recebidas de seu próprio meio. O protocolo permanece inalterado; a conversão ocorre na interface.",
+        "A frequência não aparece mais como 910.5250244. O nó armazena o valor como número de ponto flutuante de 32 bits, e 910.525 não possui representação exata nesse formato. O CLI exibia o valor aproximado completo. Agora ele é abreviado somente quando a forma reduzida representa o mesmo valor para o rádio.",
     ),
     "0.7.6" to listOf(
-        "A delivered message can no longer be reported as a failure. Each retry opened " +
-            "its own listener, and the engine's event stream has no replay, so an ACK " +
-            "arriving when nothing was listening was lost — during the backoff between " +
-            "attempts, for an earlier attempt, or just after the last one gave up.",
-        "A late ACK now corrects the message. It still goes to Failed when the attempts " +
-            "run out, but the app listens for another 30 seconds and flips it to " +
-            "Delivered if the reply arrives. A timeout is an estimate, not a deadline " +
-            "the mesh agreed to.",
+        "Uma mensagem entregue não pode mais ser indicada como falha. Cada tentativa de reenvio abria seu próprio listener, mas o fluxo de eventos do mecanismo não reproduz eventos anteriores. Assim, uma confirmação ACK recebida quando não havia um listener ativo era perdida — durante o intervalo entre tentativas, referente a uma tentativa anterior ou logo depois que a última tentativa era encerrada.",
+        "Uma confirmação ACK recebida com atraso agora corrige o estado da mensagem. Ela ainda passa para Failed quando as tentativas terminam, mas o aplicativo continua aguardando por mais 30 segundos e altera o estado para Entregue se a resposta chegar. Um tempo limite é uma estimativa, não um prazo acordado pela mesh.",
     ),
     "0.7.5" to listOf(
-        "The \"4 B\" path-hash option never worked and is gone. Mode 3 is reserved and " +
-            "the firmware refuses it at every layer, so tapping it did nothing and said " +
-            "nothing. The real range is 1–3 bytes; the command help said \"0–3\" too.",
-        "You can set the path hash width on a repeater from the app — the one radio " +
-            "parameter that still needed the console. Settings → Radio on the node you " +
-            "are administering. Every node on a mesh must match.",
-        "Noise floor reads dBm, not dB — an absolute power, like the RSSI beside it. " +
-            "SNR is the ratio and keeps dB.",
+        "A opção de hash de rota \"4 B\" nunca funcionou e foi removida. O modo 3 é reservado e o firmware o rejeita em todas as camadas. Por isso, selecioná-lo não fazia nada nem apresentava uma mensagem. O intervalo válido é de 1 a 3 bytes; a própria ajuda dos comandos também informava incorretamente \"0–3\".",
+        "Agora é possível configurar pelo aplicativo a largura do hash de rota de um repetidor — o único parâmetro de rádio que ainda exigia o console. Acesse Configurações → Rádio no nó que você está administrando. Todos os nós de uma mesma mesh precisam utilizar o mesmo valor.",
+        "O nível de ruído agora é exibido em dBm, e não em dB, pois representa uma potência absoluta, assim como o RSSI exibido ao lado. O SNR representa uma relação entre sinais e continua sendo exibido em dB.",
     ),
     "0.7.4" to listOf(
-        "A contact's route is drawn where you edit it. \"Show route on map\" set a flag " +
-            "the Map tab read and left you in the routing sheet — it did not navigate, " +
-            "and the summary it drew over there was painted over by the map itself. " +
-            "Tapping it did nothing you could see.",
-        "The route now renders inline in the routing sheet, on the same component the " +
-            "message info sheet uses. The Map tab is the node map and nothing else again.",
-        "A route whose last hop IS the destination no longer stacks two pins on one " +
-            "spot. A hop we cannot identify never stands in for the destination, however " +
-            "well its hash matches.",
+        "A rota de um contato agora é desenhada diretamente na tela em que ela é editada. Antes, a opção \"Mostrar rota no mapa\" ativava uma configuração lida pela aba Mapa, mas deixava o usuário na tela de roteamento, sem navegar até o mapa. Além disso, o resumo desenhado no mapa era encoberto pelo próprio mapa. Tocar na opção não produzia nenhum resultado visível.",
+        "A rota agora é exibida diretamente na tela de roteamento, utilizando o mesmo componente da tela de informações da mensagem. A aba Mapa voltou a exibir somente o mapa dos nós.",
+        "Quando o último salto de uma rota já é o destino, dois marcadores não são mais sobrepostos no mesmo local. Um salto que não conseguimos identificar nunca substitui o destino, mesmo que seu hash corresponda perfeitamente.",
     ),
     "0.7.3" to listOf(
-        "Fetch neighbours works — it never had. The request was one byte where the " +
-            "firmware reads eleven, so the node read \"return zero entries\" out of " +
-            "whatever followed it and answered with an empty table. \"Try again, the " +
-            "table may be paged\" was wrong: it was not paging, and retrying could not " +
-            "have helped.",
-        "Neighbours ask for a 6-byte key prefix instead of 4, and each one shows how " +
-            "long ago it was heard — elapsed time on the node's clock, which is what the " +
-            "firmware actually sends.",
-        "The section says what a neighbour table is: other repeaters, heard directly at " +
-            "zero hops. Rooms, companions and sensors never appear, which is why a " +
-            "healthy repeater lists two or three. Nodes that keep no table don't offer " +
-            "the button.",
-        "New: Probe. Nothing keeps a neighbour table current — it lists who advertised " +
-            "since the node booted, not who is in range. Probe makes nearby repeaters " +
-            "answer now; on a live node it found one at 3.5 dB that had been missing for " +
-            "hours. It spends airtime, so it is its own button, admin only.",
-        "The admin console shows console traffic only. It had rendered the whole thread " +
-            "with the node, so a room's own chat appeared among the CLI replies — and " +
-            "\"Clear console\" deleted those messages too. Clearing now takes the " +
-            "console and nothing else.",
-        "The console is ordered by when things arrived here, not by the timestamp the " +
-            "node claims. Repeaters rarely have a correct clock, so a reply could sort " +
-            "hours away from the command that caused it.",
+        "A consulta de vizinhos agora funciona. Antes, a solicitação tinha um byte, mas o firmware esperava onze. O nó interpretava os dados seguintes como \"retornar zero entradas\" e respondia com uma tabela vazia. A mensagem \"Tente novamente, a tabela pode estar paginada\" estava incorreta: não havia paginação e repetir a consulta não resolveria o problema.",
+        "A consulta de vizinhos agora solicita um prefixo de chave de 6 bytes, em vez de 4. Cada vizinho também exibe há quanto tempo foi ouvido, usando o tempo decorrido no relógio do nó, que é o valor efetivamente enviado pelo firmware.",
+        "A seção agora explica o que é uma tabela de vizinhos: outros repetidores ouvidos diretamente, com zero saltos. Salas, dispositivos companion e sensores não aparecem nessa lista. Por isso, um repetidor em funcionamento normalmente apresenta dois ou três vizinhos. Nós que não mantêm uma tabela não exibem esse botão.",
+        "Novidade: Consultar. Nenhum mecanismo mantém a tabela de vizinhos atualizada automaticamente. Ela lista os nós que anunciaram sua presença desde a inicialização, não necessariamente os que estão ao alcance agora. A consulta faz os repetidores próximos responderem imediatamente. Em um nó ativo, ela encontrou um repetidor com SNR de 3,5 dB que estava ausente da lista havia horas. Como consome tempo de transmissão, a função tem um botão próprio e está disponível somente para administradores.",
+        "O console administrativo agora mostra somente o tráfego do console. Antes, ele exibia toda a conversa com o nó, fazendo com que mensagens da própria sala aparecessem entre as respostas CLI. A opção \"Limpar console\" também apagava essas mensagens. Agora, a limpeza afeta exclusivamente o console.",
+        "O console agora é ordenado pelo momento em que as informações chegaram ao aplicativo, e não pelo horário informado pelo nó. Repetidores raramente possuem o relógio correto, então uma resposta podia aparecer horas distante do comando que a originou.",
     ),
     "0.7.2" to listOf(
-        "Direct-message repeats actually work now — 0.7.1 credited one only when exactly " +
-            "one message to that contact sat in a two-minute window, so sending a few in " +
-            "a row discarded every result. Correlation is on echo timing instead.",
-        "Confirmed on a live mesh: a message re-broadcast by two nodes, both copies heard " +
-            "and credited to the right message.",
-        "A message can read \u2717 (try 3) \u00b7 \u21bb 2 — failed, but two nodes " +
-            "carried it. That tells you the mesh moved it and nobody answered, which the " +
-            "delivery tick alone cannot.",
-        "The bubble badge is the glyph and the count only; the details sheet names every " +
-            "node in full.",
+        "As retransmissões de mensagens diretas agora são identificadas corretamente. Na versão 0.7.1, uma retransmissão só era contabilizada quando havia exatamente uma mensagem enviada para aquele contato em uma janela de dois minutos. Ao enviar várias mensagens em sequência, todos os resultados eram descartados. Agora, a associação é feita pelo intervalo entre os ecos.",
+        "Funcionamento confirmado em uma mesh ativa: uma mensagem foi retransmitida por dois nós, e as duas cópias foram recebidas e associadas à mensagem correta.",
+        "Uma mensagem agora pode exibir algo como ✗ (tentativa 3) · ↻ 2 — falhou, mas foi retransmitida por dois nós. Isso informa que a mesh transportou a mensagem, embora ninguém tenha respondido, algo que o indicador de entrega sozinho não consegue mostrar.",
+        "O indicador na mensagem agora mostra somente o símbolo e a quantidade. A tela de detalhes identifica cada nó pelo nome completo.",
     ),
     "0.7.1" to listOf(
-        "Repeats now show on the sent message itself, and the message details sheet " +
-            "names each node under \"Repeated by\".",
-        "Channel posts are exact: the app decrypts the echo and matches it to its own " +
-            "outbox. Direct messages are correlated and refuse when two sent messages fit.",
-        "No repeats heard shows nothing rather than \"0\" — a node that carried your " +
-            "message onward without a copy coming back cannot be heard from here.",
-        "Wording corrected to \"node\": the first live measurement was relayed by a room " +
-            "server, and companions with client-repeat relay too.",
+        "As retransmissões agora aparecem na própria mensagem enviada, e a tela de detalhes identifica cada nó na seção \"Retransmitida por\".",
+        "As publicações em canais são identificadas com precisão: o aplicativo descriptografa o eco e o compara com sua própria fila de envio. As mensagens diretas são associadas por correlação, e o aplicativo não atribui uma retransmissão quando duas mensagens enviadas podem corresponder ao mesmo resultado.",
+        "Quando nenhuma retransmissão é detectada, nada é exibido em vez de \"0\". Um nó que encaminhou sua mensagem, mas cuja cópia não retornou, não pode ser identificado por este rádio.",
+        "A terminologia foi corrigida para \"nó\". A primeira medição em uma mesh ativa foi retransmitida por um servidor de sala, e dispositivos companion também encaminham retransmissões de clientes.",
     ),
     "0.7.0" to listOf(
-        "New: \"Who repeats me\" (Nodes → ⋮) — which repeaters are actually carrying your " +
-            "traffic. Tap Send a flood advert and watch which ones send a copy back.",
-        "Each row separates \"heard you\" from \"you heard it\": only the repeater whose " +
-            "transmission reached this radio has a measured SNR, so only that one shows a " +
-            "number. A repeater doing both is flagged Two-way.",
-        "Every row comes from a copy of your own signed advert, so nobody else can put a " +
-            "repeater on your list without your private key.",
-        "It is a floor, not a coverage map — a repeater that carried your traffic onward " +
-            "without a copy coming back cannot appear, and the screen says so.",
+        "Novidade: \"Quem retransmite meus pacotes\" (Nós → ⋮) — veja quais repetidores estão realmente encaminhando seu tráfego. Toque em Enviar anúncio Flood e observe quais deles enviam uma cópia de volta.",
+        "Cada linha diferencia \"recebeu seu sinal\" de \"você recebeu o sinal dele\". Somente o repetidor cuja transmissão chegou a este rádio possui um SNR medido e, por isso, somente ele exibe um valor. Um repetidor que realiza as duas funções é identificado como Comunicação bidirecional.",
+        "Cada linha é baseada em uma cópia do seu próprio anúncio assinado. Portanto, ninguém pode adicionar um repetidor à sua lista sem possuir sua chave privada.",
+        "Esta lista representa um limite mínimo, não um mapa de cobertura. Um repetidor que encaminhou seu tráfego, mas não enviou uma cópia de volta, não pode aparecer. A tela informa essa limitação.",
     ),
     "0.6.7" to listOf(
-        "The app's \"Forget\" on a saved node is now \"Remove\" — it was being read as " +
-            "Android's \"Forget device\", which is the one that drops the Bluetooth " +
-            "pairing. Only Android can do that.",
-        "After a PIN change and reboot, the app says so and offers to open Bluetooth " +
-            "settings — otherwise the phone reconnects on the old pairing and the new PIN " +
-            "looks like it did nothing.",
+        "A opção \"Esquecer\" de um nó salvo agora se chama \"Remover\". O termo anterior podia ser confundido com a opção \"Esquecer dispositivo\" do Android, que remove o pareamento Bluetooth. Somente o Android pode executar essa ação.",
+        "Depois de alterar o PIN e reiniciar o rádio, o aplicativo informa o que aconteceu e oferece a opção de abrir as configurações do Bluetooth. Caso contrário, o celular tenta se reconectar usando o pareamento antigo, fazendo parecer que o novo PIN não produziu efeito.",
     ),
     "0.6.6" to listOf(
-        "Forget now actually forgets — it left the radio in the auto-reconnect memory, so " +
-            "it came back on the next connect and was then missing from Saved nodes.",
-        "Any successful connection appears in Saved nodes, including automatic reconnects.",
+        "A opção Esquecer agora realmente remove o rádio da memória de reconexão automática. Antes, ele permanecia nessa lista, reaparecia na próxima conexão e depois não era encontrado em Nós salvos.",
+        "Qualquer conexão bem-sucedida agora adiciona o dispositivo a Nós salvos, inclusive as reconexões automáticas.",
     ),
     "0.6.5" to listOf(
-        "Fixes the PIN screen from 0.6.4: it accepted PINs the radio refuses (anything " +
-            "starting with 0), claimed the PIN could not be read when the node reports it, " +
-            "and never said that a reboot is needed for the change to take effect.",
-        "The screen now shows the configured PIN and offers to reboot straight after.",
+        "Corrige a tela de PIN da versão 0.6.4: ela aceitava PINs que o rádio rejeita (qualquer valor iniciado por 0), informava que o PIN não podia ser lido mesmo quando o nó o disponibilizava e não avisava que era necessário reiniciar o rádio para aplicar a alteração.",
+        "A tela agora exibe o PIN configurado e oferece a opção de reiniciar o rádio imediatamente.",
     ),
     "0.6.4" to listOf(
-        "Change the radio's Bluetooth pairing PIN — Settings, Radio link, Bluetooth PIN. " +
-            "Nodes without a screen ship with 123456, which is public and identical on " +
-            "every one of them.",
-        "The current PIN is never shown: the firmware gives no way to read it back.",
-        "Changing it invalidates your phone's existing pairing, so it says so first.",
+        "Altere o PIN de pareamento Bluetooth do rádio em Configurações → Conexão do rádio → PIN do Bluetooth. Nós sem tela são fornecidos com o PIN 123456, que é público e igual em todos eles.",
+        "O PIN atual nunca é exibido, pois o firmware não oferece uma maneira de consultá-lo.",
+        "A alteração invalida o pareamento Bluetooth existente com seu celular. O aplicativo agora informa isso antes de prosseguir.",
     ),
     "0.6.3" to listOf(
-        "Restoring a backup now actually restores contacts — the option existed, counted " +
-            "them, and then never wrote them.",
-        "Any MeshCore QR can be scanned from either scanner. A repeater's contact code " +
-            "scanned from Chats used to answer \"Invalid community code\".",
+        "A restauração de um backup agora realmente restaura os contatos. Antes, a opção existia, contabilizava os contatos, mas não os gravava no rádio.",
+        "Qualquer QR Code MeshCore agora pode ser lido por qualquer um dos leitores do aplicativo. Antes, um código de contato de repetidor lido pela tela Conversas retornava \"Invalid community code\".",
     ),
     "0.6.2" to listOf(
-        "The route map painted over the rows around it, and pinch-zooming threw the route " +
-            "lines across the whole sheet. It is clipped to its own bounds now.",
-        "Message info scrolls — the map had pushed the hop list out of reach.",
+        "O mapa de rotas encobria as linhas ao redor, e o gesto de pinça para ampliar espalhava as linhas da rota por toda a tela. Agora, o desenho fica limitado à sua própria área.",
+        "A tela de informações da mensagem agora permite rolagem. Antes, o mapa empurrava a lista de saltos para fora da área visível.",
     ),
     "0.6.1" to listOf(
-        "The route map drew no tiles unless you had opened the Map tab earlier in the same " +
-            "session — it looked exactly like map tiles being switched off.",
-        "A short route zoomed in past the deepest level that has tiles, producing the same " +
-            "empty grid from a different cause.",
+        "O mapa de rotas não exibia os blocos do mapa a menos que a aba Mapa tivesse sido aberta anteriormente na mesma sessão. O resultado parecia exatamente com a opção de blocos do mapa desativada.",
+        "Uma rota curta ampliava o mapa além do nível máximo que possui blocos disponíveis, produzindo a mesma grade vazia, mas por outro motivo.",
     ),
     "0.6.0" to listOf(
-        "Message info now draws the route on a map — long-press a received message, then Info.",
-        "Nodes that never advertised a position are placed approximately so the shape of the " +
-            "route is visible: a hollow \"?\" pin on a dotted line, never a solid pin.",
-        "A hop that could not be identified at all is never placed. The line across it is " +
-            "dashed — no route is being claimed there.",
+        "A tela de informações da mensagem agora exibe a rota em um mapa. Mantenha uma mensagem recebida pressionada e selecione Informações.",
+        "Nós que nunca anunciaram uma localização são posicionados aproximadamente, permitindo visualizar o formato da rota. Eles aparecem com um marcador \"?\" vazado sobre uma linha pontilhada, nunca como um marcador sólido.",
+        "Um salto que não pôde ser identificado não recebe uma posição no mapa. A linha que passa por ele é tracejada, indicando que nenhuma rota está sendo afirmada naquele trecho.",
     ),
     "0.5.7" to listOf(
-        "Tapping a message notification opens that conversation, instead of just opening " +
-            "the app and leaving you to find it. Back from there lands on Chats.",
+        "Ao tocar em uma notificação de mensagem, agora a conversa correspondente é aberta diretamente, em vez de apenas abrir o aplicativo e deixar você procurá-la. Ao voltar, você retorna à tela Conversas.",
     ),
     "0.5.6" to listOf(
-        "Reply notifications showed the quote and the answer run together — a reply of " +
-            "\"good\" to \"yeah\" arrived as \">yeah good\". The line shown before you " +
-            "expand is now the reply; expanding shows the quoted message above it.",
+        "As notificações de resposta exibiam a mensagem citada e a resposta juntas. Uma resposta \"good\" para \"yeah\", por exemplo, chegava como \">yeah good\". Agora, a linha exibida antes de expandir mostra somente a resposta; ao expandir, a mensagem citada aparece acima dela.",
     ),
     "0.5.5" to listOf(
-        "The conversation list showed the message being replied TO instead of the reply. A " +
-            "reply is sent as the quoted text followed by what you actually said, and the " +
-            "preview was taking the first 80 characters.",
-        "Reactions now notify — a thumbs-up is often the whole reply, and it used to arrive " +
-            "in silence. Only for reactions to your own messages.",
-        "Opening a conversation clears its notification. It previously only cleared if you " +
-            "tapped the notification itself.",
-        "Send advert (0-hop) and Send advert (flood) are on the Chats menu — announcing " +
-            "yourself is situational, and it had ended up three taps deep in settings.",
+        "A lista de conversas mostrava a mensagem à qual alguém respondeu, em vez da própria resposta. Como uma resposta é enviada com o texto citado seguido do que você escreveu, a prévia acabava exibindo os primeiros 80 caracteres da mensagem citada.",
+        "As reações agora geram notificações. Muitas vezes, um sinal de positivo é a resposta inteira, mas antes chegava silenciosamente. As notificações são geradas somente para reações às suas próprias mensagens.",
+        "Ao abrir uma conversa, sua notificação agora é removida. Antes, ela só era apagada quando você tocava diretamente na notificação.",
+        "As opções Enviar anúncio (0 saltos) e Enviar anúncio (Flood) agora estão no menu Conversas. Anunciar sua presença depende da situação e antes exigia navegar por três níveis de Configurações.",
     ),
     "0.5.4" to listOf(
-        "Signing in to a repeater now retries if nothing comes back, and waits as long as " +
-            "the radio says to instead of a flat 20 seconds. The last attempt clears a dead " +
-            "path and floods, the same as a message.",
-        "A rejected password is never retried. It won't start working, and the password is " +
-            "on the air in cleartext each time.",
-        "\"The node rejected that password\" and \"No answer from the node\" are now " +
-            "different messages, because they need different fixes.",
+        "A entrada em um repetidor agora é repetida automaticamente quando não há resposta, respeitando o tempo de espera informado pelo rádio, em vez de utilizar um limite fixo de 20 segundos. Na última tentativa, a rota inativa é limpa e a solicitação é enviada por Flood, como acontece com uma mensagem.",
+        "Uma senha rejeitada nunca é enviada novamente. Ela não passará a funcionar em uma nova tentativa e, a cada envio, a senha é transmitida em texto sem criptografia.",
+        "Agora existem mensagens diferentes para \"O nó rejeitou essa senha\" e \"Nenhuma resposta do nó\", pois cada situação exige uma solução diferente.",
     ),
     "0.5.3" to listOf(
-        "A direct message that fails twice is now retried as a flood, once — and the dead " +
-            "path is cleared first, so your radio can learn a live one from the reply. " +
-            "Before this, all three attempts went down the same broken route.",
-        "This is MeshCore's documented default, and like the stock app it can be turned " +
-            "off: Settings → Mesh policies → Flood on the last message retry.",
+        "Uma mensagem direta que falha duas vezes agora tem uma terceira tentativa por Flood. Antes disso, a rota inativa é removida para que o rádio possa aprender uma rota válida a partir da resposta. Anteriormente, as três tentativas utilizavam a mesma rota defeituosa.",
+        "Esse é o comportamento padrão documentado pelo MeshCore. Assim como no aplicativo oficial, ele pode ser desativado em Configurações → Políticas da mesh → Flood na última tentativa de envio.",
     ),
     "0.5.2" to listOf(
-        "Command help said \"1 commands\" when a search matched exactly one.",
+        "A ajuda dos comandos não exibe mais \"1 commands\" quando a busca encontra exatamente um resultado.",
     ),
     // The first release in this project's history where the layout was
     // driven on a phone against a live repeater BEFORE it shipped,
     // rather than after.
     "0.5.1" to listOf(
-        "Tapping a repeater, room or sensor now goes straight to signing in, and " +
-            "signing in leads straight to its tools. Checking a repeater's status went " +
-            "from five taps and a scroll to three.",
-        "The Status screen asks the node for status when you open it, instead of showing " +
-            "five \"Fetch\" buttons and waiting to be told.",
-        "There is no longer a signed-out version of the admin screen to get stuck on: " +
-            "you sign in, or you go back.",
-        "Appearance, notifications, privacy and the diagnostics log are one screen again. " +
-            "Splitting them gave four pages holding one switch each.",
-        "Settings rows that need a radio are no longer greyed out — six of the first ten " +
-            "rows looked broken before you had done anything.",
-        "Long-press a node for its details (key, position, routing, rename, QR).",
+        "Ao tocar em um repetidor, sala ou sensor, o aplicativo agora inicia diretamente o processo de login, que leva às ferramentas de administração. Consultar o status de um repetidor passou de cinco toques e uma rolagem para apenas três toques.",
+        "A tela Status agora solicita os dados diretamente ao nó quando é aberta, em vez de exibir cinco botões \"Consultar\" e aguardar uma ação manual.",
+        "Não existe mais uma versão da tela administrativa que permita ficar preso sem estar conectado. Você entra na sessão ou retorna à tela anterior.",
+        "Aparência, notificações, privacidade e log de diagnóstico voltaram a ficar em uma única tela. Antes, a divisão criava quatro páginas com apenas uma opção cada.",
+        "As linhas de Configurações que precisam de um rádio conectado não ficam mais desativadas em cinza. Antes, seis das dez primeiras opções pareciam não funcionar antes mesmo de qualquer configuração.",
+        "Mantenha um nó pressionado para abrir seus detalhes: chave, localização, roteamento, renomeação e QR Code.",
     ),
     "0.5.0" to listOf(
-        "Repeater, room and sensor administration is now a hub: one screen per tool " +
-            "(Status, Settings, Regions, Identity, Console, Command help) instead of six " +
-            "tabs sharing one screen.",
-        "Signing in to a node is a dialog, and the node's answer — ADMIN or GUEST — is " +
-            "shown on the hub. Nothing about the session is guessed from what you typed.",
-        "Settings is a list of pages instead of eleven expandable sections. Each row " +
-            "shows its current value, so which transports are on, what frequency the radio " +
-            "is using and whether map tiles are being fetched are all answered without " +
-            "opening anything.",
-        "Long explanations are one line with a \"More\" tap rather than three sentences " +
-            "on every row.",
-        "This release changes how the app is laid out. It has not yet been run against a " +
-            "radio.",
+        "A administração de repetidores, salas e sensores agora está organizada em um painel central, com uma tela para cada ferramenta: Status, Configurações, Regiões, Identidade, Console e Ajuda dos comandos. Antes, seis abas compartilhavam a mesma tela.",
+        "O login em um nó agora é feito por uma caixa de diálogo, e a resposta do nó — ADMIN ou GUEST — é exibida no painel. O nível de acesso da sessão nunca é presumido com base no que você digitou.",
+        "Configurações agora é uma lista de páginas, em vez de onze seções expansíveis. Cada linha mostra seu valor atual, permitindo verificar quais meios de conexão estão ativos, qual frequência o rádio utiliza e se os blocos do mapa estão sendo carregados, sem precisar abrir cada página.",
+        "Explicações longas agora aparecem em uma única linha, com a opção Mais para expandir, em vez de ocupar três frases em todas as linhas.",
+        "Esta versão altera a organização visual do aplicativo. Ela ainda não foi testada com um rádio.",
     ),
     "0.4.0" to listOf(
-        "\"Arrived via\": the route a received message actually travelled, hop by hop. " +
-            "Shown only when it is known — a flooded message says so instead of guessing.",
-        "Manual routing is now pick-and-order: tap a repeater to add it, arrows to reorder. " +
-            "No more typing hex.",
-        "Config backup and restore, with secrets encrypted under a passphrase or left out.",
-        "Message retention and a single purge-local-data action.",
-        "Blocked contacts (by public key) and hidden channel names (by name — a filter, not a block).",
-        "Regional radio presets, and a first-run setup flow.",
-        "Contact permissions, active node discovery, and per-conversation notification levels.",
-        "Repeater neighbour tables and identity-key management.",
-        "Sensor nodes as a first-class type; routes drawn on the map, with gaps where a hop " +
-            "can't be placed rather than a guessed line.",
-        "Fixes: unconfigured channels appearing in Chats; path trace sending a request no node " +
-            "would answer; \"Apply path\" silently doing nothing; hop counts that were really " +
-            "byte counts.",
+        "\"Chegou por\": mostra a rota realmente percorrida por uma mensagem recebida, salto por salto. Só aparece quando a rota é conhecida; uma mensagem enviada por Flood informa isso em vez de apresentar uma rota presumida.",
+        "O roteamento manual agora permite selecionar e ordenar os repetidores: toque em um repetidor para adicioná-lo e use as setas para alterar a ordem. Não é mais necessário digitar valores hexadecimais.",
+        "Backup e restauração da configuração, com segredos criptografados por uma frase secreta ou excluídos do backup.",
+        "Configuração do período de retenção de mensagens e uma única ação para apagar os dados locais.",
+        "Contatos bloqueados pela chave pública e nomes de remetentes de canais ocultos pelo nome — um filtro, não um bloqueio.",
+        "Configurações regionais de rádio e um assistente de configuração na primeira inicialização.",
+        "Permissões de contatos, descoberta de nós ativos e níveis de notificação individuais por conversa.",
+        "Tabelas de vizinhos dos repetidores e gerenciamento de chaves de identidade.",
+        "Nós sensores reconhecidos como um tipo próprio. As rotas são desenhadas no mapa, com lacunas nos trechos em que não é possível posicionar um salto, em vez de desenhar uma linha presumida.",
+        "Correções: canais não configurados que apareciam em Conversas; solicitação de rastreamento de rota que nenhum nó respondia; opção \"Aplicar rota\" que não fazia nada silenciosamente; e contagens de saltos que, na verdade, exibiam quantidades de bytes.",
     ),
     // 0.3.0 shipped regions and nothing else. The rest of this list was
     // written into the changelog in the same run but landed AFTER the
     // tag, so the released 0.3.0 build never contained it — moved to
     // 0.4.0, where it actually ships.
     "0.3.0" to listOf(
-        "Regions: named flood scopes, per-channel scoping, discovery from nearby repeaters.",
-        "Repeater region administration.",
+        "Regiões: escopos Flood identificados por nome, definição de região por canal e descoberta a partir de repetidores próximos.",
+        "Administração das regiões dos repetidores.",
     ),
     "0.2.x" to listOf(
-        "Repeater admin: access list, command help, noise floor, clock drift, position picker.",
-        "Messaging: links, quote-replies, reactions, drafts, pinning, nicknames.",
-        "Per-contact telemetry, channel QR sharing, room post authorship.",
+        "Administração de repetidores: lista de acessos, ajuda dos comandos, nível de ruído, desvio do relógio e seleção de localização.",
+        "Mensagens: links, respostas com citação, reações, rascunhos, fixação de conversas e apelidos.",
+        "Telemetria por contato, compartilhamento de canais por QR Code e identificação dos autores de publicações em salas.",
     ),
     "0.1.0" to listOf(
-        "First release: BLE/USB/TCP transports, direct messages and channels, node map.",
+        "Primeira versão: conexões BLE, USB e TCP; mensagens diretas e canais; mapa de nós.",
     ),
 )

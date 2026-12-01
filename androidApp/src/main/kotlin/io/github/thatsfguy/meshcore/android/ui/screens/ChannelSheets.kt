@@ -63,36 +63,36 @@ fun ChannelAddSheet(vm: MeshCoreViewModel, onDismiss: () -> Unit) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
             when (val c = choice) {
                 null -> {
-                    Text("Add a channel", style = MaterialTheme.typography.headlineSmall)
+                    Text("Adicionar um canal", style = MaterialTheme.typography.headlineSmall)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "A channel is a group conversation across the mesh. It is its secret key: " +
-                            "everyone with the same key is in the same channel, whatever each of " +
-                            "them calls it.",
+                        "Um canal é uma conversa em grupo pela rede mesh. O que define o canal é sua chave secreta: " +
+                            "todos que usam a mesma chave estão no mesmo canal, independentemente do nome " +
+                            "escolhido por cada pessoa.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(Modifier.height(8.dp))
-                    ChoiceRow("Join the Public Channel", "Anyone can join this channel.") {
+                    ChoiceRow("Entrar no canal público", "Qualquer pessoa pode entrar neste canal.") {
                         choice = AddChannelChoice.Public
                     }
-                    ChoiceRow("Create a Private Channel", "Only people you give the key to can join.") {
+                    ChoiceRow("Criar um canal privado", "Somente pessoas para quem você fornecer a chave poderão entrar.") {
                         choice = AddChannelChoice.CreatePrivate
                     }
-                    ChoiceRow("Join a Private Channel", "Enter a secret key someone gave you.") {
+                    ChoiceRow("Entrar em um canal privado", "Digite a chave secreta compartilhada com você.") {
                         choice = AddChannelChoice.JoinPrivate
                     }
-                    ChoiceRow("Join a Hashtag Channel", "Anyone can join hashtag channels.") {
+                    ChoiceRow("Entrar em um canal com hashtag", "Qualquer pessoa pode entrar em canais com hashtag.") {
                         choice = AddChannelChoice.Hashtag
                     }
-                    ChoiceRow("Scan a channel or community QR", "Join from a code someone shows you.") {
+                    ChoiceRow("Ler QR Code de canal ou comunidade", "Entre usando um código apresentado por outra pessoa.") {
                         communityScanLauncher.launch(
-                            meshScanOptions("Scan a MeshCore QR — contact, channel or community"),
+                            meshScanOptions("Ler QR Code MeshCore — contato, canal ou comunidade"),
                         )
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Channels are obfuscated, not secure (AES-ECB with a 2-byte MAC). Don't " +
-                            "send anything you couldn't bear to be read.",
+                        "As mensagens dos canais são ofuscadas, mas não são seguras (AES-ECB com MAC de 2 bytes). Não " +
+                            "envie informações que não poderiam ser lidas por terceiros.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -139,10 +139,10 @@ private fun AddChannelForm(
     var key by remember(choice) { mutableStateOf("") }
 
     val title = when (choice) {
-        AddChannelChoice.Public -> "Join the Public Channel"
-        AddChannelChoice.CreatePrivate -> "Create a Private Channel"
-        AddChannelChoice.JoinPrivate -> "Join a Private Channel"
-        AddChannelChoice.Hashtag -> "Join a Hashtag Channel"
+        AddChannelChoice.Public -> "Entrar no canal público"
+        AddChannelChoice.CreatePrivate -> "Criar um canal privado"
+        AddChannelChoice.JoinPrivate -> "Entrar em um canal privado"
+        AddChannelChoice.Hashtag -> "Entrar em um canal com hashtag"
     }
     Text(title, style = MaterialTheme.typography.headlineSmall)
     Spacer(Modifier.height(8.dp))
@@ -160,20 +160,20 @@ private fun AddChannelForm(
 
     when (choice) {
         AddChannelChoice.Public -> Explain(
-            "The Public channel uses a key every MeshCore radio knows. Anyone in range can read " +
-                "and post in it.",
+            "O canal público usa uma chave conhecida por todos os rádios MeshCore. Qualquer pessoa ao alcance pode ler " +
+                "e enviar mensagens nele.",
         )
         AddChannelChoice.Hashtag -> Explain(
-            "Hashtag channels are public. Anyone can join by entering the same name, because the " +
-                "key is made from the name. Only a–z, 0–9 and hyphens.",
+            "Os canais com hashtag são públicos. Qualquer pessoa pode entrar digitando o mesmo nome, pois a " +
+                "chave é gerada a partir do nome. São permitidos apenas a–z, 0–9 e hífens.",
         )
         AddChannelChoice.CreatePrivate -> Explain(
-            "A new random key is made on this phone. Only people you give it to can join. After " +
-                "creating it, share it from the channel's settings → Share channel QR.",
+            "Uma nova chave aleatória será criada neste celular. Somente quem receber essa chave poderá entrar. Depois de " +
+                "criar o canal, compartilhe-o em suas configurações → Compartilhar QR Code do canal.",
         )
         AddChannelChoice.JoinPrivate -> Explain(
-            "The name can be anything you like — it stays on this phone. Only the secret key " +
-                "must match.",
+            "O nome pode ser qualquer um — ele fica armazenado somente neste celular. Apenas a chave secreta " +
+                "precisa ser igual.",
         )
     }
 
@@ -181,7 +181,7 @@ private fun AddChannelForm(
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
-            label = { Text(if (choice == AddChannelChoice.Hashtag) "Channel name" else "Name") },
+            label = { Text(if (choice == AddChannelChoice.Hashtag) "Nome do canal" else "Nome") },
             prefix = if (choice == AddChannelChoice.Hashtag) ({ Text("#") }) else null,
             singleLine = true,
             isError = problem(nameResult, name) != null,
@@ -193,7 +193,7 @@ private fun AddChannelForm(
         OutlinedTextField(
             value = key,
             onValueChange = { key = it },
-            label = { Text("Secret key (32 hex characters)") },
+            label = { Text("Chave secreta (32 caracteres hexadecimais)") },
             singleLine = true,
             isError = problem(keyResult, key) != null,
             supportingText = problem(keyResult, key)?.let { { Text(it) } },
@@ -210,7 +210,7 @@ private fun AddChannelForm(
         else -> okName != null
     }
     androidx.compose.foundation.layout.Row {
-        TextButton(onClick = onBack) { Text("Back") }
+        TextButton(onClick = onBack) { Text("Voltar") }
         Spacer(Modifier.weight(1f))
         TextButton(
             enabled = ready,
@@ -223,7 +223,7 @@ private fun AddChannelForm(
                 }
                 onDone()
             },
-        ) { Text(if (choice == AddChannelChoice.CreatePrivate) "Create" else "Join") }
+        ) { Text(if (choice == AddChannelChoice.CreatePrivate) "Criar" else "Entrar") }
     }
 }
 
@@ -251,24 +251,24 @@ fun ChannelEditSheet(vm: MeshCoreViewModel, channel: ChannelEntity, onDismiss: (
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 32.dp)) {
-            Text("Channel ${channel.idx}", style = MaterialTheme.typography.headlineSmall)
+            Text("Canal ${channel.idx}", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(12.dp))
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Name") },
+                label = { Text("Nome") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = pskHex,
                 onValueChange = { pskHex = it },
-                label = { Text(if (pskLoaded) "PSK (32 hex chars)" else "Loading PSK…") },
+                label = { Text(if (pskLoaded) "PSK (32 caracteres hexadecimais)" else "Carregando PSK…") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                "The PSK is stored sealed in the device keystore and on the radio.",
+                "A PSK é armazenada protegida no armazenamento seguro do dispositivo e no rádio.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontFamily = FontFamily.Default,
@@ -282,15 +282,15 @@ fun ChannelEditSheet(vm: MeshCoreViewModel, channel: ChannelEntity, onDismiss: (
             TextButton(onClick = {
                 vm.editChannel(channel.idx, name.trim(), pskHex.trim())
                 onDismiss()
-            }) { Text("Save") }
+            }) { Text("Salvar") }
             TextButton(
                 onClick = { shareConfirm = true },
                 enabled = pskLoaded && pskHex.isNotBlank(),
-            ) { Text("Share channel QR…") }
+            ) { Text("Compartilhar QR Code do canal…") }
             TextButton(onClick = {
                 vm.deleteChannel(channel.idx)
                 onDismiss()
-            }) { Text("Remove channel", color = MaterialTheme.colorScheme.error) }
+            }) { Text("Remover canal", color = MaterialTheme.colorScheme.error) }
         }
     }
 
@@ -299,31 +299,32 @@ fun ChannelEditSheet(vm: MeshCoreViewModel, channel: ChannelEntity, onDismiss: (
     if (shareConfirm) {
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { shareConfirm = false },
-            title = { Text("Share this channel?") },
+            title = { Text("Compartilhar este canal?") },
             text = {
                 Text(
-                    "The code contains the channel's secret key. Anyone who scans it can " +
-                        "read everything on this channel — including messages sent before " +
-                        "they scanned, because the key never changes and the cipher has no " +
-                        "forward secrecy.\n\nThere is no way to revoke it: undoing a share " +
-                        "means changing the key on every device that uses the channel.",
+                    "O código contém a chave secreta do canal. Qualquer pessoa que o ler poderá " +
+                        "acessar todas as mensagens do canal — inclusive as enviadas antes " +
+                        "da leitura, pois a chave nunca muda e a criptografia não oferece " +
+                        "sigilo futuro (forward secrecy).\n\nNão há como revogar esse acesso: " +
+                        "para desfazer o compartilhamento, é necessário trocar a chave em " +
+                        "todos os dispositivos que usam o canal.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },
             confirmButton = {
                 TextButton(onClick = { shareConfirm = false; shareQr = true }) {
-                    Text("Show the code", color = MaterialTheme.colorScheme.error)
+                    Text("Exibir o código", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { shareConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { shareConfirm = false }) { Text("Cancelar") }
             },
         )
     }
 
     if (shareQr) {
         ChannelQrDialog(
-            name = name.ifBlank { "Channel ${channel.idx}" },
+            name = name.ifBlank { "Canal ${channel.idx}" },
             pskHex = pskHex.trim(),
             // Share the scope along with the key: a code that omits it
             // hands someone a channel that behaves differently from the
@@ -349,29 +350,29 @@ private fun ChannelQrDialog(
     val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Share $name", maxLines = 2) },
+        title = { Text("Compartilhar $name", maxLines = 2) },
         text = {
             Column(horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally) {
                 qr?.let {
                     androidx.compose.foundation.Image(
                         it.asImageBitmap(),
-                        contentDescription = "Channel QR",
+                        contentDescription = "QR Code do canal",
                         modifier = Modifier.size(280.dp),
                     )
                 }
                 Text(
-                    "Anyone who scans this can read the channel. Show it only to people " +
-                        "you mean to give that to.",
+                    "Qualquer pessoa que ler este QR Code poderá acessar o canal. Mostre-o somente " +
+                        "a quem você deseja fornecer essa chave.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Concluído") } },
         dismissButton = {
             TextButton(onClick = {
                 clipboard.setText(androidx.compose.ui.text.AnnotatedString(uri))
-            }) { Text("Copy link") }
+            }) { Text("Copiar link") }
         },
     )
 }

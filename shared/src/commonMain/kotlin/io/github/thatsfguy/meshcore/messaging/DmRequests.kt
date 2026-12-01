@@ -77,7 +77,7 @@ class DmRequests(private val radio: Radio) {
      * fails nothing is posted — an accept without the contact would tell
      * them they can write to someone who can't read them.
      *
-     * Someone already on the radio is NOT added again: the add writes a
+     * Alguém already on the radio is NOT added again: the add writes a
      * flood route, a zero timestamp and the channel's display name, which
      * would throw away a route and an advertised name the radio learned.
      * That is the case of a repeated request after our first accept was
@@ -96,7 +96,7 @@ class DmRequests(private val radio: Radio) {
         runCatching { radio.sendChannel(index, reply) }
         markHandled(requesterKeyHex, nowSec)
         return if (known) "Answered $name again. You can message each other directly."
-        else "Added $name. You can message each other directly."
+        else "$name adicionado. You can message each other directly."
     }
 
     fun decline(requesterKeyHex: String, nowSec: Long) = markHandled(requesterKeyHex, nowSec)

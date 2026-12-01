@@ -5,14 +5,14 @@ import io.github.thatsfguy.meshcore.protocol.Codes
 /**
  * What says a heard-but-not-added repeater is worth adding.
  *
- * Two signals, both facts this radio observed rather than guesses:
+ * Two signals, both facts este rádio observed rather than guesses:
  *
  * - **It carried your traffic.** Every message that reaches us carries its
  *   route: one short hash per repeater it passed, [RouteSample]. A
  *   repeater whose hash appears in those routes is one the mesh really
  *   uses to reach you.
  * - **It is heard direct.** An advert that arrived with zero hops came
- *   from a repeater within this radio's own range — a neighbour.
+ *   from a repeater within este rádio's own range — a neighbour.
  *
  * Distance was deliberately left out: on LoRa, terrain decides reach far
  * more than kilometres do.
@@ -156,11 +156,11 @@ object RepeaterSignals {
     /** One line for a Heard row, or null when there is nothing to say. */
     fun describe(signals: Signals): String? {
         val parts = buildList {
-            if (signals.heardDirect) add("heard direct")
+            if (signals.heardDirect) add("ouvido diretamente")
             when {
                 // Below the threshold it is not a claim worth making.
                 signals.relayed < MIN_RELAYS -> {}
-                signals.relayAmbiguous -> add("its route hash is shared, so relays can't be credited")
+                signals.relayAmbiguous -> add("o hash da rota é compartilhado, então não é possível atribuir o mérito aos repetidores")
                 else -> add(
                     "relayed ${signals.relayed} message${if (signals.relayed == 1) "" else "s"} you received",
                 )

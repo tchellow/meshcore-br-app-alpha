@@ -5,7 +5,7 @@
 // line is redacted by the shared rule (LogRedaction — the same one
 // Android uses), kept in memory (last 500, never written to disk), and
 // mirrored to the unified log under subsystem
-// io.github.thatsfguy.meshcore, so a tethered computer can read it
+// br.meshcore.app.alpha, so a tethered computer can read it
 // (`idevicesyslog -p iosApp`). Android mirrors to logcat only in debug
 // builds; iOS has no debug build off CI, and the unified log is not
 // readable by other apps, so the mirror follows the same toggle instead
@@ -23,7 +23,7 @@ final class DiagnosticsLog: ObservableObject, @unchecked Sendable {
 
     static let enabledKey = "diagnosticsEnabled"
     private static let maxLines = 500
-    private static let logger = Logger(subsystem: "io.github.thatsfguy.meshcore", category: "diagnostics")
+    private static let logger = Logger(subsystem: "br.meshcore.app.alpha", category: "diagnostics")
 
     /// Main-thread only (it drives SwiftUI).
     @Published private(set) var lines: [String] = []

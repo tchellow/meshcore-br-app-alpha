@@ -41,9 +41,9 @@ class SignalPoll {
      */
     val statusLine: String?
         get() = when (view) {
-            View.Waiting -> "Reading…"
-            View.NoAnswer -> "The radio did not answer."
-            View.Unsupported -> "This radio's firmware does not report signal statistics."
+            View.Waiting -> "Lendo dados…"
+            View.NoAnswer -> "O rádio não respondeu."
+            View.Unsupported -> "O firmware deste rádio não disponibiliza estatísticas de sinal."
             is View.Showing -> null
         }
 
@@ -53,9 +53,9 @@ class SignalPoll {
             val radio = s.reading.radio
             val packets = s.reading.packets
             return buildList {
-                add(RadioFacts.Fact("Noise floor", SignalReadout.noiseFloor(radio.noiseFloorDbm)))
-                add(RadioFacts.Fact("Last packet heard", SignalReadout.lastPacket(radio, packets)))
-                SignalReadout.counters(packets)?.let { add(RadioFacts.Fact("Since boot", it)) }
+                add(RadioFacts.Fact("Nível de ruído", SignalReadout.noiseFloor(radio.noiseFloorDbm)))
+                add(RadioFacts.Fact("Último pacote recebido", SignalReadout.lastPacket(radio, packets)))
+                SignalReadout.counters(packets)?.let { add(RadioFacts.Fact("Desde a inicialização", it)) }
             }
         }
 

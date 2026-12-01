@@ -823,7 +823,7 @@ struct BackupSpoke: View {
             if let parsed = store.readBackup(url) {
                 restoring = parsed
             } else {
-                note = "That file isn't a MeshCore Hardened backup (or is from a newer version)."
+                note = "That file isn't a MeshCore BR Alpha backup (or is from a newer version)."
             }
         }
         .sheet(item: Binding(get: { restoring.map(ParsedRef.init) }, set: { restoring = $0?.parsed })) { ref in

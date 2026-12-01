@@ -208,15 +208,15 @@ class SettingsHubModelTest {
             // radio, not of the app, and there is nothing to change
             // without a node attached.
             listOf(
-                "pin", "identity", "radio", "clock", "policies", "autoadd", "customvars",
+                "pin", "identity", "policies", "autoadd", "customvars",
                 // Firmware reads the board and version off the node and
                 // writes an image to it; there is nothing to do offline.
-                "firmware",
+                "firmware", "battery", "radio", "clock",
             ),
             needs,
         )
         // App and messaging settings are local and must work offline.
-        val local = listOf("app", "channels", "blocking", "backup", "data", "about")
+        val local = listOf("app", "channels", "blocking", "backup", "data", "about", "help", "crashlogs")
         for (route in local) {
             assertFalse(route in needs)
         }

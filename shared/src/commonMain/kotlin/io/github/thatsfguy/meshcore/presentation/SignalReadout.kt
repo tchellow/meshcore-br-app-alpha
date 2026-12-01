@@ -17,7 +17,7 @@ object SignalReadout {
 
     fun noiseFloor(dbm: Int): String = when {
         dbm == 0 -> "Measuring…"
-        dbm <= RadioStats.NOISE_FLOOR_CLAMP -> "${RadioStats.NOISE_FLOOR_CLAMP} dBm or lower"
+        dbm <= RadioStats.NOISE_FLOOR_CLAMP -> "${RadioStats.NOISE_FLOOR_CLAMP} dBm ou menos"
         else -> "$dbm dBm"
     }
 
@@ -32,15 +32,15 @@ object SignalReadout {
         } else {
             radio.lastRssiDbm == 0 && radio.lastSnrDb == 0.0
         }
-        if (nothingYet) return "Nothing received since the radio started"
+        if (nothingYet) return "Nada recebido desde que o rádio foi iniciado"
         return "${radio.lastRssiDbm} dBm · ${MessageSignal.db(radio.lastSnrDb)}"
     }
 
-    /** "1204 received · 9 sent · 3 receive errors", or null without counters. */
+    /** "1204 received · 9 sent · 3 erros de recepção", or null without counters. */
     fun counters(packets: RadioStats.Packets?): String? {
         packets ?: return null
-        val errors = if (packets.receiveErrors == 1L) "1 receive error" else "${packets.receiveErrors} receive errors"
-        return "${packets.received} received · ${packets.sent} sent · $errors"
+        val errors = if (packets.receiveErrors == 1L) "1 erro de recepção" else "${packets.receiveErrors} erros de recepção"
+        return "${packets.received} recebidos · ${packets.sent} enviados · $errors"
     }
 
     /**
@@ -60,7 +60,7 @@ object SignalReadout {
         /** "low -118 · high -104 dBm over 12 readings", or null with too few. */
         fun range(): String? {
             if (samples.size < 2) return null
-            return "low ${samples.min()} · high ${samples.max()} dBm over ${samples.size} readings"
+            return "mín. ${samples.min()} · máx. ${samples.max()} dBm em ${samples.size} leituras"
         }
 
         companion object {

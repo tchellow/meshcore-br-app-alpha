@@ -1,6 +1,7 @@
 package io.github.thatsfguy.meshcore.android.storage
 
 import androidx.room.Entity
+import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import io.github.thatsfguy.meshcore.presentation.NodeListItem
@@ -116,6 +117,28 @@ data class MessageEntity(
 )
 
 enum class MessageStatus { Pending, Sent, Delivered, Failed }
+
+@Entity(
+    tableName = "message_ack_hashes",
+    primaryKeys = ["selfKey", "messageId", "ackHash"],
+    foreignKeys = [
+        ForeignKey(
+            entity = MessageEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["messageId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["messageId"]),
+        Index(value = ["selfKey", "ackHash"]),
+    ],
+)
+data class MessageAckHashEntity(
+    val selfKey: String,
+    val messageId: Long,
+    val ackHash: Long,
+)
 
 /**
  * Cached contact record (the radio owns the authoritative list; this
@@ -343,7 +366,7 @@ data class DiscoveredEntity(
     override val minHops: Int? = null,
     /**
      * The SNR of the latest copy heard direct — the node's own signal at
-     * this radio. [snr] is the latest copy of any kind, which after a
+     * este rádio. [snr] is the latest copy of any kind, which after a
      * relay is the last repeater's signal, not the node's. Null when it
      * has never been heard direct, or not since 0.10.5.
      */

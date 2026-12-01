@@ -61,25 +61,25 @@ fun StaleNodesDialog(vm: MeshCoreViewModel, onDismiss: () -> Unit) {
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("Remove stale nodes") },
+        title = { Text("Remover nós inativos") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(
-                    "Removes nodes from the radio's contact list when nothing has been heard " +
-                        "from them — no advert and no message — for longer than this.",
+                    "Remove os nós da lista de contatos do rádio quando não há nenhum sinal recebido " +
+                        "deles — nem anúncio nem mensagem — por um período maior que o selecionado.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Favourites are never removed, whatever the slider says. Nor is a node " +
-                        "that has never been heard from at all, which is what a contact just " +
-                        "added from a QR code looks like.",
+                    "Os favoritos nunca são removidos, independentemente do valor selecionado. Também não é removido um nó " +
+                        "do qual nunca foi recebido nenhum sinal, como acontece com um contato recém-adicionado " +
+                        "por QR Code.",
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 Spacer(Modifier.height(16.dp))
 
                 Text(
-                    "Older than $days days",
+                    "Inativos há mais de $days dias",
                     style = MaterialTheme.typography.titleSmall,
                 )
                 Slider(
@@ -96,7 +96,7 @@ fun StaleNodesDialog(vm: MeshCoreViewModel, onDismiss: () -> Unit) {
                 )
 
                 Text(
-                    "${sweep.count} of ${sweep.total} nodes",
+                    "${sweep.count} de ${sweep.total} nós",
                     style = MaterialTheme.typography.titleSmall,
                 )
                 StaleNodes.keptNote(sweep)?.let {
@@ -122,7 +122,7 @@ fun StaleNodesDialog(vm: MeshCoreViewModel, onDismiss: () -> Unit) {
                     }
                     if (sweep.count > PREVIEW_ROWS) {
                         Text(
-                            "…and ${sweep.count - PREVIEW_ROWS} more",
+                            "…e mais ${sweep.count - PREVIEW_ROWS}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -131,9 +131,9 @@ fun StaleNodesDialog(vm: MeshCoreViewModel, onDismiss: () -> Unit) {
 
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    "Conversations are kept. A thread with a removed node shows its key " +
-                        "instead of its name, and the node comes back on its own if it " +
-                        "advertises again.",
+                    "As conversas são mantidas. Uma conversa com um nó removido exibirá a chave dele " +
+                        "em vez do nome, e o nó voltará automaticamente se " +
+                        "enviar um novo anúncio.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -159,14 +159,14 @@ fun StaleNodesDialog(vm: MeshCoreViewModel, onDismiss: () -> Unit) {
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(Modifier.size(8.dp))
-                    Text("Removing…")
+                    Text("Removendo…")
                 } else {
                     Text(StaleNodes.actionLabel(sweep))
                 }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancel") }
+            TextButton(onClick = onDismiss, enabled = !busy) { Text("Cancelar") }
         },
     )
 }

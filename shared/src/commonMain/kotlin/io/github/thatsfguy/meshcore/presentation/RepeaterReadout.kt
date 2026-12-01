@@ -47,33 +47,33 @@ object RepeaterReadout {
      */
     fun failure(outcome: LoginOutcome): String? = when {
         outcome.accepted -> null
-        outcome.answered -> "The node refused that password."
-        else -> "No answer from the node. It may be out of range, or it may have refused — " +
-            "some firmware says nothing to a wrong password."
+        outcome.answered -> "O n? recusou essa senha."
+        else -> "O nó não respondeu. Pode estar fora de alcance ou ter recusado, " +
+            "alguns firmwares não respondem quando a senha está incorreta."
     }
 
     fun status(s: RepeaterStatus): List<Group> = listOf(
         Group(
             "Status",
             listOf(
-                Row("Battery", BatteryLevel.label(s.batteryMillivolts)),
-                Row("Uptime", StatusCodec.formatUptime(s.uptimeSeconds)),
-                Row("Queue length", s.queueLength.toString()),
-                Row("Last RSSI / SNR", "${s.lastRssi} dBm / ${fixed(s.lastSnr, 1)} dB"),
+                Row("Bateria", BatteryLevel.label(s.batteryMillivolts)),
+                Row("Tempo ligado", StatusCodec.formatUptime(s.uptimeSeconds)),
+                Row("Tamanho da fila", s.queueLength.toString()),
+                Row("?ltimo RSSI / SNR", "${s.lastRssi} dBm / ${fixed(s.lastSnr, 1)} dB"),
                 // dBm: an absolute power, like RSSI. SNR is the ratio.
-                Row("Noise floor", "${s.noiseFloor} dBm"),
-                Row("Channel utilisation", "${fixed(s.channelUtilizationPercent, 1)} %"),
+                Row("N?vel de ruído", "${s.noiseFloor} dBm"),
+                Row("Utiliza??o do canal", "${fixed(s.channelUtilizationPercent, 1)} %"),
             ),
         ),
         Group(
             "Packets",
             listOf(
-                Row("Received / sent", "${s.packetsReceived} / ${s.packetsSent}"),
-                Row("Flood tx / rx", "${s.floodTx} / ${s.floodRx}"),
-                Row("Direct tx / rx", "${s.directTx} / ${s.directRx}"),
-                Row("Duplicates (direct/flood)", "${s.directDuplicates} / ${s.floodDuplicates}"),
-                Row("Airtime tx / rx", "${s.txAirSeconds}s / ${s.rxAirSeconds}s"),
-                Row("Error events", s.errorEvents.toString()),
+                Row("Recebidos / enviados", "${s.packetsReceived} / ${s.packetsSent}"),
+                Row("Flood enviado / recebido", "${s.floodTx} / ${s.floodRx}"),
+                Row("Direto enviado / recebido", "${s.directTx} / ${s.directRx}"),
+                Row("Duplicados (direto/flood)", "${s.directDuplicates} / ${s.floodDuplicates}"),
+                Row("Tempo de transmissão / recepção", "${s.txAirSeconds}s / ${s.rxAirSeconds}s"),
+                Row("Eventos de erro", s.errorEvents.toString()),
             ),
         ),
     )

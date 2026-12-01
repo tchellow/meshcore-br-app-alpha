@@ -111,20 +111,20 @@ object Ping {
     fun describe(outcome: Outcome, sharedWith: Int = 0): String = when (outcome) {
         is Outcome.Reached -> buildString {
             append("Reached directly in ${outcome.roundTripMs} ms. ")
-            append("It heard you at ${snr(outcome.heardUsDb)}; ")
-            append("you heard it at ${snr(outcome.weHeardDb)}.")
+            append("Ele recebeu seu sinal com ${snr(outcome.heardUsDb)}; ")
+            append("voc? recebeu o sinal dele com ${snr(outcome.weHeardDb)}.")
             if (sharedWith > 0) {
                 append(" ⚠ $sharedWith other known ")
-                append(if (sharedWith == 1) "node shares" else "nodes share")
-                append(" this hop hash, so the reply may have come from ")
-                append(if (sharedWith == 1) "it" else "one of them")
+                append(if (sharedWith == 1) "n? compartilha" else "n?s compartilham")
+                append(" este hash de salto, ent?o a resposta pode ter vindo de ")
+                append(if (sharedWith == 1) "it" else "um deles")
                 append(".")
             }
         }
         Outcome.NoReply ->
-            "No reply. It did not hear you, or you did not hear it, this time — " +
-                "a ping only reaches repeaters in direct range, and one miss is not " +
-                "proof a node is down."
+            "Sem resposta. It did not hear you, or you did not hear it, this time — " +
+                "o ping alcan?a apenas repetidores ao alcance direto, e uma tentativa sem resposta n?o " +
+                "prova que o n? est? inativo."
         is Outcome.CannotSend -> outcome.reason
     }
 

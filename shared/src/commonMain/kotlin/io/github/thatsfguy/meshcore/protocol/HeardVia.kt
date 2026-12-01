@@ -165,7 +165,7 @@ object HeardVia {
             hops != null && hops < 0 ->
                 "Sent along a route the sender already had, so the radio recorded no hop " +
                     "count. How many repeaters carried this isn't known."
-            hops == 0 -> "Flooded, and reached this radio directly — no repeater in between."
+            hops == 0 -> "Flooded, and reached este rádio directly — no repeater in between."
             hops != null && hops > 0 ->
                 "Flooded across $hops hop(s), but which repeaters carried it isn't known — " +
                     "the message frame states a count only."

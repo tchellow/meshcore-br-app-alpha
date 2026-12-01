@@ -194,7 +194,7 @@ final class MeshCoreStore: ObservableObject {
             // Kotlin/Native exports no default parameters, so this must
             // match the engine's own default — the name the radio is told
             // in APP_START (CLAUDE.md: identify as MeshCoreHardened).
-            appName: "MeshCoreHardened",
+            appName: "MeshCoreBRAlpha",
             log: DiagnosticsLog.shared.sink("Engine")
         )
         self.engine = engine

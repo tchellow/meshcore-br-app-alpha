@@ -51,18 +51,18 @@ fun RegionsSection(vm: MeshCoreViewModel) {
 
     // "Not privacy" stays in the summary: a user who reads only the
     // first line must not come away thinking a region hides anything.
-    ExpandableHint("Restricts which repeaters flood a message onward — routing, not privacy.") {
+    ExpandableHint("Restringe quais repetidores retransmitem uma mensagem por Flood — trata-se de roteamento, não de privacidade.") {
         DetailText(
-            "Anyone who can hear the traffic can still read it exactly as before. " +
-                "Names are lowercase letters, digits and hyphens.",
+            "Qualquer pessoa que consiga ouvir o tráfego ainda poderá lê-lo exatamente como antes. " +
+                "Os nomes devem conter letras minúsculas, números e hífens.",
         )
     }
 
     stuck?.let {
         Spacer(Modifier.height(4.dp))
         Text(
-            "The radio may still be scoped to region $it — restoring the scope after a send " +
-                "failed. Reconnect, or set the flood scope below, before sending again.",
+            "O rádio pode continuar limitado à região $it — houve uma falha ao restaurar o escopo " +
+                "após um envio. Reconecte-se ou defina o escopo de Flood abaixo antes de enviar novamente.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.error,
         )
@@ -73,7 +73,7 @@ fun RegionsSection(vm: MeshCoreViewModel) {
         OutlinedTextField(
             value = newRegion,
             onValueChange = { newRegion = it },
-            label = { Text("Region name (e.g. bayarea)") },
+            label = { Text("Nome da região (ex.: campinas)") },
             singleLine = true,
             isError = newRegion.isNotBlank() && !Regions.isValid(newRegion),
             modifier = Modifier.weight(1f),
@@ -81,7 +81,7 @@ fun RegionsSection(vm: MeshCoreViewModel) {
         TextButton(
             onClick = { vm.addRegion(newRegion); newRegion = "" },
             enabled = Regions.isValid(newRegion),
-        ) { Text("Add") }
+        ) { Text("Adicionar") }
     }
 
     ButtonFlowRow {
@@ -94,13 +94,13 @@ fun RegionsSection(vm: MeshCoreViewModel) {
                 }
             },
             enabled = !discovering,
-        ) { Text("Discover from repeaters…") }
+        ) { Text("Descobrir regiões em repetidores…") }
     }
-    if (discovering) SectionSpinner("Asking nearby repeaters…")
+    if (discovering) SectionSpinner("Consultando repetidores próximos…")
 
     Spacer(Modifier.height(4.dp))
     if (regions.isEmpty()) {
-        HintText("No regions yet. Add one above, or discover what nearby repeaters know.")
+        HintText("Nenhuma região cadastrada. Adicione uma acima ou descubra quais regiões os repetidores próximos conhecem.")
     } else {
         for (region in regions) {
             val usedBy = channelRegions.filterValues { it == region }.keys.sorted()
@@ -114,12 +114,12 @@ fun RegionsSection(vm: MeshCoreViewModel) {
                     Text("• $region", style = MaterialTheme.typography.bodyLarge)
                     if (usedBy.isNotEmpty()) {
                         HintText(
-                            "Used by channel " + usedBy.joinToString(", ") { it.toString() },
+                            "Utilizada pelos canais " + usedBy.joinToString(", ") { it.toString() },
                         )
                     }
                 }
                 TextButton(onClick = { confirmDelete = region }) {
-                    Text("Remove", color = MaterialTheme.colorScheme.error)
+                    Text("Remover", color = MaterialTheme.colorScheme.error)
                 }
             }
         }
@@ -129,29 +129,29 @@ fun RegionsSection(vm: MeshCoreViewModel) {
         val usedBy = channelRegions.filterValues { it == region }.keys.sorted()
         AlertDialog(
             onDismissRequest = { confirmDelete = null },
-            title = { Text("Forget region $region?") },
+            title = { Text("Remover a região $region?") },
             text = {
                 Text(
                     if (usedBy.isEmpty()) {
-                        "The name is removed from this phone. Nothing changes on the radio " +
-                            "or on any repeater."
+                        "O nome será removido deste celular. Nada será alterado no rádio " +
+                            "ou em qualquer repetidor."
                     } else {
                         // Silently leaving a channel pointed at a deleted
                         // region would keep scoping its traffic to a name
                         // the user believes is gone.
-                        "Channel " + usedBy.joinToString(", ") { it.toString() } +
-                            " will go back to the app-wide flood scope. Nothing " +
-                            "changes on the radio or on any repeater."
+                        "O canal " + usedBy.joinToString(", ") { it.toString() } +
+                            " voltará a usar o escopo de Flood geral do aplicativo. Nada " +
+                            "será alterado no rádio ou em qualquer repetidor."
                     },
                 )
             },
             confirmButton = {
                 TextButton(onClick = { vm.removeRegion(region); confirmDelete = null }) {
-                    Text("Forget", color = MaterialTheme.colorScheme.error)
+                    Text("Remover", color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmDelete = null }) { Text("Cancel") }
+                TextButton(onClick = { confirmDelete = null }) { Text("Cancelar") }
             },
         )
     }
@@ -180,7 +180,7 @@ private fun DiscoveredRegionsDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Regions heard") },
+        title = { Text("Regiões identificadas") },
         text = {
             Column {
                 val found = result.names
@@ -188,21 +188,21 @@ private fun DiscoveredRegionsDialog(
                     Text(
                         when {
                             result.asked == 0 ->
-                                "No repeater answered the discovery broadcast, so there was " +
-                                    "nobody to ask. Nothing may be in range."
+                                "Nenhum repetidor respondeu ao anúncio de descoberta, portanto não havia " +
+                                    "nenhum para consultar. Talvez não haja repetidores ao alcance."
                             result.answered > 0 ->
-                                "${result.answered} of ${result.asked} repeater(s) answered, " +
-                                    "and none of them uses named regions — they carry the " +
-                                    "global scope only. There is nothing to add."
+                                "${result.answered} de ${result.asked} repetidor(es) responderam, " +
+                                    "mas nenhum utiliza regiões nomeadas — eles retransmitem " +
+                                    "apenas no escopo global. Não há nada para adicionar."
                             else ->
-                                "Asked ${result.asked} repeater(s); none replied. They may be " +
-                                    "out of range, or running firmware without region support."
+                                "Foram consultados ${result.asked} repetidor(es), mas nenhum respondeu. " +
+                                    "Eles podem estar fora de alcance ou usando um firmware sem suporte a regiões."
                         },
                     )
                 } else {
                     Text(
-                        "Names reported by nearby repeaters. Nothing about them is " +
-                            "authenticated — add the ones you recognise.",
+                        "Names informados por repetidores próximos. Nenhum deles foi autenticado — " +
+                            "adicione somente os nomes que você reconhece.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -214,16 +214,16 @@ private fun DiscoveredRegionsDialog(
                         ) {
                             Text("• $region", Modifier.weight(1f))
                             if (region in known) {
-                                HintText("added")
+                                HintText("adicionada")
                             } else {
-                                TextButton(onClick = { onAdd(region) }) { Text("Add") }
+                                TextButton(onClick = { onAdd(region) }) { Text("Adicionar") }
                             }
                         }
                     }
                 }
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Concluído") } },
     )
 }
 
@@ -238,22 +238,22 @@ fun ChannelRegionPicker(vm: MeshCoreViewModel, channelIndex: Int) {
     val channelRegions by vm.channelRegions.collectAsState()
     val current = channelRegions[channelIndex]
 
-    Text("Region (flood scope)", style = MaterialTheme.typography.labelLarge)
+    Text("Região (escopo de Flood)", style = MaterialTheme.typography.labelLarge)
     if (regions.isEmpty()) {
-        HintText("No regions defined. Add one in Settings → Mesh policies → Regions.")
+        HintText("Nenhuma região definida. Adicione uma em Configurações → Políticas da rede mesh → Regiões.")
         return
     }
     HintText(
         if (current == null) {
-            "No channel region: messages use the app-wide flood scope " +
-                "(Settings → Mesh policies)."
+            "Nenhuma região definida para este canal: as mensagens usam o escopo de Flood geral " +
+                "do aplicativo (Configurações → Políticas da rede mesh)."
         } else {
-            "Messages on this channel are sent scoped to region $current. This " +
-                "changes which repeaters carry them, not who can read them."
+            "As mensagens deste canal são enviadas com o escopo da região $current. Isso " +
+                "altera quais repetidores as retransmitem, não quem pode lê-las."
         },
     )
     ChoiceChips(
-        options = listOf("None") + regions,
+        options = listOf("Nenhuma") + regions,
         selected = if (current == null) 0 else regions.indexOf(current) + 1,
     ) { index ->
         vm.setChannelRegion(channelIndex, if (index == 0) null else regions[index - 1])

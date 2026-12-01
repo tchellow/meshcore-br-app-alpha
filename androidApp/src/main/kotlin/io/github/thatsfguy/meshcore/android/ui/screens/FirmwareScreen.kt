@@ -194,7 +194,7 @@ fun FirmwareScreen(
                     onFlashOtherNode = { nav.navigate("firmware/node") },
                 )
 
-                FirmwareUi.Checking -> SectionSpinner("Reading the MeshCore release list…")
+                FirmwareUi.Checking -> SectionSpinner("Lendo a lista de versões do MeshCore…")
 
                 is FirmwareUi.ChoosingVersion -> VersionPanel(
                     state = current.copy(boardName = board ?: current.boardName),
@@ -252,18 +252,18 @@ fun FirmwareScreen(
                             }
                         }
                     }
-                    Text("Update complete", style = MaterialTheme.typography.titleMedium)
+                    Text("Atualização concluída", style = MaterialTheme.typography.titleMedium)
                     HintText(
                         "The node is rebooting into " +
                             (current.version?.let { "$it." } ?: "the new firmware.") +
                             " Reconnecting automatically.",
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = { vm.firmware.reset() }) { Text("Done") }
+                    OutlinedButton(onClick = { vm.firmware.reset() }) { Text("Concluído") }
                 }
 
                 is FirmwareUi.WeakSignal -> {
-                    Text("Too far away to risk it", style = MaterialTheme.typography.titleMedium)
+                    Text("Device distante demais — não é seguro continuar", style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "${current.peer} is reachable at ${current.rssi} dBm — near the " +
@@ -278,8 +278,8 @@ fun FirmwareScreen(
                     )
                     Spacer(Modifier.height(12.dp))
                     ButtonFlowRow {
-                        Button(onClick = { vm.firmware.flash() }) { Text("Try again") }
-                        OutlinedButton(onClick = { vm.firmware.reset() }) { Text("Stop") }
+                        Button(onClick = { vm.firmware.flash() }) { Text("Tentar novamente") }
+                        OutlinedButton(onClick = { vm.firmware.reset() }) { Text("Parar") }
                     }
                     Spacer(Modifier.height(8.dp))
                     ExpandableHint("Go ahead anyway") {
@@ -295,28 +295,28 @@ fun FirmwareScreen(
                         )
                         Spacer(Modifier.height(8.dp))
                         OutlinedButton(onClick = { vm.firmware.retryOverWeakSignal() }) {
-                            Text("Transfer anyway")
+                            Text("Transferir mesmo assim")
                         }
                     }
                 }
 
                 is FirmwareUi.Failed -> {
-                    Text("Update failed", style = MaterialTheme.typography.titleMedium)
+                    Text("Falha na atualização", style = MaterialTheme.typography.titleMedium)
                     Text(current.message, color = MaterialTheme.colorScheme.error)
                     current.recovery?.let {
                         Spacer(Modifier.height(8.dp))
                         HintText(it)
                     }
                     Spacer(Modifier.height(8.dp))
-                    // "Try again" only where it can work — see
+                    // "Tentar novamente" only where it can work — see
                     // [FirmwareUi.Failed.retry]. On a stock bootloader
                     // with the firmware erased, a retry is refused by the
                     // latched session, so the button would be a lie.
                     ButtonFlowRow {
                         if (current.retry != null) {
-                            Button(onClick = { vm.firmware.flash() }) { Text("Try again") }
+                            Button(onClick = { vm.firmware.flash() }) { Text("Tentar novamente") }
                         }
-                        OutlinedButton(onClick = { vm.firmware.reset() }) { Text("Back") }
+                        OutlinedButton(onClick = { vm.firmware.reset() }) { Text("Voltar") }
                     }
                 }
             }
@@ -349,20 +349,20 @@ private fun IdlePanel(
 
     if (target == FirmwareTargetKind.ConnectedRadio && !capable) {
         Text(
-            "This radio cannot be updated over the air.",
+            "Este rádio não pode ser atualizado sem fio.",
             style = MaterialTheme.typography.titleSmall,
         )
-        HintText("It offers no firmware-update service over this link.")
+        HintText("Este dispositivo não disponibiliza o serviço de atualização de firmware por esta conexão.")
         Spacer(Modifier.height(8.dp))
         // Not a dead end. The radio in your hand having no DFU service
         // says nothing about the node you are standing next to, and
         // reaching that node needs no mesh, no admin session and no
         // contact record — only Bluetooth range.
         OutlinedButton(onClick = onFlashOtherNode) {
-            Text("Flash a node that is in update mode")
+            Text("Gravar o firmware em um nó que esteja no modo de atualização")
         }
         Spacer(Modifier.height(8.dp))
-        ExpandableHint("What can be updated over the air") {
+        ExpandableHint("Quais dispositivos podem ser atualizados sem fio") {
             DetailText(
                 "Over-the-air updates need an nRF52 board running companion firmware " +
                     "v1.15 or newer, connected over Bluetooth — that is where the update " +
@@ -378,9 +378,9 @@ private fun IdlePanel(
     }
 
     if (target == FirmwareTargetKind.NodeInUpdateMode) {
-        HintText("You have to be within Bluetooth range — this does not go over the mesh.")
+        HintText("É necessário estar ao alcance do Bluetooth — a atualização não é feita pela rede Mesh.")
         Spacer(Modifier.height(8.dp))
-        ExpandableHint("What happens to the node") {
+        ExpandableHint("O que acontece com o nó") {
             DetailText(
                 "A node that has taken `start ota` is still running its own firmware and " +
                     "still repeating — it has simply switched its Bluetooth on and is " +
@@ -393,7 +393,7 @@ private fun IdlePanel(
         Spacer(Modifier.height(8.dp))
     }
 
-    ExpandableHint("Before updating a node you cannot easily reach") {
+    ExpandableHint("Antes de atualizar um nó de difícil acesso") {
         DetailText(
             "A failed transfer leaves the node in update mode, waiting — not bricked. It " +
                 "can be flashed again from close by. What it cannot do is go back to " +
@@ -414,10 +414,10 @@ private fun IdlePanel(
                 role = role,
                 currentVersion = currentVersion,
             )
-        }) { Text("Check for firmware") }
-        OutlinedButton(onClick = onPickFile) { Text("Open a .zip…") }
+        }) { Text("Verificar atualizações de firmware") }
+        OutlinedButton(onClick = onPickFile) { Text("Abrir arquivo .zip…") }
     }
-    HintText("Checking fetches the MeshCore release list from GitHub, only when you ask.")
+    HintText("A verificação consulta a lista de versões do MeshCore no GitHub somente quando solicitada.")
     if (target == FirmwareTargetKind.ConnectedRadio) {
         Spacer(Modifier.height(8.dp))
         // A node already in update mode is off the mesh, so there is no
@@ -426,7 +426,7 @@ private fun IdlePanel(
         // that — so this must not be reachable only from the node's own
         // hub, which is precisely where it cannot be reached.
         TextButton(onClick = onFlashOtherNode) {
-            Text("Another node is already in update mode…")
+            Text("Outro nó já está no modo de atualização…")
         }
     }
 }
@@ -444,10 +444,10 @@ private fun VersionPanel(
     state: FirmwareUi.ChoosingVersion,
     onChoose: (FirmwareVersion) -> Unit,
 ) {
-    Text("Choose a version", style = MaterialTheme.typography.titleMedium)
+    Text("Escolher uma versão", style = MaterialTheme.typography.titleMedium)
     HintText(
         state.boardName?.let { "For $it." }
-            ?: "The board could not be read, so every build will be listed.",
+            ?: "Não foi possível identificar a placa; todas as versões serão exibidas.",
     )
     Spacer(Modifier.height(8.dp))
     for (version in state.versions) {
@@ -489,7 +489,7 @@ private fun ChoosePanel(
     onPickFile: () -> Unit,
 ) {
     if (state.suggested.isEmpty()) {
-        Text("Pick the build for this board", style = MaterialTheme.typography.titleMedium)
+        Text("Escolher a compilação para esta placa", style = MaterialTheme.typography.titleMedium)
         HintText(
             "Pick the one for this node — it will be remembered for next time.",
         )
@@ -527,7 +527,7 @@ private fun ChoosePanel(
         }
     }
     Spacer(Modifier.height(8.dp))
-    OutlinedButton(onClick = onPickFile) { Text("Open a .zip instead…") }
+    OutlinedButton(onClick = onPickFile) { Text("Abrir um arquivo .zip…") }
 }
 
 @Composable
@@ -550,10 +550,10 @@ private fun ConfirmPanel(
 ) {
     var confirming by remember { mutableStateOf(false) }
 
-    Text("Ready to flash", style = MaterialTheme.typography.titleMedium)
+    Text("Pronto para gravar", style = MaterialTheme.typography.titleMedium)
     Spacer(Modifier.height(8.dp))
     Text(state.source.sourceDescription, style = MaterialTheme.typography.bodyLarge)
-    HintText("${state.pkg.imageSize / 1024} KB image")
+    HintText("Imagem de ${state.pkg.imageSize / 1024} KB")
     Spacer(Modifier.height(8.dp))
 
     Text("SHA-256", style = MaterialTheme.typography.labelMedium)
@@ -564,7 +564,7 @@ private fun ConfirmPanel(
     )
     HintText(
         if (state.source.verifiedAgainstRelease) {
-            "Matches the checksum published with the release."
+            "Corresponde à soma de verificação publicada com esta versão."
         } else {
             "No checksum was published for this file, so this is what arrived — not proof " +
                 "of what it should be. Compare it against flasher.meshcore.io if it matters."
@@ -582,14 +582,14 @@ private fun ConfirmPanel(
     )
     Spacer(Modifier.height(12.dp))
     ButtonFlowRow {
-        Button(onClick = { confirming = true }) { Text("Flash this to the node") }
-        OutlinedButton(onClick = onCancel) { Text("Cancel") }
+        Button(onClick = { confirming = true }) { Text("Gravar no nó") }
+        OutlinedButton(onClick = onCancel) { Text("Cancelar") }
     }
 
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text("Flash ${boardName ?: "this node"}?") },
+            title = { Text("Gravar em ${boardName ?: "neste nó"}?") },
             text = {
                 Text(
                     "This writes ${state.source.sourceDescription} to " +
@@ -606,10 +606,10 @@ private fun ConfirmPanel(
                 TextButton(onClick = {
                     confirming = false
                     onFlash()
-                }) { Text("Flash") }
+                }) { Text("Gravar firmware") }
             },
             dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text("Cancel") }
+                TextButton(onClick = { confirming = false }) { Text("Cancelar") }
             },
         )
     }
@@ -620,13 +620,13 @@ private fun RunningPanel(progress: DfuProgress) {
     KeepScreenOn()
     val label = when (progress) {
         DfuProgress.Preparing -> "Preparing…"
-        DfuProgress.EnteringBootloader -> "Asking the radio to restart in update mode…"
-        DfuProgress.FindingNode -> "Looking for the node in update mode…"
+        DfuProgress.EnteringBootloader -> "Solicitando que o rádio reinicie no modo de atualização…"
+        DfuProgress.FindingNode -> "Procurando o nó no modo de atualização…"
         is DfuProgress.Connecting -> "Connecting to ${progress.peer.name ?: progress.peer.address}…"
-        is DfuProgress.Transferring -> "Sending firmware…"
-        DfuProgress.Verifying -> "Verifying the image on the node…"
-        DfuProgress.Finished -> "Done"
-        is DfuProgress.SignalTooWeak -> "Too far away"
+        is DfuProgress.Transferring -> "Enviando firmware…"
+        DfuProgress.Verifying -> "Verificando a imagem no nó…"
+        DfuProgress.Finished -> "Concluído"
+        is DfuProgress.SignalTooWeak -> "Muito distante"
         // Said out loud rather than hidden behind a progress bar that
         // silently starts again.
         is DfuProgress.Retrying ->
@@ -649,6 +649,6 @@ private fun RunningPanel(progress: DfuProgress) {
     Spacer(Modifier.height(12.dp))
     HintText(
         "Stay next to the node and leave this screen open. The screen is being kept awake " +
-            "for the transfer.",
+            "durante a transferência.",
     )
 }

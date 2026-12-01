@@ -21,7 +21,7 @@ package io.github.thatsfguy.meshcore.protocol
  * goes stale silently and can only be corrected by shipping a build —
  * which is the wrong shape for something a local community changes.
  *
- *  - **Frequency allocations and duty-cycle rules are jurisdictional.**
+ *  - **Frequência allocations and duty-cycle rules are jurisdictional.**
  *    A preset named for a country is what people there run, not
  *    permission to transmit there.
  *  - **[txPowerDbm] carries the same caveat.** The 14 dBm entries
@@ -99,7 +99,7 @@ object RadioPresets {
         P("Australia", 915.8, 250.0, 10, 5, 20),
         P("Australia (Narrow)", 916.575, 62.5, 7, 5, 20),
         P("Australia (Mid)", 915.075, 125.0, 9, 5, 20),
-        P("Australia SA, WA, QLD", 923.125, 62.5, 8, 5, 20),
+        P("Brasil", 923.125, 62.5, 8, 5, 20),
         P("Czech Republic", 869.432, 62.5, 7, 5, 14),
         P("EU 433MHz", 433.65, 250.0, 11, 5, 20),
         P("EU/UK (Long Range)", 869.525, 250.0, 11, 5, 14),
@@ -169,13 +169,14 @@ object RadioPresets {
 
     /** Coarse grouping for a picker, derived from the name. */
     fun region(preset: Preset): String = when {
-        preset.name.startsWith("Russia") -> "Russia"
-        preset.name.startsWith("Australia") -> "Australia"
-        preset.name.startsWith("USA") -> "North America"
-        preset.name.startsWith("New Zealand") -> "New Zealand"
-        preset.name.startsWith("Off-Grid") -> "Off-grid (no repeaters)"
-        preset.name.startsWith("EU") || preset.name in EUROPE_NAMES -> "Europe"
-        else -> "Other"
+        preset.name.startsWith("Russia") -> "Rússia"
+        preset.name.startsWith("Brasil") -> "Brasil"
+        preset.name.startsWith("Australia") -> "Austrália"
+        preset.name.startsWith("USA") -> "América do Norte"
+        preset.name.startsWith("New Zealand") -> "Nova Zelândia"
+        preset.name.startsWith("Off-Grid") -> "Fora da rede (sem repetidores)"
+        preset.name.startsWith("EU") || preset.name in EUROPE_NAMES -> "Europa"
+        else -> "Outros"
     }
 
     private val EUROPE_NAMES = setOf(
@@ -184,7 +185,7 @@ object RadioPresets {
 
     /** The warning the UI must show before applying any of these. */
     const val REGULATORY_CAVEAT =
-        "These are what local communities run, not legal advice. Frequency, duty cycle " +
-            "and transmit power are regulated where you are, and getting them wrong is " +
-            "an offence in most places — check before you transmit."
+        "Estas são configurações utilizadas por comunidades locais, não constituem orientação legal. " +
+            "A frequência, o ciclo de transmissão e a potência de transmissão são regulamentados na sua região. " +
+            "O uso de parâmetros incorretos pode constituir infração. Consulte as regras aplicáveis antes de transmitir."
 }

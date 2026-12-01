@@ -101,7 +101,7 @@ class MessagingSession(
     var floodFallback: Boolean = true
 
     /**
-     * Path history for this radio, scored by each DM attempt; null = not
+     * Path history for este rádio, scored by each DM attempt; null = not
      * kept. Android's rule: an attempt over the stored route counts for
      * or against that route; the flood fallback scores nothing, because
      * it cannot say which route the reply proved.

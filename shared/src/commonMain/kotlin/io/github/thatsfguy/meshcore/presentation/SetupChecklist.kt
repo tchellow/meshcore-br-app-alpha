@@ -20,20 +20,20 @@ object SetupChecklist {
     const val GROUP = "group"
     const val PROTECTS = "protects"
 
-    const val TITLE = "Set up MeshCore Hardened"
-    const val INTRO = "This app talks to a MeshCore LoRa radio over Bluetooth or USB. Without one " +
+    const val TITLE = "Configurar o MeshCore BR Alpha"
+    const val INTRO = "Este aplicativo se comunica com um rádio MeshCore LoRa por Bluetooth ou USB. Sem um rádio, " +
         "there is nothing to send messages with — there is no internet fallback, by design."
-    const val MODE_QUESTION = "How will you use it?"
-    const val MODE_SIMPLE = "Simple: chats and channels with my group"
-    const val MODE_FULL = "Full: nodes, map, repeaters and radio settings"
-    const val MODE_NOTE = "You can switch at any time in Settings. Nothing is lost either way."
-    const val NEEDS_RADIO = "Connect a radio first."
+    const val MODE_QUESTION = "Como voc? pretende usar o aplicativo?"
+    const val MODE_SIMPLE = "Simples: conversas e canais do meu grupo"
+    const val MODE_FULL = "Completo: n?s, mapa, repetidores e configurações do rádio"
+    const val MODE_NOTE = "Voc? pode mudar essa op??oo a qualquer momento em Configura??oes. Nada ser? perdido."
+    const val NEEDS_RADIO = "Conecte um rádio primeiro."
 
-    /** A group's own channel — what "Join your group's channel" waits for. */
+    /** A group's own channel — what "Entre no canal do seu grupo" waits for. */
     fun isGroupChannel(kind: io.github.thatsfguy.meshcore.protocol.ChannelKind): Boolean =
         kind == io.github.thatsfguy.meshcore.protocol.ChannelKind.Private
 
-    fun finishLabel(connected: Boolean): String = if (connected) "Done" else "Skip for now"
+    fun finishLabel(connected: Boolean): String = if (connected) "Concluído" else "Pular por enquanto"
 
     fun steps(
         connected: Boolean,
@@ -45,24 +45,24 @@ object SetupChecklist {
         /** Whether the radio holds a private (group) channel. */
         inAGroup: Boolean,
     ): List<Step> = buildList {
-        add(Step(CONNECT, 1, "Connect a radio", connected,
-            if (connected) "Connected to ${connectionLabel?.takeIf { it.isNotBlank() } ?: "a radio"}."
-            else "Pair over Bluetooth, or plug one in over USB."))
-        add(Step(NAME, 2, "Name this node", connected && !nodeName.isNullOrBlank(),
+        add(Step(CONNECT, 1, "Conectar um rádio", connected,
+            if (connected) "Conectado a ${connectionLabel?.takeIf { it.isNotBlank() } ?: "um rádio"}."
+            else "Faça o pareamento por Bluetooth ou conecte um rádio por USB."))
+        add(Step(NAME, 2, "Dê um nome a este nó", connected && !nodeName.isNullOrBlank(),
             "Your name is broadcast in every advert — the whole mesh sees it. " +
                 "Pick something you're happy being known by out there."))
-        add(Step(RADIO, 3, "Match your local radio settings", connected && matchingPresets.isNotEmpty(),
+        add(Step(RADIO, 3, "Coincidir as configurações do rádio", connected && matchingPresets.isNotEmpty(),
             if (connected && matchingPresets.isNotEmpty()) "Currently on ${matchingPresets.joinToString(", ")}."
-            else "Every node on a mesh must share the same frequency, bandwidth, spreading factor " +
+            else "Todos os n?s da malha devem usar a mesma frequ?ncia, largura de banda, fator de espalhamento " +
                 "and coding rate. Mismatched, you'll see an empty app rather than an error."))
         if (simple) {
-            add(Step(GROUP, 4, "Join your group's channel", inAGroup,
+            add(Step(GROUP, 4, "Entre no canal do seu grupo", inAGroup,
                 "Your group talks on its own channel. Scan the channel code someone in the group " +
                     "shows you, or tap the link they sent."))
         }
-        add(Step(PROTECTS, if (simple) 5 else 4, "Know what this app protects", false,
+        add(Step(PROTECTS, if (simple) 5 else 4, "Saiba o que este aplicativo protege", false,
             "Direct messages are end-to-end encrypted. Channels are only obfuscated — AES-ECB " +
                 "with a 2-byte MAC and a key that never changes — so treat a channel as a room " +
-                "with an unlocked door, not a sealed one."))
+                "com a porta destrancada, não como uma sala selada."))
     }
 }

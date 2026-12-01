@@ -59,7 +59,7 @@ fun repeatRows(
         label = label,
         direction = HeardRepeats.direction(relay),
         relayed = relay.relayed,
-        // Stated only for the repeater whose transmission this radio
+        // Stated only for the repeater whose transmission este rádio
         // actually demodulated. Showing a number against the far end of
         // a path would be reporting a link nobody measured.
         snrText = relay.bestSnr?.let { "SNR " + fixed(it, 1) + " dB" },

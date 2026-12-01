@@ -49,12 +49,16 @@ class DeliveryWatch {
      * check that never suspends on the timer. Empty [hashes] is false:
      * nothing has been sent, so nothing can have been delivered.
      */
-    suspend fun awaitAny(hashes: Set<Long>, timeoutMs: Long): Boolean {
-        if (hashes.isEmpty()) return false
-        if (seen.value.any { it in hashes }) return true
-        if (timeoutMs <= 0) return false
+    suspend fun awaitMatching(hashes: Set<Long>, timeoutMs: Long): Long? {
+        if (hashes.isEmpty()) return null
+        seen.value.firstOrNull { it in hashes }?.let { return it }
+        if (timeoutMs <= 0) return null
         return withTimeoutOrNull(timeoutMs) {
             seen.first { current -> current.any { it in hashes } }
-        } != null
+                .firstOrNull { it in hashes }
+        }
     }
+
+    suspend fun awaitAny(hashes: Set<Long>, timeoutMs: Long): Boolean =
+        awaitMatching(hashes, timeoutMs) != null
 }

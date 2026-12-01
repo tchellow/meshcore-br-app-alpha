@@ -27,7 +27,13 @@ object ComposerBudget {
 
     fun remaining(text: String, budget: Int): Int = budget - text.encodeToByteArray().size
 
-    /** Shown only near the end, so it isn't noise on every message. */
-    fun counter(text: String, budget: Int): String? =
-        remaining(text, budget).takeIf { it < 20 }?.let { "$it bytes left" }
+    /**
+     * Always-visible composer counter. Remaining bytes also equal the
+     * number of additional plain ASCII characters that can still fit.
+     * UTF-8 accents and emoji may consume more than one byte each.
+     */
+    fun counter(text: String, budget: Int): String {
+        val bytesLeft = remaining(text, budget).coerceAtLeast(0)
+        return "$bytesLeft bytes restantes · até $bytesLeft caracteres simples"
+    }
 }

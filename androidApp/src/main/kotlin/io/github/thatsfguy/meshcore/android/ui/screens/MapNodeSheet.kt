@@ -71,8 +71,8 @@ fun MapNodeSheet(
     val connected = vm.engineState.collectAsState().value == EngineState.Ready
     val session = vm.adminSessions.collectAsState().value[contact.keyHex] ?: AdminSession.None
 
-    var hasSaved by remember(contact.keyHex) { mutableStateOf(false) }
-    LaunchedEffect(contact.keyHex) { hasSaved = vm.hasSavedLoginPassword(contact.keyHex) }
+    var hasSalvo by remember(contact.keyHex) { mutableStateOf(false) }
+    LaunchedEffect(contact.keyHex) { hasSalvo = vm.hasSalvoLoginPassword(contact.keyHex) }
 
     var busy by remember(contact.keyHex) { mutableStateOf(false) }
     var note by remember(contact.keyHex) { mutableStateOf<String?>(null) }
@@ -81,7 +81,7 @@ fun MapNodeSheet(
         isRepeater = contact.type == Codes.ADV_TYPE_REPEATER,
         connected = connected,
         session = session,
-        hasSavedPassword = hasSaved,
+        hasSalvoPassword = hasSalvo,
         storedCount = records.size,
         collected = collectedLabel(records, System.currentTimeMillis()),
     )
@@ -94,7 +94,7 @@ fun MapNodeSheet(
                 .verticalScroll(rememberScrollState()),
         ) {
             Text(
-                contact.name.ifBlank { "Unnamed node" },
+                contact.name.ifBlank { "Nó sem nome" },
                 style = MaterialTheme.typography.headlineSmall,
             )
             Text(
@@ -106,7 +106,7 @@ fun MapNodeSheet(
                 Text(
                     // Our radio's clock, not the node's claim — see
                     // LastHeard.
-                    "Last heard ${relativeAge(LastHeard.seconds(contact))}",
+                    "Ouvido pela última vez ${relativeAge(LastHeard.seconds(contact))}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -118,15 +118,15 @@ fun MapNodeSheet(
                 // — so offering the control here could only ever produce
                 // a timeout that blames the link.
                 Spacer(Modifier.height(16.dp))
-                TextButton(onClick = onOpenNode) { Text("Open this node") }
+                TextButton(onClick = onOpenNode) { Text("Abrir este nó") }
                 return@Column
             }
 
             Spacer(Modifier.height(16.dp))
-            Text("Neighbours", style = MaterialTheme.typography.titleSmall)
+            Text("Vizinhos", style = MaterialTheme.typography.titleSmall)
             offer.collected?.let {
                 Text(
-                    "${offer.storedCount} heard · $it",
+                    "${offer.storedCount} ouvidos · $it",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -135,7 +135,7 @@ fun MapNodeSheet(
             ButtonFlowRow {
                 if (offer.hasStored) {
                     TextButton(onClick = onToggleLinks) {
-                        Text(if (linksShown) "Hide links" else "Show links on map")
+                        Text(if (linksShown) "Ocultar conexões" else "Mostrar conexões no mapa")
                     }
                 }
                 TextButton(
@@ -150,7 +150,7 @@ fun MapNodeSheet(
                 ) { Text(offer.fetchLabel) }
             }
             if (busy) {
-                SectionSpinner("Asking the node…")
+                SectionSpinner("Consultando o nó…")
                 // What the radio actually reported, rather than a
                 // spinner that reads the same at second 1 and second 60.
                 RequestProgressHint(vm, contact.keyHex)
@@ -163,33 +163,33 @@ fun MapNodeSheet(
                 for (link in links) NeighbourRow(link)
                 val undrawable = links.count { !it.isDrawable }
                 if (undrawable > 0) {
-                    HintText("$undrawable of these cannot be placed on the map.")
+                    HintText("Não é possível posicionar $undrawable desses nós no mapa.")
                 }
                 Spacer(Modifier.height(4.dp))
                 // The caveats belong behind the tap, once, at the point
                 // they matter (REBUILD-PLAYBOOK §6.3).
-                ExpandableHint("A line means this repeater heard that node's advert directly.") {
+                ExpandableHint("Uma linha indica que este repetidor recebeu diretamente o anúncio daquele nó.") {
                     HintText(
-                        "It says nothing about the other direction, and nothing about now — " +
-                            "the node records a neighbour when a repeater's advert arrives at " +
-                            "zero hops, and nothing expires it.",
+                        "Isso não informa o sentido contrário nem a situação atual — " +
+                            "o nó registra um vizinho quando o anúncio de um repetidor chega com " +
+                            "zero saltos, e esse registro não expira automaticamente.",
                     )
                     HintText(
-                        "Companions, rooms and sensors are never recorded, so a short list " +
-                            "is the firmware being narrow, not a fault.",
+                        "Devices companheiros, salas e sensores nunca são registrados. Portanto, uma lista curta " +
+                            "é uma limitação do firmware, não uma falha.",
                     )
                     HintText(
-                        "The list is what this repeater says it hears, relayed by that " +
-                            "repeater, and the signal figure is its reading at the time.",
+                        "A lista mostra o que este repetidor informa ter recebido, conforme relatado por ele, " +
+                            "e o valor do sinal corresponde à medição feita naquele momento.",
                     )
                 }
             }
 
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = onOpenNode) { Text("Administer this node") }
+            TextButton(onClick = onOpenNode) { Text("Administrar este nó") }
             if (offer.hasStored) {
                 TextButton(onClick = { vm.forgetNeighbours(contact.keyHex) }) {
-                    Text("Forget this reading")
+                    Text("Descartar esta informação")
                 }
             }
         }

@@ -971,7 +971,7 @@ object Recovery {
             "try again."
 
     const val NO_DFU_SERVICE =
-        "This radio does not offer over-the-air updates. Companion firmware v1.15 or newer " +
+        "Este rádio não permite atualização sem fio. O firmware complementar deve ser v1.15 ou mais recente " +
             "is needed, and only nRF52 boards support it — ESP32 boards update over USB or " +
             "their own WiFi hotspot."
 

@@ -195,18 +195,22 @@ fun RemoteSettingsForm(
             .padding(horizontal = 16.dp),
     ) {
         if (!isReady) {
-            HintText("Connect to your radio to administer this node.")
+            HintText("Conecte-se ao seu rádio para administrar este nó.")
         }
         if (!isAdmin) {
             HintText(
                 // Not "values can be fetched": every `get` here is CLI, and
                 // the node runs CLI text from admins only (MyMesh.cpp:689).
-                "Not signed in as admin — this node will not answer these queries.",
+                "Você não está conectado como administrador — este nó não responderá a estas consultas.",
             )
         }
 
+        ExpandableSection("Bateria do nó (perfil no app)", initiallyExpanded = true) {
+            BatteryProfileEditor(vm, keyHex)
+        }
+
         RemoteSection(
-            title = "Basic",
+            title = "Básico",
             isReady = isReady,
             fetchIds = listOf(CliIds.NAME, CliIds.OWNER_INFO),
             fetch = ::fetch,
@@ -223,12 +227,12 @@ fun RemoteSettingsForm(
             send = ::send,
             clearDirty = { listOf(CliIds.NAME, CliIds.OWNER_INFO).forEach { dirty[it] = false } },
         ) {
-            SettingsTextField("Name", values[CliIds.NAME].orEmpty()) { edit(CliIds.NAME, it) }
-            SettingsTextField("Owner info", values[CliIds.OWNER_INFO].orEmpty()) { edit(CliIds.OWNER_INFO, it) }
+            SettingsTextField("Nome", values[CliIds.NAME].orEmpty()) { edit(CliIds.NAME, it) }
+            SettingsTextField("Informações do responsável", values[CliIds.OWNER_INFO].orEmpty()) { edit(CliIds.OWNER_INFO, it) }
         }
 
         RemoteSection(
-            title = "Radio",
+            title = "Rádio",
             isReady = isReady,
             fetchIds = listOf(CliIds.RADIO, CliIds.TX, CliIds.PATH_HASH_MODE),
             fetch = ::fetch,
@@ -253,7 +257,7 @@ fun RemoteSettingsForm(
                         // Same as the preset path: the node writes these
                         // and keeps running on the old ones until it
                         // restarts. Typing them by hand is no different.
-                        pendingReboot = "The radio settings you saved"
+                        pendingReboot = "As configurações de rádio que você salvou"
                     }
                     values[CliIds.TX]?.trim()?.toIntOrNull()?.let {
                         if (dirty[CliIds.TX] == true) add("set tx $it")
@@ -272,25 +276,25 @@ fun RemoteSettingsForm(
                     .forEach { dirty[it] = false }
             },
         ) {
-            HintText("Parameters must match your mesh or the node goes deaf.")
+            HintText("Os parâmetros devem corresponder aos da sua rede Mesh, caso contrário o nó não conseguirá se comunicar.")
             if (isAdmin) {
                 ButtonFlowRow {
                     TextButton(
                         enabled = isReady,
                         onClick = { presetSheet = true },
-                    ) { Text("Use a regional preset…") }
+                    ) { Text("Usar uma configuração regional…") }
                     TextButton(
                         enabled = isReady,
-                        onClick = { scanLauncher.launch(meshScanOptions("Scan a mesh settings QR")) },
-                    ) { Text("Scan settings QR…") }
+                        onClick = { scanLauncher.launch(meshScanOptions("Ler QR Code das configurações da rede Mesh")) },
+                    ) { Text("Ler QR Code das configurações…") }
                 }
             }
             Row {
                 SettingsTextField(
-                    "Freq (MHz)", values[CliFormFields.RADIO_FREQ].orEmpty(), Modifier.weight(1.2f),
+                    "Frequência (MHz)", values[CliFormFields.RADIO_FREQ].orEmpty(), Modifier.weight(1.2f),
                 ) { edit(CliFormFields.RADIO_FREQ, it) }
                 Spacer(Modifier.width(6.dp))
-                SettingsTextField("BW (kHz)", values[CliFormFields.RADIO_BW].orEmpty(), Modifier.weight(1f)) {
+                SettingsTextField("Largura de banda (kHz)", values[CliFormFields.RADIO_BW].orEmpty(), Modifier.weight(1f)) {
                     edit(CliFormFields.RADIO_BW, it)
                 }
             }
@@ -312,8 +316,8 @@ fun RemoteSettingsForm(
             // chips ARE the committed value, and a chip that shows a
             // selection the node has not been told about is a lie.
             Spacer(Modifier.height(8.dp))
-            Text("On-air path hash width", style = MaterialTheme.typography.labelLarge)
-            HintText("Bytes per hop in packet paths. Every node on the mesh must match.")
+            Text("Largura do hash do caminho no ar", style = MaterialTheme.typography.labelLarge)
+            HintText("Bytes por salto nos caminhos dos pacotes. Todos os nós da rede Mesh devem usar o mesmo valor.")
             // Blank until the node answers `get path.hash.mode` — the
             // width is mesh truth and guessing a default would show a
             // selection nobody chose. -1 selects nothing.
@@ -328,12 +332,12 @@ fun RemoteSettingsForm(
                 scope.launch { vm.cliQuery(keyHex, "set ${CliIds.PATH_HASH_MODE} $mode") }
             }
             if (hashMode == null) {
-                HintText("Fetch to read the node's current width.")
+                HintText("Consulte para ler a largura atual configurada no nó.")
             }
         }
 
         RemoteSection(
-            title = "Position",
+            title = "Localização",
             isReady = isReady,
             fetchIds = listOf(CliIds.LAT, CliIds.LON),
             fetch = ::fetch,
@@ -363,7 +367,7 @@ fun RemoteSettingsForm(
         }
 
         RemoteSection(
-            title = "Adverts",
+            title = "Anúncios",
             isReady = isReady,
             fetchIds = listOf(CliIds.ADVERT_INTERVAL, CliIds.FLOOD_ADVERT_INTERVAL),
             fetch = ::fetch,
@@ -390,18 +394,18 @@ fun RemoteSettingsForm(
                 TextButton(onClick = {
                     scope.launch {
                         vm.cliQuery(keyHex, CliIds.ADVERT)
-                        setStatus("Advert sent")
+                        setStatus("Anúncio enviado")
                     }
-                }) { Text("Send advert now") }
+                }) { Text("Enviar anúncio agora") }
             },
         ) {
             Row {
                 SettingsTextField(
-                    "Zero-hop (mins)", values[CliIds.ADVERT_INTERVAL].orEmpty(), Modifier.weight(1f),
+                    "Sem saltos (min)", values[CliIds.ADVERT_INTERVAL].orEmpty(), Modifier.weight(1f),
                 ) { edit(CliIds.ADVERT_INTERVAL, it) }
                 Spacer(Modifier.width(6.dp))
                 SettingsTextField(
-                    "Flood (hours)", values[CliIds.FLOOD_ADVERT_INTERVAL].orEmpty(), Modifier.weight(1f),
+                    "Flood (horas)", values[CliIds.FLOOD_ADVERT_INTERVAL].orEmpty(), Modifier.weight(1f),
                 ) { edit(CliIds.FLOOD_ADVERT_INTERVAL, it) }
             }
         }
@@ -412,7 +416,7 @@ fun RemoteSettingsForm(
         // server that doubles as a repeater is configured here too.
         if (role != NodeRole.Companion) {
             RemoteSection(
-                title = "Packet forwarding",
+                title = "Encaminhamento de pacotes",
                 isReady = isReady,
                 fetchIds = listOf(
                     CliIds.REPEAT,
@@ -452,32 +456,32 @@ fun RemoteSettingsForm(
                 },
             ) {
                 SettingRow(
-                    "Repeat (forward packets)",
+                    "Repetir (encaminhar pacotes)",
                     CliReplies.isTruthy(values[CliIds.REPEAT].orEmpty()),
                 ) { applySwitch(CliIds.REPEAT, it) }
                 Row {
                     SettingsTextField(
-                        "Flood max hops", values[CliIds.FLOOD_MAX].orEmpty(), Modifier.weight(1f),
+                        "Máximo de saltos Flood", values[CliIds.FLOOD_MAX].orEmpty(), Modifier.weight(1f),
                     ) { edit(CliIds.FLOOD_MAX, it) }
                     Spacer(Modifier.width(6.dp))
-                    SettingsTextField("RX delay", values[CliIds.RXDELAY].orEmpty(), Modifier.weight(1f)) {
+                    SettingsTextField("Atraso RX", values[CliIds.RXDELAY].orEmpty(), Modifier.weight(1f)) {
                         edit(CliIds.RXDELAY, it)
                     }
                 }
                 Row {
-                    SettingsTextField("TX delay", values[CliIds.TXDELAY].orEmpty(), Modifier.weight(1f)) {
+                    SettingsTextField("Atraso TX", values[CliIds.TXDELAY].orEmpty(), Modifier.weight(1f)) {
                         edit(CliIds.TXDELAY, it)
                     }
                     Spacer(Modifier.width(6.dp))
                     SettingsTextField(
-                        "Direct TX delay", values[CliIds.DIRECT_TXDELAY].orEmpty(), Modifier.weight(1f),
+                        "Atraso TX direto", values[CliIds.DIRECT_TXDELAY].orEmpty(), Modifier.weight(1f),
                     ) { edit(CliIds.DIRECT_TXDELAY, it) }
                 }
             }
         }
 
         RemoteSection(
-            title = "Access & security",
+            title = "Acesso e segurança",
             isReady = isReady,
             fetchIds = if (role == NodeRole.Room) listOf(CliIds.ALLOW_READ_ONLY) else emptyList(),
             fetch = ::fetch,
@@ -501,23 +505,48 @@ fun RemoteSettingsForm(
         ) {
             if (role == NodeRole.Room) {
                 SettingRow(
-                    "Allow read-only (guest) logins",
+                    "Permitir acesso somente para leitura (convidado)",
                     CliReplies.isTruthy(values[CliIds.ALLOW_READ_ONLY].orEmpty()),
                 ) { applySwitch(CliIds.ALLOW_READ_ONLY, it) }
             }
             // Passwords are write-only — blank fields that only send
             // when filled.
             SettingsTextField(
-                "New admin password", values[CliFormFields.PASSWORD_NEW].orEmpty(), sensitive = true,
+                "Nova senha de administrador", values[CliFormFields.PASSWORD_NEW].orEmpty(), sensitive = true,
             ) { values[CliFormFields.PASSWORD_NEW] = it }
             SettingsTextField(
-                "New guest password", values[CliFormFields.GUEST_PASSWORD_NEW].orEmpty(), sensitive = true,
+                "Nova senha de convidado", values[CliFormFields.GUEST_PASSWORD_NEW].orEmpty(), sensitive = true,
             ) { values[CliFormFields.GUEST_PASSWORD_NEW] = it }
-            HintText("Passwords are never read back from the node and stay out of the log.")
+            HintText("As senhas nunca são recuperadas do nó e não são incluídas nos registros.")
         }
 
         RemoteSection(
-            title = "Advanced",
+            title = "Calibração da tensão (ADC)",
+            isReady = isReady,
+            fetchIds = listOf(CliIds.ADC_MULTIPLIER),
+            fetch = ::fetch,
+            saveEnabled = isAdmin && dirty[CliIds.ADC_MULTIPLIER] == true,
+            buildSaves = {
+                val multiplier = values[CliIds.ADC_MULTIPLIER]
+                    ?.trim()?.replace(',', '.')?.toDoubleOrNull()
+                if (dirty[CliIds.ADC_MULTIPLIER] == true && multiplier != null && multiplier in 0.0..10.0) {
+                    listOf("set ${CliIds.ADC_MULTIPLIER} $multiplier")
+                } else {
+                    emptyList()
+                }
+            },
+            send = ::send,
+            clearDirty = { dirty[CliIds.ADC_MULTIPLIER] = false },
+        ) {
+            SettingsTextField(
+                "Multiplicador ADC (0 a 10)",
+                values[CliIds.ADC_MULTIPLIER].orEmpty(),
+            ) { edit(CliIds.ADC_MULTIPLIER, it) }
+            HintText("Ajusta a leitura de tensão em placas compatíveis. Não define o tipo de bateria nem os limites de carga.")
+        }
+
+        RemoteSection(
+            title = "Avançado",
             isReady = isReady,
             fetchIds = listOf(
                 CliIds.RADIO_RXGAIN,
@@ -549,7 +578,7 @@ fun RemoteSettingsForm(
             },
         ) {
             SettingRow(
-                "Multi-acks (redundant ACKs)",
+                "Multi-ACKs (confirmações redundantes)",
                 CliReplies.isTruthy(values[CliIds.MULTI_ACKS].orEmpty()),
             ) {
                 applySwitch(
@@ -560,20 +589,20 @@ fun RemoteSettingsForm(
             // RX gain is a BOOLEAN in firmware (LNA boost on/off), not a
             // numeric gain value — a text field here would send garbage.
             SettingRow(
-                "RX gain boost (LNA)",
+                "Reforço de recepção RX (LNA)",
                 CliReplies.isTruthy(values[CliIds.RADIO_RXGAIN].orEmpty()),
             ) { applySwitch(CliIds.RADIO_RXGAIN, it) }
             Row {
                 SettingsTextField(
-                    "Duty cycle %", values[CliIds.DUTYCYCLE].orEmpty().trimEnd('%'), Modifier.weight(1f),
+                    "Ciclo de atividade (%)", values[CliIds.DUTYCYCLE].orEmpty().trimEnd('%'), Modifier.weight(1f),
                 ) { edit(CliIds.DUTYCYCLE, it) }
                 Spacer(Modifier.width(6.dp))
                 SettingsTextField(
-                    "Int. thresh", values[CliIds.INT_THRESH].orEmpty(), Modifier.weight(1f),
+                    "Limite de interrupção", values[CliIds.INT_THRESH].orEmpty(), Modifier.weight(1f),
                 ) { edit(CliIds.INT_THRESH, it) }
             }
             // loop.detect is an enumerated mode, not free text.
-            Text("Loop detection", style = MaterialTheme.typography.labelMedium)
+            Text("Detecção de loop", style = MaterialTheme.typography.labelMedium)
             val loopModes = CliValues.LOOP_DETECT_MODES
             // An unrecognised reply selects nothing rather than falsely
             // showing "off".
@@ -587,22 +616,22 @@ fun RemoteSettingsForm(
                 scope.launch { vm.cliQuery(keyHex, "set loop.detect ${loopModes[i]}") }
             }
             if (loopSelected < 0 && !values[CliIds.LOOP_DETECT].isNullOrBlank()) {
-                HintText("Node reported an unrecognised mode: ${values[CliIds.LOOP_DETECT]}")
+                HintText("O nó informou um modo não reconhecido: ${values[CliIds.LOOP_DETECT]}")
             }
         }
 
-        ExpandableSection("Maintenance") {
-            HintText("Replies appear in the Console tab.")
+        ExpandableSection("Manutenção") {
+            HintText("As respostas aparecem na aba Console.")
             ButtonFlowRow {
                 for ((label, command) in buildList {
-                    add("Clock" to CliIds.CLOCK)
-                    add("Clock sync" to "clock sync")
-                    add("Version" to CliIds.VER)
-                    add("Board" to CliIds.BOARD)
-                    if (role == NodeRole.Repeater) add("Neighbors" to CliIds.NEIGHBORS)
+                    add("Relógio" to CliIds.CLOCK)
+                    add("Sincronizar relógio" to "clock sync")
+                    add("Versão" to CliIds.VER)
+                    add("Placa" to CliIds.BOARD)
+                    if (role == NodeRole.Repeater) add("Vizinhos" to CliIds.NEIGHBORS)
                     add("ACL" to "get acl")
-                    add("Log start" to "log start")
-                    add("Log stop" to "log stop")
+                    add("Iniciar registro" to "log start")
+                    add("Parar registro" to "log stop")
                 }) {
                     TextButton(onClick = { scope.launch { vm.cliQuery(keyHex, command) } }) {
                         Text(label)
@@ -611,11 +640,11 @@ fun RemoteSettingsForm(
             }
             if (isAdmin) ButtonFlowRow {
                 for ((label, command) in listOf(
-                    "Reboot" to CliIds.REBOOT,
-                    "Clear stats" to "clear stats",
-                    "Log erase" to "log erase",
-                    "Factory erase" to CliIds.ERASE,
-                    "Start OTA" to "start ota",
+                    "Reiniciar" to CliIds.REBOOT,
+                    "Limpar estatísticas" to "clear stats",
+                    "Apagar registros" to "log erase",
+                    "Restaurar padrão de fábrica" to CliIds.ERASE,
+                    "Iniciar OTA" to "start ota",
                 )) {
                     TextButton(onClick = { confirmAction = label to command }) {
                         Text(label, color = MaterialTheme.colorScheme.error)
@@ -665,7 +694,7 @@ fun RemoteSettingsForm(
     scanError?.let { message ->
         AlertDialog(
             onDismissRequest = { scanError = null },
-            title = { Text("Can't use that code") },
+            title = { Text("Não foi possível usar esse código") },
             text = { Text(message) },
             confirmButton = { TextButton(onClick = { scanError = null }) { Text("OK") } },
         )
@@ -705,12 +734,12 @@ fun RemoteSettingsForm(
         val nothingToDo = read != null && read.radioSame && changes == null
         AlertDialog(
             onDismissRequest = { scannedConfig = null },
-            title = { Text("Apply these settings to $node?") },
+            title = { Text("Aplicar estas configurações a $node?") },
             text = {
                 // Scrolls: the tree and the list of changes add a row each.
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(
-                        config.name.ifBlank { "(unnamed mesh)" },
+                        config.name.ifBlank { "(rede Mesh sem nome)" },
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Spacer(Modifier.height(4.dp))
@@ -720,31 +749,31 @@ fun RemoteSettingsForm(
                         read == null -> Row(verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
                             Spacer(Modifier.width(8.dp))
-                            Text("Checking what $node has now…", style = MaterialTheme.typography.bodySmall)
+                            Text("Verificando as configurações atuais de $node…", style = MaterialTheme.typography.bodySmall)
                         }
                         read.radioSame -> Text(
-                            "$node already runs these radio settings, so they won't be sent " +
-                                "again and it doesn't need a reboot.",
+                            "$node já utiliza estas configurações de rádio. Elas não serão enviadas novamente " +
+                                "e não será necessário reiniciar o nó.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.primary,
                         )
                         else -> Text(
-                            "This is a remote node. The settings save now and take effect when " +
-                                "$node reboots; after that this radio must be on the same " +
-                                "settings to reach it again.",
+                            "Este é um nó remoto. As configurações serão salvas agora e entrarão em vigor quando " +
+                                "$node for reiniciado. Depois disso, este rádio deverá usar as mesmas " +
+                                "configurações para conseguir acessá-lo novamente.",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Anyone can make one of these codes; nothing in it is signed. " +
+                        "Qualquer pessoa pode criar um desses códigos; seu conteúdo não possui assinatura digital. " +
                             io.github.thatsfguy.meshcore.protocol.RadioPresets.REGULATORY_CAVEAT,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
                     if (tree.isNotEmpty()) {
                         Spacer(Modifier.height(12.dp))
-                        Text("Regions", style = MaterialTheme.typography.titleSmall)
+                        Text("Regiões", style = MaterialTheme.typography.titleSmall)
                         config.regionHeadline()?.let {
                             Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                         }
@@ -761,7 +790,7 @@ fun RemoteSettingsForm(
                                 if (name == config.region) {
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        "default",
+                                        "padrão",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
@@ -772,12 +801,12 @@ fun RemoteSettingsForm(
                         val small = MaterialTheme.typography.bodySmall
                         when (val plan = read?.plan) {
                             null -> if (read != null) {
-                                Text("This code's regions can't be written to a node.", style = small)
+                                Text("As regiões deste código não podem ser gravadas no nó.", style = small)
                             }
                             ScannedSettingsPlan.RegionPlan.AlreadyApplied -> Text(
-                                "$node already has these regions" +
-                                    (config.region?.let { " and #$it as its default" } ?: "") +
-                                    ". Nothing to send.",
+                                "$node já possui estas regiões" +
+                                    (config.region?.let { " e #$it como região padrão" } ?: "") +
+                                    ". Nada precisa ser enviado.",
                                 style = small,
                                 color = MaterialTheme.colorScheme.primary,
                             )
@@ -794,30 +823,30 @@ fun RemoteSettingsForm(
                                 ) {
                                     Checkbox(checked = writeRegions, onCheckedChange = null)
                                     Spacer(Modifier.width(8.dp))
-                                    Text("Also update $node's regions:")
+                                    Text("Atualizar também as regiões de $node:")
                                 }
                                 for (line in ScannedSettingsPlan.describe(plan)) {
                                     Text("• $line", style = small, modifier = Modifier.padding(start = 12.dp))
                                 }
                                 Text(
-                                    "Regions this code doesn't name are left alone, and untagged " +
-                                        "traffic isn't changed. Takes effect at once, without a " +
-                                        "reboot. Needs repeater firmware 1.16 or newer.",
+                                    "As regiões não mencionadas neste código serão mantidas, e o tráfego sem região " +
+                                        "não será alterado. A mudança entra em vigor imediatamente, sem " +
+                                        "reinicialização. Requer firmware de repetidor 1.16 ou superior.",
                                     style = small,
                                 )
                             }
                             ScannedSettingsPlan.RegionPlan.Unreadable -> Text(
-                                "Couldn't read $node's current regions, so they can't be checked " +
-                                    "and won't be written. Cancel and scan again, or use Regions.",
+                                "Não foi possível ler as regiões atuais de $node. Portanto, elas não podem ser verificadas " +
+                                    "nem serão gravadas. Cancele e leia o código novamente ou use a seção Regiões.",
                                 style = small,
                             )
                             ScannedSettingsPlan.RegionPlan.TooManyToRead -> Text(
-                                "$node holds more regions than one reply shows, so these can't be " +
-                                    "checked here; add them under Regions.",
+                                "$node possui mais regiões do que uma única resposta consegue exibir. Portanto, elas não podem ser " +
+                                    "verificadas aqui. Adicione-as na seção Regiões.",
                                 style = small,
                             )
                             ScannedSettingsPlan.RegionPlan.TooLong -> Text(
-                                "Too long to write in one node command; add these under Regions.",
+                                "O conteúdo é longo demais para um único comando do nó. Adicione as regiões na seção Regiões.",
                                 style = small,
                             )
                         }
@@ -856,26 +885,26 @@ fun RemoteSettingsForm(
                             for (command in regionCommands) {
                                 val reply = vm.cliQuery(keyHex, command)
                                 if (RegionAdmin.treeStepRefused(reply)) {
-                                    refused = "$node didn't take `$command`: " +
+                                    refused = "$node não aceitou o comando `$command`: " +
                                         (reply?.trim()?.let { r ->
-                                            if (r.contains("??")) "$r (it needs firmware 1.16 or newer)" else r
-                                        } ?: "no reply")
+                                            if (r.contains("??o")) "$r (requer firmware 1.16 ou superior)" else r
+                                        } ?: "sem resposta")
                                     break
                                 }
                             }
-                            vm.transientMessage.value = refused ?: "Regions updated on $node"
+                            vm.transientMessage.value = refused ?: "Regiões atualizadas em $node"
                         }
                         if (!state.radioSame) pendingReboot = c.name.ifBlank { "The scanned settings" }
                     }
                 }) {
                     Text(
-                        if (nothingToDo) "Close" else "Apply",
+                        if (nothingToDo) "Fechar" else "Aplicar",
                         color = if (nothingToDo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                     )
                 }
             },
             dismissButton = {
-                if (!nothingToDo) TextButton(onClick = { scannedConfig = null }) { Text("Cancel") }
+                if (!nothingToDo) TextButton(onClick = { scannedConfig = null }) { Text("Cancelar") }
             },
         )
     }
@@ -884,19 +913,19 @@ fun RemoteSettingsForm(
         val node = contact?.name?.ifBlank { null } ?: keyHex.take(12)
         AlertDialog(
             onDismissRequest = { pendingReboot = null },
-            title = { Text("Reboot $node to apply?") },
+            title = { Text("Reiniciar $node para aplicar as alterações?") },
             text = {
                 Column {
                     Text(
-                        "$what is saved on $node, but the node is still running on its old " +
-                            "radio settings. It applies them when it restarts.",
+                        "$what foi salvo em $node, mas o nó continua funcionando com as configurações antigas de " +
+                            "rádio. As novas configurações serão aplicadas quando ele for reiniciado.",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "After the reboot this radio must be on the same settings to reach " +
-                            "$node again. If they do not match, you will need physical " +
-                            "access to the node.",
+                        "Após a reinicialização, este rádio deverá usar as mesmas configurações para acessar " +
+                            "$node novamente. Se elas forem diferentes, será necessário ter acesso físico " +
+                            "ao nó.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
                     )
@@ -906,11 +935,11 @@ fun RemoteSettingsForm(
                 TextButton(onClick = {
                     scope.launch { vm.cliQuery(keyHex, CliIds.REBOOT) }
                     pendingReboot = null
-                    vm.transientMessage.value = "Reboot sent to $node"
-                }) { Text("Reboot now", color = MaterialTheme.colorScheme.error) }
+                    vm.transientMessage.value = "Comando de reinicialização enviado para $node"
+                }) { Text("Reiniciar agora", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingReboot = null }) { Text("Later") }
+                TextButton(onClick = { pendingReboot = null }) { Text("Mais tarde") }
             },
         )
     }
@@ -919,15 +948,15 @@ fun RemoteSettingsForm(
         AlertDialog(
             onDismissRequest = { confirmAction = null },
             title = { Text(label) },
-            text = { Text("This action is destructive or hard to undo. Send \"$command\"?") },
+            text = { Text("Esta ação é destrutiva ou difícil de reverter. Deseja enviar \"$command\"?") },
             confirmButton = {
                 TextButton(onClick = {
                     scope.launch { vm.cliQuery(keyHex, command) }
                     confirmAction = null
-                }) { Text("Send", color = MaterialTheme.colorScheme.error) }
+                }) { Text("Enviar", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmAction = null }) { Text("Cancel") }
+                TextButton(onClick = { confirmAction = null }) { Text("Cancelar") }
             },
         )
     }
@@ -960,7 +989,7 @@ private fun RemoteSection(
             enabled = isReady && fetchIds.isNotEmpty(),
             query = {
                 val ok = fetch(fetchIds)
-                status = if (ok > 0) null else "No reply — connected and logged in?"
+                status = if (ok > 0) null else "Sem resposta — o nó está conectado e você está autenticado?"
             },
         ) {
             content()
@@ -973,11 +1002,11 @@ private fun RemoteSection(
                             busy = true
                             status = null
                             val ok = fetch(fetchIds)
-                            status = if (ok > 0) "Refreshed $ok value(s)" else "No reply"
+                            status = if (ok > 0) "$ok valor(es) atualizado(s)" else "Sem resposta"
                             busy = false
                         }
                     },
-                ) { Text("Refresh") }
+                ) { Text("Atualizar") }
                 TextButton(
                     enabled = saveEnabled && !busy,
                     onClick = {
@@ -987,17 +1016,17 @@ private fun RemoteSection(
                             val commands = buildSaves()
                             val ok = send(commands)
                             status = when {
-                                commands.isEmpty() -> "Nothing valid to save"
-                                ok == commands.size -> "Saved"
-                                else -> "Saved $ok/${commands.size} — check Console"
+                                commands.isEmpty() -> "Nenhuma alteração válida para salvar"
+                                ok == commands.size -> "Salvo"
+                                else -> "Salvos $ok/${commands.size} — verifique o Console"
                             }
                             if (ok == commands.size) clearDirty()
                             busy = false
                         }
                     },
-                ) { Text("Save") }
+                ) { Text("Salvar") }
             }
-            if (busy) SectionSpinner("Talking to node…")
+            if (busy) SectionSpinner("Comunicando com o nó…")
             status?.let {
                 Text(
                     it,

@@ -155,7 +155,7 @@ class LinkImport(
 
     private fun radioPreview(c: ShareUri.Decoded.RadioConfig): Preview.Radio {
         val warnings = buildList {
-            add("Anyone can make one of these codes; nothing in it is signed. " + RadioPresets.REGULATORY_CAVEAT)
+            add("Qualquer pessoa pode criar um destes códigos; seu conteúdo não é assinado. " + RadioPresets.REGULATORY_CAVEAT)
             c.rejectedRegionTree?.let {
                 add(
                     "It also lists regions \"$it\", which isn't a list this app can use " +
@@ -170,7 +170,7 @@ class LinkImport(
         return Preview.Radio(
             config = c,
             title = "Apply these radio settings?",
-            detail = "${ShareUri.sanitizeName(c.name).ifBlank { "(unnamed mesh)" }}\n${c.summary()}\n\n" +
+            detail = "${ShareUri.sanitizeName(c.name).ifBlank { "(malha sem nome)" }}\n${c.summary()}\n\n" +
                 "This retunes your radio. If these values are wrong you will not see errors — you will see an empty mesh.",
             warnings = warnings,
             regionHeadline = c.regionHeadline(),

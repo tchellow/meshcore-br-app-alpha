@@ -146,15 +146,15 @@ class RadioPresetsTest {
             val region = RadioPresets.region(p)
             assertTrue(region.isNotBlank(), "${p.name} has no region")
         }
-        // "Other" is a fallback, not the common case.
-        val other = RadioPresets.ALL.count { RadioPresets.region(it) == "Other" }
-        assertTrue(other < RadioPresets.ALL.size / 2, "$other presets fell through to Other")
+        // "Outros" é uma categoria residual, não a mais comum.
+        val other = RadioPresets.ALL.count { RadioPresets.region(it) == "Outros" }
+        assertTrue(other < RadioPresets.ALL.size / 2, "$other presets foram classificados como Outros")
     }
 
     @Test
     fun theRegulatoryCaveatSaysWhatItMustSay() {
         val caveat = RadioPresets.REGULATORY_CAVEAT.lowercase()
-        assertTrue("not legal advice" in caveat)
-        assertTrue("regulated" in caveat)
+        assertTrue("não constituem orientação legal" in caveat)
+        assertTrue("regulamentados" in caveat)
     }
 }

@@ -128,7 +128,7 @@ object DmRequest {
     // ------------------------------------------------------------------
 
     sealed class Action {
-        /** Someone asked us. Show Accept / Decline. */
+        /** Alguém asked us. Show Accept / Decline. */
         data class AskedMe(val requesterName: String, val requesterKeyHex: String) : Action()
 
         /**
@@ -142,7 +142,7 @@ object DmRequest {
     }
 
     /**
-     * Decide what a request or reply means for this radio.
+     * Decide what a request or reply means for este rádio.
      *
      * A reply is acted on ONLY when we have an outstanding request it
      * answers: an "accepted" nobody asked for must not add anyone to our
@@ -185,20 +185,20 @@ object DmRequest {
         myName: String?,
         myKeyHex: String,
     ): String {
-        val sender = senderName?.trim()?.ifEmpty { null } ?: "Someone"
+        val sender = senderName?.trim()?.ifEmpty { null } ?: "Alguém"
         val me = canonicalKey(myKeyHex)
         return when (parsed) {
             is Parsed.Request -> when {
-                outgoing -> "You asked ${parsed.targetName} to message privately."
+                outgoing -> "Voc? pediu para enviar uma mensagem privada a ${parsed.targetName}."
                 myName != null && canonicalName(parsed.targetName) == canonicalName(myName) ->
                     "$sender wants to message you privately."
-                else -> "$sender asked ${parsed.targetName} to message privately."
+                else -> "$sender pediu para enviar uma mensagem privada a ${parsed.targetName}."
             }
             is Parsed.Accept -> when {
-                outgoing -> "You accepted ${parsed.requesterName}'s request to message privately."
+                outgoing -> "Voc? aceitou o pedido de ${parsed.requesterName} para trocar mensagens privadas."
                 me != null && me.startsWith(parsed.requesterPrefixHex) ->
                     "$sender accepted your request. You can message each other directly."
-                else -> "$sender accepted ${parsed.requesterName}'s request to message privately."
+                else -> "$sender aceitou o pedido de ${parsed.requesterName} para trocar mensagens privadas."
             }
         }
     }

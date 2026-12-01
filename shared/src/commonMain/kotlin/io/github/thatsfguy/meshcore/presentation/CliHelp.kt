@@ -24,10 +24,10 @@ object CliHelp {
     }
 
     fun roleWord(role: NodeRole): String = when (role) {
-        NodeRole.Repeater -> "repeater"
+        NodeRole.Repeater -> "repetidor"
         NodeRole.Room -> "room server"
         NodeRole.Sensor -> "sensor"
-        NodeRole.Companion -> "node"
+        NodeRole.Companion -> "n?"
     }
 
     /**
@@ -35,12 +35,12 @@ object CliHelp {
      * a node takes CLI text from admins only, so a guest's share is none.
      */
     fun summary(total: Int, role: NodeRole, session: AdminSession): String {
-        val head = "$total command${if (total == 1) "" else "s"} this ${roleWord(role)} accepts"
+        val head = "$total comando(s) aceito(s) por este ${roleWord(role)}"
         return when (session) {
             AdminSession.Admin -> "$head."
-            AdminSession.Guest -> "$head from an admin — none from a guest session."
-            AdminSession.Member -> "$head from an admin — none from a member session."
-            AdminSession.None -> "$head from an admin."
+            AdminSession.Guest -> "$head de um administrador — nenhum de uma sess?o convidada."
+            AdminSession.Member -> "$head de um administrador — nenhum de uma sess?o membro."
+            AdminSession.None -> "$head de administrador."
         }
     }
 

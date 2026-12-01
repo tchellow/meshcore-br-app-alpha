@@ -39,10 +39,10 @@ enum class AdminSession {
     /** Short, one-word status for the hub chip. */
     val chipLabel: String
         get() = when (this) {
-            None -> "NOT SIGNED IN"
-            Guest -> "GUEST"
-            Member -> "MEMBER"
-            Admin -> "ADMIN"
+            None -> "NÃO CONECTADO"
+            Guest -> "CONVIDADO"
+            Member -> "MEMBRO"
+            Admin -> "ADMINISTRADOR"
         }
 }
 
@@ -134,40 +134,47 @@ fun repeaterHubTiles(role: NodeRole, session: AdminSession): List<HubTile> = bui
         add(
             HubTile(
                 route = "status",
-                title = "Status",
-                subtitle = "Battery, uptime, airtime and queue depth",
+                title = "Estado",
+                subtitle = "Bateria, tempo ligado, tempo de transmissão e tamanho da fila",
             ),
         )
     }
     if (session.isAdmin) {
         add(
             HubTile(
+                route = "packets",
+                title = "Pacotes",
+                subtitle = "Pacotes recebidos e transmitidos por este nó",
+            ),
+        )
+        add(
+            HubTile(
                 route = "settings",
-                title = "Settings",
-                subtitle = "Radio, position, timing and policy",
+                title = "Configurações",
+                subtitle = "Rádio, localização, temporização e políticas",
             ),
         )
         if (role != NodeRole.Companion) {
             add(
                 HubTile(
                     route = "regions",
-                    title = "Regions",
-                    subtitle = "Which areas this node serves",
+                    title = "Regiões",
+                    subtitle = "Quais regiões este nó atende",
                 ),
             )
         }
         add(
             HubTile(
                 route = "identity",
-                title = "Identity",
-                subtitle = "Public key, and the keys that replace it",
+                title = "Identidade",
+                subtitle = "Chave pública e as chaves que podem substituí-la",
             ),
         )
         add(
             HubTile(
                 route = "console",
                 title = "Console",
-                subtitle = "Send CLI commands and read the replies",
+                subtitle = "Enviar comandos CLI e ler as respostas",
             ),
         )
         // Admin-only for the same reason as the console: `start ota`
@@ -178,7 +185,7 @@ fun repeaterHubTiles(role: NodeRole, session: AdminSession): List<HubTile> = bui
             HubTile(
                 route = "firmware",
                 title = "Firmware",
-                subtitle = "Update this node — you must be within Bluetooth range",
+                subtitle = "Atualizar este nó — é necessário estar ao alcance do Bluetooth",
             ),
         )
         // A reference for the console, so it goes where the console
@@ -187,8 +194,8 @@ fun repeaterHubTiles(role: NodeRole, session: AdminSession): List<HubTile> = bui
         add(
             HubTile(
                 route = "help",
-                title = "Command help",
-                subtitle = "What each command does, and what it expects",
+                title = "Ajuda dos comandos",
+                subtitle = "O que cada comando faz e quais parâmetros utiliza",
             ),
         )
     }
@@ -240,18 +247,18 @@ fun floodRegionsRoute(pathLen: Int): PathCodec.PathInfo? =
 fun floodRegionsSummary(list: Regions.FloodList): String {
     val named = list.regions
     return when {
-        named.isEmpty() && list.untaggedFloods -> "Floods untagged traffic only — no named regions."
-        named.isEmpty() -> "Floods no regions, and not untagged traffic."
-        list.untaggedFloods -> "Floods ${named.joinToString(", ")}, and untagged traffic."
-        else -> "Floods ${named.joinToString(", ")}. Untagged traffic is not flooded."
+        named.isEmpty() && list.untaggedFloods -> "Retransmite apenas tráfego sem região — nenhuma região nomeada."
+        named.isEmpty() -> "Não retransmite regiões nem tráfego sem identificação de região."
+        list.untaggedFloods -> "Retransmite ${named.joinToString(", ")} e também tráfego sem identificação de região."
+        else -> "Retransmite ${named.joinToString(", ")}. O tráfego sem identificação de região não é retransmitido."
     }
 }
 
 /** Screen title for a node of [role] — the hub's app-bar subtitle. */
 fun repeaterRoleLabel(role: NodeRole): String = when (role) {
-    NodeRole.Room -> "Room server"
+    NodeRole.Room -> "Servidor de sala"
     NodeRole.Sensor -> "Sensor"
-    else -> "Repeater"
+    else -> "Repetidor"
 }
 
 // ----------------------------------------------------------------------

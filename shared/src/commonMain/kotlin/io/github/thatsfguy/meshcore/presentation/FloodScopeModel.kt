@@ -10,12 +10,12 @@ import io.github.thatsfguy.meshcore.protocol.RadioDefaultScope
 fun radioDefaultScopeLine(default: RadioDefaultScope): String? = when (default) {
     RadioDefaultScope.NotRead -> null
     RadioDefaultScope.Unsupported ->
-        "This radio's firmware doesn't report a saved default scope."
-    RadioDefaultScope.None -> "The radio has no saved default scope."
+        "Este rádio's firmware n?o informa um escopo padr?o salvo."
+    RadioDefaultScope.None -> "O rádio não tem um escopo padrão salvo."
     is RadioDefaultScope.Set -> if (default.isPublicRegion) {
-        "The radio's saved default scope is region ${default.name}."
+        "O escopo padr?o salvo no r?dio ? a regi?o ${default.name}."
     } else {
-        "The radio's saved default scope is \"${default.name}\", with a key that isn't that " +
+        "O escopo padr?o salvo no r?dio ? \"${default.name}\", mas a chave n?o corresponde ? regi?o. " +
             "name's public one — repeaters that only know the name won't match it."
     }
 }

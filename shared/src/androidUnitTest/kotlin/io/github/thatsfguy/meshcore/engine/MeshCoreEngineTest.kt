@@ -1757,6 +1757,8 @@ class MeshCoreEngineTest {
 
         assertEquals(0, heard.single { it.advert.name == "Near" }.hops)
         assertEquals(2, heard.single { it.advert.name == "Far" }.hops)
+        assertNull(heard.single { it.advert.name == "Near" }.lastHopHashHex)
+        assertEquals("c985", heard.single { it.advert.name == "Far" }.lastHopHashHex)
     }
 
     @Test

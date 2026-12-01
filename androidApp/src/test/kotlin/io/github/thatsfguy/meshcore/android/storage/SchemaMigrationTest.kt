@@ -157,4 +157,23 @@ class SchemaMigrationTest {
         }
     }
 
+    @Test
+    fun `ack history migration preserves retry hashes for outgoing messages`() {
+        assertTrue(
+            "the ACK history table is missing from migration 20 to 21",
+            dbSource.contains("CREATE TABLE IF NOT EXISTS `message_ack_hashes`"),
+        )
+        assertTrue(
+            "the ACK history migration is missing its selfKey and ackHash index",
+            dbSource.contains("index_message_ack_hashes_selfKey_ackHash"),
+        )
+        assertTrue(
+            "the migration must backfill hashes only for outgoing messages",
+            dbSource.contains(
+                "WHERE `outgoing` = 1 AND `ackHash` IS NOT NULL",
+            ),
+        )
+    }
+
+
 }

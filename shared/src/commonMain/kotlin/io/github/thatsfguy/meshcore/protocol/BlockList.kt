@@ -151,6 +151,6 @@ object BlockList {
      * here so it can't drift out of sync with what the code does.
      */
     const val CHANNEL_FILTER_CAVEAT =
-        "Channel messages carry a name, not a key — anyone on the channel can use any " +
-            "name. This hides messages claiming that name; it cannot stop a person."
+        "As mensagens de canal carregam um nome, não uma chave — qualquer pessoa no canal pode usar qualquer " +
+            "nome. Este filtro oculta mensagens que usam esse nome, mas não pode impedir uma pessoa."
 }

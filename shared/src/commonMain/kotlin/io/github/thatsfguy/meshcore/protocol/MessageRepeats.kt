@@ -5,7 +5,7 @@ package io.github.thatsfguy.meshcore.protocol
  * (PARITY.md §2, the per-message half of `HeardRepeatsScreen`).
  *
  * [HeardRepeats] answers the standing question — what does the mesh
- * around this radio look like — by watching our own adverts come home.
+ * around este rádio look like — by watching our own adverts come home.
  * This answers the one you have while looking at a message you just
  * sent, which is a different question and wants a different place to
  * live: on the message.
@@ -103,7 +103,7 @@ object MessageRepeats {
      * way the screen itself disproves.
      */
     fun summary(hex: String?, hashWidth: Int?): String = when (val n = count(hex, hashWidth)) {
-        0 -> "No repeat of this message was heard by this radio. That is not the same as " +
+        0 -> "No repeat of this message was heard by este rádio. That is not the same as " +
             "nobody carrying it — a node that relayed it away from you cannot be heard here."
         1 -> "1 node was heard re-broadcasting this message."
         else -> "$n nodes were heard re-broadcasting this message."

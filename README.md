@@ -1,3 +1,16 @@
+# MeshCore BR Alpha — app comunitário (protótipo)
+
+> **Versão de testes.** Este é um protótipo em desenvolvimento pela comunidade **MeshCore Brasil**.
+> **Não é o app oficial do MeshCore** e não é afiliado ao projeto MeshCore. Pode conter bugs —
+> use por sua conta e risco.
+>
+> Baseado no **[MeshCore Hardened](https://github.com/thatSFguy/meshcore-mobile-app)**, de thatSFguy,
+> distribuído sob a licença **AGPL-3.0** (ver [LICENSE](LICENSE)). Este fork mantém a mesma licença.
+
+---
+
+*O texto abaixo é o README do projeto original e ainda não foi adaptado.*
+
 # MeshCore Hardened (MCH) — private off-grid LoRa messaging for Android
 
 *An independent, open-source [MeshCore](https://meshcore.co.uk/) client for Android. Text people

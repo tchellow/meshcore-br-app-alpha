@@ -20,8 +20,8 @@ object MessageDetail {
     /** The ACK hash a delivery is matched on, as 8 hex digits (Android's %08x). */
     fun ackHex(ackHash: Long?): String? = ackHash?.let { (it and 0xFFFFFFFFL).toString(16).padStart(8, '0') }
 
-    /** A channel post's sender name, said plainly to be unauthenticated. */
-    fun senderLine(name: String?): String = (name?.takeIf { it.isNotBlank() } ?: "(none)") + " — unauthenticated"
+    /** A channel post's sender name, said plainly to be não autenticada. */
+    fun senderLine(name: String?): String = (name?.takeIf { it.isNotBlank() } ?: "(nenhum)") + " — não autenticada"
 
     /** What a reaction to this message names it by (shared Reactions). */
     fun reactionId(m: io.github.thatsfguy.meshcore.messaging.BookMessage, isChannel: Boolean): String =
@@ -29,22 +29,22 @@ object MessageDetail {
 
     fun lengthLine(text: String): String = "${text.encodeToByteArray().size} bytes"
 
-    /** Short hop label for a bubble footer. -1 is "routed", never "direct". */
+    /** Short hop label for a bubble footer. -1 is "routed", never "direto". */
     fun hopsLabel(hops: Int?): String? = when {
         hops == null -> null
-        hops < 0 -> "routed"
-        hops == 0 -> "direct"
-        hops == 1 -> "1 hop"
-        else -> "$hops hops"
+        hops < 0 -> "Roteada: o remetente tinha uma rota, mas não foi registrado o número de saltos"
+        hops == 0 -> "Inundada: recebida diretamente, sem repetidor intermediário"
+        hops == 1 -> "1 salto"
+        else -> "$hops saltos"
     }
 
     /** The info sheet's "Arrival" line. */
     fun arrivalLabel(hops: Int?): String? = when {
         hops == null -> null
-        hops < 0 -> "Routed — the sender had a path, so no hop count was recorded"
-        hops == 0 -> "Flooded — heard directly, no repeater in between"
-        hops == 1 -> "Flooded — 1 hop"
-        else -> "Flooded — $hops hops"
+        hops < 0 -> "Roteada: o remetente tinha uma rota, mas não foi registrado o número de saltos"
+        hops == 0 -> "Inundada: recebida diretamente, sem repetidor intermediário"
+        hops == 1 -> "Inundada — 1 hop"
+        else -> "Inundada — $hops hops"
     }
 
     fun copiesLabel(copies: Int): String? = if (copies > 1) "Delivered $copies times" else null
@@ -56,8 +56,8 @@ object MessageDetail {
 
     fun stateLabel(status: MessageStatus): String = when (status) {
         MessageStatus.Delivered -> "Delivered (end-to-end ACK)"
-        MessageStatus.Sent -> "Accepted by radio, no ACK yet"
-        MessageStatus.Failed -> "Failed"
+        MessageStatus.Sent -> "Aceita pelo rádio; ainda sem confirmação"
+        MessageStatus.Failed -> "Falhou"
         MessageStatus.Pending -> "Pending"
     }
 
@@ -77,8 +77,8 @@ object MessageDetail {
 
     /**
      * "Arrived via": the sender, each repeater in travel order (named
-     * when the hash resolves, with distance from this radio when both
-     * positions are known), then this radio. Without a recorded path
+     * when the hash resolves, with distance from este rádio when both
+     * positions are known), then este rádio. Without a recorded path
      * there are no steps — only the sentence saying what is known.
      */
     fun arrival(
@@ -98,7 +98,7 @@ object MessageDetail {
         val steps = buildList {
             add("↑ sender")
             hops.forEachIndexed { i, h -> add("${i + 1}. ${h.label}") }
-            add("↓ this radio")
+            add("↓ este rádio")
         }
         return Route("Arrived via", HeardVia.summary(m.hops, path, width), steps)
     }
@@ -117,7 +117,7 @@ object MessageDetail {
         return Route("Repeated by", MessageRepeats.summary(m.repeatHopsHex, width), steps)
     }
 
-    /** Distance from this radio to a contact, or null when either position is unknown. */
+    /** Distance from este rádio to a contact, or null when either position is unknown. */
     fun metresAwayFrom(selfLatitude: Double?, selfLongitude: Double?, contacts: List<Contact>): ((String) -> Double?)? {
         if (selfLatitude == null || selfLongitude == null || !isPlausiblePosition(selfLatitude, selfLongitude)) return null
         val positions = contacts

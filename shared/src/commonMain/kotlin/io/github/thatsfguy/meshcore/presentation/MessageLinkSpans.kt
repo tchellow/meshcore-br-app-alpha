@@ -27,8 +27,8 @@ object MessageLinkSpans {
     private val MESHCORE = Regex("""meshcore://[^\s<>"'\]]+""", RegexOption.IGNORE_CASE)
     private const val TRAILING = ".,;:!?)]}>'\""
 
-    const val LEAVE_TITLE = "Open link?"
-    const val LEAVE_ACTION = "Open in browser"
+    const val LEAVE_TITLE = "Abrir link?"
+    const val LEAVE_ACTION = "Abrir no navegador"
 
     fun leaveText(url: String): String =
         "This opens in your browser and leaves the mesh. The site — chosen by the sender, not you — " +

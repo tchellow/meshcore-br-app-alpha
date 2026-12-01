@@ -45,16 +45,16 @@ data class NodeIdentityReplies(
          * True when [text] is the node answering rather than declining.
          *
          * Public because the same distinction decides whether an
-         * update-mode sequence may continue: a node that says `??` is
+         * update-mode sequence may continue: a node that says `??o` is
          * reachable, which is what [OtaEntry] is asking, but it is not
          * going to answer the question either.
          */
         fun isRealAnswer(text: String): Boolean {
             val t = text.trim()
             if (t.isEmpty()) return false
-            // "??: board" is the firmware's unknown-command reply, and
+            // "??o: board" is the firmware's unknown-command reply, and
             // an older node that does not implement `board` gives it.
-            if (t.startsWith("??")) return false
+            if (t.startsWith("??o")) return false
             if (t.equals("Error", ignoreCase = true)) return false
             if (t.startsWith("(ERR", ignoreCase = true)) return false
             return true

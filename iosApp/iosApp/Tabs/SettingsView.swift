@@ -469,9 +469,14 @@ private struct AboutSpoke: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("App", value: "MeshCore Hardened")
+                LabeledContent("App", value: "MeshCore BR Alpha")
                 LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")
                 Button("What's new") { whatsNew = true }
+            }
+            Section {
+                Text("Versão de testes (protótipo) da comunidade MeshCore Brasil. Não é o app oficial do MeshCore. " +
+                     "Baseado no MeshCore Hardened (thatSFguy), licença AGPL-3.0.")
+                    .font(.callout)
             }
             Section {
                 Text("No servers, no accounts, no analytics. Message history stays on this phone, encrypted by iOS and excluded from backups. " +

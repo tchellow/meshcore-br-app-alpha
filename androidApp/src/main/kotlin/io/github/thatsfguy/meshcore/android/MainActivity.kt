@@ -11,14 +11,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -29,6 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -46,6 +52,7 @@ import io.github.thatsfguy.meshcore.android.ui.screens.HEARD_REPEATS_ROUTE
 import io.github.thatsfguy.meshcore.android.ui.screens.HeardRepeatsScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.CONVERSATION_ROUTE
 import io.github.thatsfguy.meshcore.android.ui.screens.ChatsScreen
+import io.github.thatsfguy.meshcore.android.ui.screens.DashboardScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.conversationRoute
 import io.github.thatsfguy.meshcore.android.ui.screens.ConversationScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.MapScreen
@@ -60,10 +67,14 @@ import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterIdentityScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterRegionsScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterSettingsScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterStatusScreen
+import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterPacketsScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsAboutScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsAppScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsAutoAddScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsBackupScreen
+import io.github.thatsfguy.meshcore.android.ui.screens.SettingsBatteryScreen
+import io.github.thatsfguy.meshcore.android.ui.screens.SettingsCrashLogsScreen
+import io.github.thatsfguy.meshcore.android.ui.screens.SettingsHelpScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsBlockingScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsChannelsScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsClockScreen
@@ -71,12 +82,16 @@ import io.github.thatsfguy.meshcore.android.ui.screens.SettingsConnectionScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsCustomVarsScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsDataScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsDevicePinScreen
+import io.github.thatsfguy.meshcore.android.ui.screens.SettingsCrashLogsScreen
+import io.github.thatsfguy.meshcore.android.ui.screens.SettingsHelpScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsIdentityScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsPoliciesScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsRadioScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SettingsTransportsScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.SetupScreen
+import io.github.thatsfguy.meshcore.android.ui.screens.TRAFFIC_ROUTE
+import io.github.thatsfguy.meshcore.android.ui.screens.TrafficScreen
 import io.github.thatsfguy.meshcore.android.ui.theme.MeshCoreTheme
 
 class MainActivity : ComponentActivity() {
@@ -206,18 +221,26 @@ private fun AppShell(
     // the other three tabs, which is the only place it changes anyone's
     // behaviour — a message that arrives while you are on Map or Nodes
     // was otherwise invisible until you happened to look.
-    // Simple mode keeps Chats and Settings (presentation/AppMode).
+    // Modo simples keeps Chats and Settings (presentation/AppMode).
     val mode by vm.prefs.appModeFlow.collectAsStateWithLifecycle()
     val conversations by vm.shownConversations.collectAsStateWithLifecycle()
     // Counted over the threads this mode SHOWS: a badge for a hidden
     // Public channel is a number with nothing behind it to tap.
     val unreadBadge = Inbox.badgeLabel(Inbox.unreadTotal(conversations.map { it.unread }))
-    val shownTabs = io.github.thatsfguy.meshcore.presentation.AppModes.tabs(mode)
+    val shownTabs = io.github.thatsfguy.meshcore.presentation.AppModes.tabs(mode).let { base ->
+        if (mode == io.github.thatsfguy.meshcore.presentation.AppMode.Full && TRAFFIC_ROUTE !in base) {
+            base + TRAFFIC_ROUTE
+        } else {
+            base
+        }
+    }
     val tabs = listOf(
-        Tab("chats", "Chats", unreadBadge) { Icon(Icons.Filled.Email, contentDescription = "Chats") },
-        Tab("nodes", "Nodes") { Icon(Icons.Filled.Person, contentDescription = "Nodes") },
-        Tab("map", "Map") { Icon(Icons.Filled.LocationOn, contentDescription = "Map") },
-        Tab("settings", "Settings") { Icon(Icons.Filled.Settings, contentDescription = "Settings") },
+        Tab("home", "Meu nó") { Icon(Icons.Filled.Home, contentDescription = "Meu nó") },
+        Tab("chats", "Conversas", unreadBadge) { Icon(Icons.Filled.Email, contentDescription = "Conversas") },
+        Tab("nodes", "Nós") { Icon(Icons.Filled.Person, contentDescription = "Nós") },
+        Tab("map", "Mapa") { Icon(Icons.Filled.LocationOn, contentDescription = "Mapa") },
+        Tab(TRAFFIC_ROUTE, "Tráfego") { Icon(Icons.Filled.Info, contentDescription = "Tráfego") },
+        Tab("settings", "Ajustes") { Icon(Icons.Filled.Settings, contentDescription = "Configurações") },
     ).filter { it.route in shownTabs }
 
     Scaffold(
@@ -227,7 +250,10 @@ private fun AppShell(
             val currentRoute = backStack?.destination?.route
             // Hide the bar inside conversation/repeater routes.
             if (tabs.any { it.route == currentRoute }) {
-                NavigationBar {
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    tonalElevation = 0.dp,
+                ) {
                     for (tab in tabs) {
                         NavigationBarItem(
                             selected = currentRoute == tab.route,
@@ -261,7 +287,22 @@ private fun AppShell(
                                     ) { tab.icon() }
                                 }
                             },
-                            label = { Text(tab.label) },
+                            label = {
+                                Text(
+                                    tab.label,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontSize = 11.sp,
+                                )
+                            },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            ),
                         )
                     }
                 }
@@ -272,14 +313,17 @@ private fun AppShell(
             navController = nav,
             // First run lands on setup rather than an empty Chats list
             // with no hint that a radio is required (PARITY §1).
-            startDestination = if (vm.prefs.setupComplete) "chats" else "setup",
+            startDestination = if (!vm.prefs.setupComplete) "setup" else if (mode == io.github.thatsfguy.meshcore.presentation.AppMode.Full) "home" else "chats",
             modifier = Modifier.padding(padding),
         ) {
             composable("setup") {
                 SetupScreen(vm) {
-                    nav.navigate("chats") { popUpTo("setup") { inclusive = true } }
+                    val destination = if (mode == io.github.thatsfguy.meshcore.presentation.AppMode.Full) "home" else "chats"
+                    nav.navigate(destination) { popUpTo("setup") { inclusive = true } }
                 }
             }
+            composable("home") { DashboardScreen(vm, nav) }
+            composable(TRAFFIC_ROUTE) { TrafficScreen(vm, nav) }
             composable("chats") { ChatsScreen(vm, nav) }
             composable("nodes") { NodesScreen(vm, nav) }
             // Reached from Nodes ⋮ — it is about the repeaters around
@@ -293,6 +337,7 @@ private fun AppShell(
             composable("settings/connection") { SettingsConnectionScreen(vm, nav) }
             composable("settings/transports") { SettingsTransportsScreen(vm, nav) }
             composable("settings/pin") { SettingsDevicePinScreen(vm, nav) }
+            composable("settings/battery") { SettingsBatteryScreen(vm, nav) }
             composable("settings/identity") { SettingsIdentityScreen(vm, nav) }
             composable("settings/radio") { SettingsRadioScreen(vm, nav) }
             composable("settings/clock") { SettingsClockScreen(vm, nav) }
@@ -342,6 +387,8 @@ private fun AppShell(
             composable("settings/backup") { SettingsBackupScreen(vm, nav) }
             composable("settings/data") { SettingsDataScreen(vm, nav) }
             composable("settings/about") { SettingsAboutScreen(vm, nav) }
+            composable("settings/help") { SettingsHelpScreen(vm, nav) }
+            composable("settings/crashlogs") { SettingsCrashLogsScreen(vm, nav) }
             composable(CONVERSATION_ROUTE) { entry ->
                 ConversationScreen(
                     vm = vm,
@@ -360,6 +407,9 @@ private fun AppShell(
             }
             composable("repeater/{key}/status") { entry ->
                 RepeaterStatusScreen(vm, nav, entry.arguments?.getString("key") ?: "")
+            }
+            composable("repeater/{key}/packets") { entry ->
+                RepeaterPacketsScreen(vm, nav, entry.arguments?.getString("key") ?: "")
             }
             composable("repeater/{key}/settings") { entry ->
                 RepeaterSettingsScreen(vm, nav, entry.arguments?.getString("key") ?: "")

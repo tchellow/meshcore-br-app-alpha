@@ -73,23 +73,23 @@ fun SetupScreen(vm: MeshCoreViewModel, onDone: () -> Unit) {
         Text(io.github.thatsfguy.meshcore.presentation.SetupChecklist.TITLE, style = MaterialTheme.typography.headlineSmall)
         Spacer(Modifier.height(8.dp))
         HintText(
-            "This app talks to a MeshCore LoRa radio over Bluetooth or USB. Without one " +
-                "there is nothing to send messages with — there is no internet fallback, " +
-                "by design.",
+            "Este aplicativo se comunica com um rádio MeshCore LoRa por Bluetooth ou USB. Sem um rádio, " +
+                "não há como enviar mensagens — não existe alternativa pela internet, " +
+                "por decisão de projeto.",
         )
 
         // Asked first: it decides how much of the app the rest of setup,
         // and everything after it, shows. Changeable any time in Settings.
         Spacer(Modifier.height(16.dp))
-        Text("How will you use it?", style = MaterialTheme.typography.titleSmall)
+        Text("Como você pretende usar o aplicativo?", style = MaterialTheme.typography.titleSmall)
         // The whole row is the target, label included: driving this on a
         // phone, a tap on the words "Full: …" did nothing and setup
         // finished in the mode the user had just tried to leave.
         for ((choice, label) in listOf(
             io.github.thatsfguy.meshcore.presentation.AppMode.Simple to
-                "Simple: chats and channels with my group",
+                "Simples: conversas e canais do meu grupo",
             io.github.thatsfguy.meshcore.presentation.AppMode.Full to
-                "Full: nodes, map, repeaters and radio settings",
+                "Completo: nós, mapa, repetidores e configurações do rádio",
         )) {
             androidx.compose.foundation.layout.Row(
                 verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
@@ -105,7 +105,7 @@ fun SetupScreen(vm: MeshCoreViewModel, onDone: () -> Unit) {
                 Text(label)
             }
         }
-        HintText("You can switch at any time in Settings. Nothing is lost either way.")
+        HintText("Você pode alterar essa opção a qualquer momento nas Configurações. Nada será perdido.")
 
         Spacer(Modifier.height(20.dp))
         // Steps and wording are shared (SetupChecklist) so iOS says the same.
@@ -122,7 +122,7 @@ fun SetupScreen(vm: MeshCoreViewModel, onDone: () -> Unit) {
             SetupStep(step.number, step.title, step.done, step.detail) {
                 when (step.key) {
                     io.github.thatsfguy.meshcore.presentation.SetupChecklist.CONNECT ->
-                        HintText("Open Settings → Connection to pair or plug in a radio.")
+                        HintText("Acesse Configurações → Conexão para parear ou conectar um rádio.")
                     io.github.thatsfguy.meshcore.presentation.SetupChecklist.NAME ->
                         if (!connected) {
                             HintText(io.github.thatsfguy.meshcore.presentation.SetupChecklist.NEEDS_RADIO)
@@ -130,7 +130,7 @@ fun SetupScreen(vm: MeshCoreViewModel, onDone: () -> Unit) {
                             OutlinedTextField(
                                 value = name,
                                 onValueChange = { name = it },
-                                label = { Text("Node name") },
+                                label = { Text("Nome do nó") },
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth(),
                             )
@@ -138,7 +138,7 @@ fun SetupScreen(vm: MeshCoreViewModel, onDone: () -> Unit) {
                                 TextButton(
                                     onClick = { vm.setAdvertName(name.trim()) },
                                     enabled = name.isNotBlank() && name.trim() != self?.name,
-                                ) { Text("Set name") }
+                                ) { Text("Definir nome") }
                             }
                         }
                     io.github.thatsfguy.meshcore.presentation.SetupChecklist.RADIO ->
@@ -146,19 +146,19 @@ fun SetupScreen(vm: MeshCoreViewModel, onDone: () -> Unit) {
                             HintText(io.github.thatsfguy.meshcore.presentation.SetupChecklist.NEEDS_RADIO)
                         } else {
                             ButtonFlowRow {
-                                TextButton(onClick = { presetSheet = true }) { Text("Pick a regional preset…") }
+                                TextButton(onClick = { presetSheet = true }) { Text("Escolher uma configuração regional…") }
                             }
                             HintText(io.github.thatsfguy.meshcore.protocol.RadioPresets.REGULATORY_CAVEAT)
                         }
                     io.github.thatsfguy.meshcore.presentation.SetupChecklist.GROUP ->
                         if (connected) {
                             OutlinedButton(onClick = {
-                                scanLauncher.launch(meshScanOptions("Scan your group's channel code"))
-                            }) { Text("Scan the channel code") }
+                                scanLauncher.launch(meshScanOptions("Ler o código do canal do seu grupo's channel code"))
+                            }) { Text("Ler o código do canal") }
                         } else {
                             HintText(io.github.thatsfguy.meshcore.presentation.SetupChecklist.NEEDS_RADIO)
                         }
-                    else -> HintText("The full list is in Settings → About.")
+                    else -> HintText("A lista completa está em Configurações → Sobre.")
                 }
             }
         }

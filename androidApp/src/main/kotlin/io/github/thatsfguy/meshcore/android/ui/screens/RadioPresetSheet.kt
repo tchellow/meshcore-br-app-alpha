@@ -29,7 +29,7 @@ import io.github.thatsfguy.meshcore.protocol.RadioPresets
  * Regional radio presets (PARITY §1).
  *
  * Applying one rewrites the radio's frequency, bandwidth, spreading
- * factor, coding rate and TX power in a single command — which is
+ * factor, coding rate and Potência de transmissão in a single command — which is
  * exactly what makes it useful and exactly what makes it worth a
  * confirmation. A node on the wrong parameters isn't on a degraded
  * mesh, it is on no mesh, and if the user is out of range of anything
@@ -65,7 +65,7 @@ fun RadioPresetSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp)) {
-            Text("Radio presets", style = MaterialTheme.typography.headlineSmall)
+            Text("Configurações regionais do rádio", style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(4.dp))
             Text(
                 RadioPresets.REGULATORY_CAVEAT,
@@ -76,7 +76,7 @@ fun RadioPresetSheet(
             SearchField(
                 query = query,
                 onQueryChange = { query = it },
-                label = "Search",
+                label = "Buscar",
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(8.dp))
@@ -116,9 +116,9 @@ fun RadioPresetSheet(
             title = {
                 Text(
                     if (targetName == null) {
-                        "Apply ${preset.name}?"
+                        "Aplicar ${preset.name}?"
                     } else {
-                        "Apply ${preset.name} to $targetName?"
+                        "Aplicar ${preset.name} ao nó $targetName?"
                     },
                 )
             },
@@ -127,23 +127,23 @@ fun RadioPresetSheet(
                     Text(preset.summary(), style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Every node you talk to must be on these same four values. If " +
-                            "they aren't, you won't see errors — you'll see an empty mesh.",
+                        "Todos os nós com os quais você se comunica precisam usar os mesmos quatro parâmetros. " +
+                            "Caso contrário, você não verá mensagens de erro — simplesmente não verá a rede mesh.",
                         style = MaterialTheme.typography.bodySmall,
                     )
                     if (targetName != null) {
                         Spacer(Modifier.height(8.dp))
-                        // Saved now, applied on reboot — the firmware
+                        // Salvo now, applied on reboot — the firmware
                         // answers `set radio` with "OK - reboot to
                         // apply" and keeps using the old parameters
                         // until it restarts (CommonCLI.cpp:571). The
                         // one-way door is the REBOOT, not this dialog,
                         // which is why the reboot gets its own prompt.
                         Text(
-                            "This saves the settings on $targetName; they take effect when " +
-                                "it reboots. Once it does, this radio must be on the same " +
-                                "settings to reach $targetName again — otherwise it needs " +
-                                "physical access.",
+                            "As configurações serão salvas em $targetName e entrarão em vigor após a reinicialização. " +
+                                "Depois disso, este rádio precisará usar os mesmos parâmetros " +
+                                "para alcançar $targetName novamente. Caso contrário, será necessário ter " +
+                                "acesso físico ao nó.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error,
                         )
@@ -161,10 +161,10 @@ fun RadioPresetSheet(
                     onApply?.invoke(preset) ?: vm.applyRadioPreset(preset)
                     confirming = null
                     onDismiss()
-                }) { Text("Apply") }
+                }) { Text("Aplicar") }
             },
             dismissButton = {
-                TextButton(onClick = { confirming = null }) { Text("Cancel") }
+                TextButton(onClick = { confirming = null }) { Text("Cancelar") }
             },
         )
     }

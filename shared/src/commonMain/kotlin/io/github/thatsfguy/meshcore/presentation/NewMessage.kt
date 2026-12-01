@@ -3,11 +3,11 @@ package io.github.thatsfguy.meshcore.presentation
 import io.github.thatsfguy.meshcore.protocol.Codes
 
 /**
- * Who the "New message" picker on Chats offers.
+ * Who the "Nova mensagem" picker on Chats offers.
  *
  * Before it existed, a direct message could only be started from the
  * Nodes tab, which is where repeaters, discovery and the stale-node sweep
- * live, and which Simple mode hides. So the picker lists PEOPLE only: chat
+ * live, and which Modo simples hides. So the picker lists PEOPLE only: chat
  * nodes. Repeaters and sensors take no chat, and a room needs a sign-in
  * first, which is the Nodes tab's job.
  *
@@ -16,9 +16,9 @@ import io.github.thatsfguy.meshcore.protocol.Codes
  */
 object NewMessage {
 
-    const val EMPTY = "No contacts yet. Add someone by scanning their code or opening a link they sent, " +
-        "or long-press their message in a channel and choose Message privately."
-    const val NO_MATCH = "Nobody matches."
+    const val EMPTY = "Ainda não h? contatos. Adicione algu?m lendo o c?digo ou abrindo um link recebido, " +
+        "ou mantenha uma mensagem do canal pressionada e escolha Mensagem privada."
+    const val NO_MATCH = "Ningu?m corresponde ? busca."
 
     fun emptyText(query: String): String = if (query.isBlank()) EMPTY else NO_MATCH
 

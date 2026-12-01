@@ -10,7 +10,9 @@ import io.github.thatsfguy.meshcore.presentation.radioSubtitle
 import io.github.thatsfguy.meshcore.presentation.settingsGroups
 import io.github.thatsfguy.meshcore.presentation.transportsSubtitle
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +20,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -27,6 +31,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,6 +42,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import io.github.thatsfguy.meshcore.android.storage.DatabaseKey
@@ -81,7 +90,8 @@ fun SettingsScreen(vm: MeshCoreViewModel, nav: NavController) {
             usb = vm.prefs.usbEnabled,
             tcp = vm.prefs.tcpEnabled,
         ),
-        "identity" to if (isReady) identitySubtitle(self?.name) else "Connect to a radio",
+        "identity" to if (isReady) identitySubtitle(self?.name) else "Conecte-se a um rádio",
+        "battery" to if (isReady) "Tipo e faixa de tensão da bateria deste nó" else "Conecte-se para configurar a bateria do nó",
         "radio" to radioSubtitle(self?.freqKhz, self?.sf, self?.txPowerDbm),
         "firmware" to firmwareSubtitle(
             currentVersion = vm.deviceInfo.collectAsState().value?.firmwareVersion,
@@ -96,19 +106,21 @@ fun SettingsScreen(vm: MeshCoreViewModel, nav: NavController) {
             notificationsEnabled = vm.prefs.notificationsEnabled,
             storageEncrypted = DatabaseKey.encryptionUnavailableReason == null,
         ),
+        "help" to "Site e comunidade oficial do MeshCore Brasil",
+        "crashlogs" to "Registros locais de falhas e encerramentos inesperados",
     )
 
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Settings",
+                title = "Configurações",
                 vm = vm,
                 menuActions = if (vm.prefs.appModeFlow.collectAsState().value ==
                     io.github.thatsfguy.meshcore.presentation.AppMode.Simple
                 ) {
                     emptyList()
                 } else {
-                    listOf(MenuAction("Reboot radio…", destructive = true) { rebootConfirm = true })
+                    listOf(MenuAction("Reiniciar rádio…", destructive = true) { rebootConfirm = true })
                 },
             )
         },
@@ -117,6 +129,7 @@ fun SettingsScreen(vm: MeshCoreViewModel, nav: NavController) {
             Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
             // Simple or full app. First, because it decides what the rest of
@@ -125,13 +138,14 @@ fun SettingsScreen(vm: MeshCoreViewModel, nav: NavController) {
             val mode by vm.prefs.appModeFlow.collectAsState()
             val simple = mode == io.github.thatsfguy.meshcore.presentation.AppMode.Simple
             SettingsTileRow(
-                title = if (simple) "Simple mode is on" else "Simple mode",
+                title = if (simple) "Modo simples ativado" else "Modo simples",
                 subtitle = if (simple) {
-                    "Tap to show the full app. Nothing is lost either way."
+                    "Toque para exibir o aplicativo completo. Nada será perdido."
                 } else {
-                    "Just chats and channels, for people who only want to talk"
+                    "Somente conversas e canais, para quem deseja apenas se comunicar."
                 },
                 dimmed = false,
+                iconRoute = "simple",
                 onClick = {
                     vm.prefs.appMode = if (simple) {
                         io.github.thatsfguy.meshcore.presentation.AppMode.Full
@@ -140,7 +154,7 @@ fun SettingsScreen(vm: MeshCoreViewModel, nav: NavController) {
                     }
                 },
             )
-            HorizontalDivider(Modifier.padding(top = 8.dp))
+            Spacer(Modifier.height(8.dp))
             val groups = settingsGroups().map { g ->
                 g.copy(
                     tiles = g.tiles.filter {
@@ -149,41 +163,56 @@ fun SettingsScreen(vm: MeshCoreViewModel, nav: NavController) {
                 )
             }.filter { it.tiles.isNotEmpty() }
             for ((index, group) in groups.withIndex()) {
-                if (index > 0) HorizontalDivider(Modifier.padding(top = 8.dp))
+                if (index > 0) Spacer(Modifier.height(8.dp))
                 GroupLabel(group.title)
-                for (tile in group.tiles) {
-                    SettingsTileRow(
-                        title = tile.title,
-                        subtitle = subtitles[tile.route] ?: tile.subtitle,
-                        // NOT dimmed. Driving this disconnected, six of the
-                        // ten rows on the first screen were greyed — the
-                        // majority of the app's Settings reading as broken
-                        // before you have done anything wrong. The subtitle
-                        // already says "Connect to a radio"; that is the
-                        // whole message, and it does not need the row to
-                        // look disabled to carry it.
-                        dimmed = false,
-                        onClick = { nav.navigate("settings/${tile.route}") },
-                    )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(26.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f),
+                ) {
+                    Column {
+                        for ((tileIndex, tile) in group.tiles.withIndex()) {
+                            SettingsTileRow(
+                                title = tile.title,
+                                subtitle = subtitles[tile.route] ?: tile.subtitle,
+                                // NOT dimmed. Driving this disconnected, six of the
+                                // ten rows on the first screen were greyed — the
+                                // majority of the app's Settings reading as broken
+                                // before you have done anything wrong. The subtitle
+                                // already says "Conecte-se a um rádio"; that is the
+                                // whole message, and it does not need the row to
+                                // look disabled to carry it.
+                                dimmed = false,
+                                iconRoute = tile.route,
+                                onClick = { nav.navigate("settings/${tile.route}") },
+                            )
+                            if (tileIndex < group.tiles.lastIndex) {
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(start = 68.dp, end = 16.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f),
+                                )
+                            }
+                        }
+                    }
                 }
             }
-            Spacer(Modifier.height(32.dp))
+            Spacer(Modifier.height(28.dp))
         }
     }
 
     if (rebootConfirm) {
         AlertDialog(
             onDismissRequest = { rebootConfirm = false },
-            title = { Text("Reboot radio?") },
-            text = { Text("The connection will drop and re-establish once the radio is back up.") },
+            title = { Text("Reiniciar o rádio?") },
+            text = { Text("A conexão será interrompida e restabelecida quando o rádio voltar a funcionar.") },
             confirmButton = {
                 TextButton(onClick = {
                     vm.rebootRadio()
                     rebootConfirm = false
-                }) { Text("Reboot") }
+                }) { Text("Reiniciar") }
             },
             dismissButton = {
-                TextButton(onClick = { rebootConfirm = false }) { Text("Cancel") }
+                TextButton(onClick = { rebootConfirm = false }) { Text("Cancelar") }
             },
         )
     }
@@ -192,10 +221,10 @@ fun SettingsScreen(vm: MeshCoreViewModel, nav: NavController) {
 @Composable
 private fun GroupLabel(text: String) {
     Text(
-        text.uppercase(),
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp),
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 14.dp, bottom = 8.dp),
     )
 }
 
@@ -205,16 +234,18 @@ internal fun SettingsTileRow(
     title: String,
     subtitle: String,
     dimmed: Boolean,
+    iconRoute: String? = null,
     onClick: () -> Unit,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        if (iconRoute != null) SettingsIconBadge(iconRoute)
         Column(Modifier.weight(1f)) {
             Text(
                 title,
@@ -228,6 +259,8 @@ internal fun SettingsTileRow(
             Text(
                 subtitle,
                 style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 color = if (subtitle.startsWith("⚠")) {
                     MaterialTheme.colorScheme.error
                 } else {
@@ -238,7 +271,44 @@ internal fun SettingsTileRow(
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+        )
+    }
+}
+
+@Composable
+private fun SettingsIconBadge(route: String) {
+    val (glyph, accent) = when (route) {
+        "channels" -> "#" to Color(0xFF35C96F)
+        "blocking" -> "⊘" to Color(0xFF35C96F)
+        "identity" -> "◎" to Color(0xFF35C96F)
+        "connection" -> "⌁" to Color(0xFF35C96F)
+        "transports" -> "◉" to Color(0xFF35C96F)
+        "pin" -> "⌑" to Color(0xFF35C96F)
+        "policies", "autoadd" -> "+" to Color(0xFF35C96F)
+        "radio", "clock" -> "◷" to Color(0xFF26B6C8)
+        "battery" -> "▰" to Color(0xFF35C96F)
+        "customvars" -> "{}" to Color(0xFF26B6C8)
+        "firmware", "backup" -> "⇧" to Color(0xFFFFA21A)
+        "app", "simple" -> "⚙" to Color(0xFF35C96F)
+        "data" -> "▤" to Color(0xFFFFA21A)
+        "about" -> "i" to Color(0xFF26B6C8)
+        "help" -> "?" to Color(0xFF26B6C8)
+        "crashlogs" -> "!" to Color(0xFFFFA21A)
+        else -> "•" to MaterialTheme.colorScheme.primary
+    }
+    Box(
+        modifier = Modifier
+            .size(42.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(accent.copy(alpha = 0.17f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            glyph,
+            color = accent,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
         )
     }
 }

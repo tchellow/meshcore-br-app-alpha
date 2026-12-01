@@ -30,7 +30,7 @@ data class PathRow(
 data class PathSnapshot(val version: Int = 1, val rows: List<PathRow> = emptyList())
 
 /**
- * The routes this radio has used to each contact, and their delivery
+ * The routes este rádio has used to each contact, and their delivery
  * record — Android's `path_history` table as a pure class, for iOS
  * (Phase 4, 2026-11-18). One per radio identity, persisted as JSON.
  *

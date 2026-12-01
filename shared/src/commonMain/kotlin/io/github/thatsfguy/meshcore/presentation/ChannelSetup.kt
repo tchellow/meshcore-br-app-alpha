@@ -32,10 +32,10 @@ object ChannelSetup {
     fun hashtag(input: String): Result<String> {
         val tag = input.trim().removePrefix("#").lowercase()
         return when {
-            tag.isEmpty() -> Result.Problem("Enter the channel's name.")
-            !HASHTAG.matches(tag) -> Result.Problem("Only a–z, 0–9 and hyphens.")
+            tag.isEmpty() -> Result.Problem("Digite o nome do canal.")
+            !HASHTAG.matches(tag) -> Result.Problem("Use apenas letras de a a z, números de 0 a 9 e hífens.")
             ("#$tag").encodeToByteArray().size > MAX_NAME_BYTES ->
-                Result.Problem("Too long — at most ${MAX_NAME_BYTES - 1} characters.")
+                Result.Problem("Texto longo demais — no m?ximo ${MAX_NAME_BYTES - 1} caracteres.")
             else -> Result.Ok("#$tag")
         }
     }
@@ -48,26 +48,26 @@ object ChannelSetup {
     fun privateName(input: String): Result<String> {
         val name = input.trim().filter { !it.isISOControl() }
         return when {
-            name.isEmpty() -> Result.Problem("Enter a name.")
+            name.isEmpty() -> Result.Problem("Digite um nome.")
             name.startsWith("#") ->
-                Result.Problem("A name starting with # is for hashtag channels.")
+                Result.Problem("Nomes iniciados por # identificam canais de hashtag.")
             name.encodeToByteArray().size > MAX_NAME_BYTES ->
-                Result.Problem("Too long for the radio — at most $MAX_NAME_BYTES bytes.")
+                Result.Problem("Texto longo demais for the radio — no m?ximo $MAX_NAME_BYTES bytes.")
             else -> Result.Ok(name)
         }
     }
 
     /**
-     * A private channel's secret key, as 32 hex characters (spaces
+     * A private channel's secret key, as 32 hex caracteres (spaces
      * ignored). All zeros is refused: it is the empty-slot marker, not a
      * key.
      */
     fun privateKey(input: String): Result<ByteArray> {
         val hex = input.filter { !it.isWhitespace() }
-        if (hex.isEmpty()) return Result.Problem("Enter the secret key.")
-        if (hex.length != 32) return Result.Problem("The key is 32 hex characters (${hex.length} entered).")
+        if (hex.isEmpty()) return Result.Problem("Digite a chave secreta.")
+        if (hex.length != 32) return Result.Problem("A chave deve ter 32 caracteres hexadecimais (foram informados ${hex.length}).")
         val key = hexToBytesOrNull(hex) ?: return Result.Problem("Only 0–9 and a–f.")
-        if (key.all { it.toInt() == 0 }) return Result.Problem("A key can't be all zeros.")
+        if (key.all { it.toInt() == 0 }) return Result.Problem("A chave não pode conter somente zeros.")
         return Result.Ok(key)
     }
 }
@@ -75,18 +75,18 @@ object ChannelSetup {
 /**
  * The conversation subtitle for a channel: what kind it is and who can
  * read it. Every kind says someone other than its members can read it,
- * one way or another — MeshCore channels are obfuscated, not secure
+ * one way or another — MeshCore channels are obfuscated, não é seguro
  * (AES-ECB, 2-byte MAC), and the two public kinds need no key at all.
  * [kind] null means the key couldn't be read, so no kind is claimed.
  */
 fun channelSubtitle(kind: io.github.thatsfguy.meshcore.protocol.ChannelKind?, region: String?): String {
     val head = when (kind) {
-        // Short: the app bar has room for about 30 characters beside the
+        // Short: the app bar has room for about 30 caracteres beside the
         // radio chip, and the longer wording was cut off mid-sentence.
-        io.github.thatsfguy.meshcore.protocol.ChannelKind.Public -> "Public · anyone can read it"
-        io.github.thatsfguy.meshcore.protocol.ChannelKind.Hashtag -> "Hashtag · anyone can read it"
-        io.github.thatsfguy.meshcore.protocol.ChannelKind.Private -> "Private · not secure"
-        null -> "Obfuscated, not secure"
+        io.github.thatsfguy.meshcore.protocol.ChannelKind.Public -> "Público · qualquer pessoa pode ler"
+        io.github.thatsfguy.meshcore.protocol.ChannelKind.Hashtag -> "Hashtag · qualquer pessoa pode ler"
+        io.github.thatsfguy.meshcore.protocol.ChannelKind.Private -> "Privado · não é seguro"
+        null -> "Ofuscado, não ? seguro"
     }
     return if (region != null) "$head · #$region" else head
 }

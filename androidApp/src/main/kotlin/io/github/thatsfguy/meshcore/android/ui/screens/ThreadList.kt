@@ -130,7 +130,7 @@ fun ThreadList(
         if (total > messages.size && messages.isNotEmpty()) {
             item(key = "load_older") {
                 TextButton(onClick = onLoadOlder, modifier = Modifier.fillMaxWidth()) {
-                    Text("Load older (${total - messages.size} more)")
+                    Text("Carregar mensagens anteriores (${total - messages.size})")
                 }
             }
         }
@@ -150,8 +150,8 @@ private fun DayHeading(epochSeconds: Long) {
     val label = DaySeparator.labelFor(epochSeconds, now, TimeZone.currentSystemDefault())
         ?: return
     val text = when (label) {
-        DayLabel.Today -> "Today"
-        DayLabel.Yesterday -> "Yesterday"
+        DayLabel.Today -> "Hoje"
+        DayLabel.Yesterday -> "Ontem"
         DayLabel.Weekday ->
             SimpleDateFormat("EEEE", Locale.getDefault()).format(Date(epochSeconds * 1000))
         DayLabel.FullDate ->

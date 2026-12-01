@@ -66,6 +66,18 @@ class BatteryLevelTest {
     }
 
     @Test
+    fun selectedChemistryAndPackVoltageRangeDriveTheEstimate() {
+        val lipo = BatteryProfile.defaults(BatteryChemistry.LI_ION_1S)
+        val lifepo4 = BatteryProfile.defaults(BatteryChemistry.LIFEPO4_1S)
+        val twoCell = BatteryProfile.defaults(BatteryChemistry.LI_ION_2S)
+
+        assertEquals(40, BatteryLevel.percent(3480, lipo))
+        assertEquals(85, BatteryLevel.percent(3480, lifepo4))
+        assertEquals(50, BatteryLevel.percent(7200, twoCell))
+        assertEquals("3.48 V · ~40%", BatteryLevel.label(3480, lipo))
+    }
+
+    @Test
     fun aRepeatersSelfVoltageOffTheWireIsItsBattery() {
         // [ch 1][type 0x74][0x01 0x88] = 392 × 0.01 V, as
         // telemetry.addVoltage(TELEM_CHANNEL_SELF, …) encodes it.

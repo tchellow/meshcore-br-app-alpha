@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
@@ -177,6 +178,75 @@ class MessageRepositoryGuardsTest {
         )
 
         assertEquals(1, db.messages().countAll(selfHex))
+    }
+
+    @Test
+    fun aNativeAckUpdatesOnlyItsOutgoingMessageAndStoresTheMatchedAttemptHash() = runTest {
+        val peerHex = peer.joinToString("") { "%02x".format(it) }
+        val previousAckHash = 0x1234L
+        val latestAckHash = 0x5678L
+
+        // Mesmo que um registro não enviado contenha um hash coincidente,
+        // ele não pode ser marcado como entregue por um ACK de saída.
+        val incomingId = db.messages().insert(
+            MessageEntity(
+                selfKey = selfHex,
+                kind = "dm",
+                peerKey = peerHex,
+                senderName = null,
+                text = "incoming",
+                timestamp = 1_700_000_100L,
+                receivedAt = 1_700_000_100_000L,
+                outgoing = false,
+                status = MessageStatus.Pending.ordinal,
+                ackHash = previousAckHash,
+                contentKey = null,
+                snr = null,
+            ),
+        )
+
+        // A mensagem foi reenviada: o hash atual é diferente do hash
+        // da tentativa anterior que acabou de ser confirmada.
+        val outgoingId = db.messages().insert(
+            MessageEntity(
+                selfKey = selfHex,
+                kind = "dm",
+                peerKey = peerHex,
+                senderName = null,
+                text = "outgoing",
+                timestamp = 1_700_000_200L,
+                receivedAt = 1_700_000_200_000L,
+                outgoing = true,
+                status = MessageStatus.Sent.ordinal,
+                ackHash = latestAckHash,
+                contentKey = null,
+                snr = null,
+            ),
+        )
+        db.messages().insertAckHash(
+            MessageAckHashEntity(selfHex, outgoingId, previousAckHash),
+        )
+
+        val updated = db.messages().updateStatusByAck(
+            selfHex,
+            previousAckHash,
+            MessageStatus.Delivered.ordinal,
+        )
+
+        assertEquals(1, updated, "somente a mensagem de saída deve ser atualizada")
+
+        val rows = db.messages().thread(selfHex, "dm", peerHex).first()
+        val incoming = rows.single { it.id == incomingId }
+        val outgoing = rows.single { it.id == outgoingId }
+
+        assertEquals(MessageStatus.Pending.ordinal, incoming.status)
+        assertEquals(previousAckHash, incoming.ackHash)
+        assertEquals(MessageStatus.Delivered.ordinal, outgoing.status)
+        assertEquals(
+            previousAckHash,
+            outgoing.ackHash,
+            "a mensagem deve guardar o hash da tentativa que recebeu o ACK",
+        )
     }
 
     // ------------------------------------------------------------------

@@ -172,7 +172,7 @@ class Routing(private val radio: Radio) {
         fun traceFailure(pathLen: Int): String = if (pathLen == PathCodec.PATH_LEN_FLOOD || pathLen < 0) {
             "No stored route to trace — this contact is reached by flooding. Pin a path first, or trace a contact that has one."
         } else {
-            "No reply. A trace has to reach every hop on this route and return — check the nodes on it have been heard recently."
+            "Sem resposta. A trace has to reach every hop on this route and return — check the nodes on it have been heard recently."
         }
 
         fun traceViewOf(

@@ -24,6 +24,7 @@ object BlePermissions {
             perms += Manifest.permission.BLUETOOTH_CONNECT
         } else {
             // Pre-12 BLE scanning returns nothing without location.
+            perms += Manifest.permission.ACCESS_COARSE_LOCATION
             perms += Manifest.permission.ACCESS_FINE_LOCATION
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

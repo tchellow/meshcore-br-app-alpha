@@ -47,7 +47,7 @@ sealed class FirmwareUi {
      * Which version to install.
      *
      * A step of its own, and not skippable to "the newest", because
-     * MeshCore ships releases that turn out not to be ready. Someone
+     * MeshCore ships releases that turn out not to be ready. Alguém
      * updating a node on a mast is choosing a version they have reason
      * to trust, which is frequently not the latest one.
      */
@@ -58,7 +58,7 @@ sealed class FirmwareUi {
     ) : FirmwareUi()
 
     /**
-     * Assets the release index offers for this radio. [suggested] are
+     * Assets the release index offers for este rádio. [suggested] are
      * the ones that match the board it reports; [others] is everything
      * else, shown behind a disclosure so an unrecognised board is still
      * updatable.
@@ -380,7 +380,7 @@ class FirmwareUpdateController(
                             val transport = handover.transport
                             if (transport == null) {
                                 _state.value = FirmwareUi.Failed(
-                                    "This radio is not connected over Bluetooth.",
+                                    "Este rádio não está conectado por Bluetooth.",
                                     Recovery.NO_DFU_SERVICE,
                                 )
                                 return@withRadioHandedOver

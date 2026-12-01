@@ -24,7 +24,12 @@ import androidx.core.graphics.createBitmap
  */
 object PathPins {
 
-    fun forNode(context: Context, inferred: Boolean, isEndpoint: Boolean): Drawable {
+    fun forNode(
+        context: Context,
+        inferred: Boolean,
+        isEndpoint: Boolean,
+        isRepeater: Boolean = false,
+    ): Drawable {
         val size = 44
         val bitmap = createBitmap(size, size)
         val canvas = Canvas(bitmap)
@@ -51,17 +56,21 @@ object PathPins {
                     pathEffect = DashPathEffect(floatArrayOf(6f, 5f), 0f)
                 },
             )
-            canvas.drawText(
-                "?",
-                cx,
-                cy + 7f,
-                Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = accent
-                    textSize = 22f
-                    textAlign = Paint.Align.CENTER
-                    isFakeBoldText = true
-                },
-            )
+            if (isRepeater) {
+                drawTower(canvas, cx, cy, r, accent)
+            } else {
+                canvas.drawText(
+                    "?",
+                    cx,
+                    cy + 7f,
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = accent
+                        textSize = 22f
+                        textAlign = Paint.Align.CENTER
+                        isFakeBoldText = true
+                    },
+                )
+            }
         } else {
             canvas.drawCircle(
                 cx, cy, r,
@@ -78,7 +87,29 @@ object PathPins {
                     color = Color.argb(220, 0x10, 0x10, 0x10)
                 },
             )
+            if (isRepeater) {
+                drawTower(canvas, cx, cy, r, Color.WHITE)
+            }
         }
         return BitmapDrawable(context.resources, bitmap)
+    }
+
+    /** Small radio-tower glyph, matching the repeater marker used elsewhere. */
+    private fun drawTower(canvas: Canvas, cx: Float, cy: Float, r: Float, color: Int) {
+        val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2.2f
+            strokeCap = Paint.Cap.ROUND
+            this.color = color
+        }
+        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.FILL
+            this.color = color
+        }
+        canvas.drawLine(cx - r * 0.32f, cy + r * 0.48f, cx, cy - r * 0.42f, stroke)
+        canvas.drawLine(cx + r * 0.32f, cy + r * 0.48f, cx, cy - r * 0.42f, stroke)
+        canvas.drawLine(cx - r * 0.20f, cy + r * 0.12f, cx + r * 0.20f, cy + r * 0.12f, stroke)
+        canvas.drawLine(cx - r * 0.12f, cy - r * 0.16f, cx + r * 0.12f, cy - r * 0.16f, stroke)
+        canvas.drawCircle(cx, cy - r * 0.5f, r * 0.10f, fill)
     }
 }

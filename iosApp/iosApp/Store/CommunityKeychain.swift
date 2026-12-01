@@ -12,7 +12,7 @@ import Security
 import Shared
 
 enum CommunityKeychain {
-    private static let service = "io.github.thatsfguy.meshcore.community"
+    private static let service = "br.meshcore.app.alpha.community"
 
     /// Purge with "also forget stored keys": every community secret.
     static func forgetAll() {

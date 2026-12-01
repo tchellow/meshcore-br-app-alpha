@@ -117,15 +117,15 @@ jobs:
           test -d "$APP" || { echo "no .app produced at $APP"; exit 1; }
           rm -rf Payload && mkdir Payload
           cp -R "$APP" Payload/
-          zip -qry MeshCoreHardened-iOS-unsigned.ipa Payload
-          unzip -l MeshCoreHardened-iOS-unsigned.ipa | tail -3
+          zip -qry MeshCoreBR-Alpha-iOS-unsigned.ipa Payload
+          unzip -l MeshCoreBR-Alpha-iOS-unsigned.ipa | tail -3
 
       - name: Upload the unsigned IPA
         continue-on-error: true
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: meshcore-hardened-ios-unsigned
-          path: iosApp/MeshCoreHardened-iOS-unsigned.ipa
+          path: iosApp/MeshCoreBR-Alpha-iOS-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
 
