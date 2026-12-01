@@ -207,6 +207,6 @@ object RegionAdmin {
     fun describeNearby(hops: Int): String = when (hops) {
         1 -> "Retransmitido somente quando recebido diretamente do remetente."
         else -> "Retransmitido somente quando tiver passado por ${hops - 1} " +
-            "repeater${if (hops - 1 == 1) "" else "s"} or fewer."
+            "repetidor${if (hops - 1 == 1) "" else "es"} ou menos."
     }
 }

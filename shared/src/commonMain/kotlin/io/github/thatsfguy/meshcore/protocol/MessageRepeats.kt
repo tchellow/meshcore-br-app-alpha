@@ -103,10 +103,10 @@ object MessageRepeats {
      * way the screen itself disproves.
      */
     fun summary(hex: String?, hashWidth: Int?): String = when (val n = count(hex, hashWidth)) {
-        0 -> "No repeat of this message was heard by este rádio. That is not the same as " +
-            "nobody carrying it — a node that relayed it away from you cannot be heard here."
-        1 -> "1 node was heard re-broadcasting this message."
-        else -> "$n nodes were heard re-broadcasting this message."
+        0 -> "Este rádio não ouviu nenhuma retransmissão desta mensagem. Isso não significa que " +
+            "ninguém a levou — um nó que a retransmitiu para longe de você não pode ser ouvido daqui."
+        1 -> "1 nó foi ouvido retransmitindo esta mensagem."
+        else -> "$n nós foram ouvidos retransmitindo esta mensagem."
     }
 
     /** A sent direct message a heard repeat might belong to. */

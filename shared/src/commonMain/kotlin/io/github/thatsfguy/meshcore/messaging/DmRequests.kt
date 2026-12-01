@@ -62,13 +62,13 @@ class DmRequests(private val radio: Radio) {
 
     /** Ask [targetName] on channel [index]; the sentence to show. */
     suspend fun ask(index: Int, targetName: String, nowSec: Long): String {
-        val me = radio.myKeyHex ?: return "Not connected to a radio."
+        val me = radio.myKeyHex ?: return "Nenhum rádio conectado."
         val text = DmRequest.request(targetName, me)
-        if (text == null || !DmRequest.fits(radio.myName.orEmpty(), text)) return "Can't send a request to that name"
+        if (text == null || !DmRequest.fits(radio.myName.orEmpty(), text)) return "Não é possível enviar um pedido para esse nome"
         outstanding = outstanding.asked(targetName, nowSec)
         changed()
         val sent = runCatching { radio.sendChannel(index, text) }.getOrDefault(false)
-        return if (sent) "Asked ${targetName.trim()}. You can message them once they accept." else "The radio didn't send the request."
+        return if (sent) "Pedido enviado a ${targetName.trim()}. Você poderá enviar mensagens quando aceitarem." else "O rádio não enviou o pedido."
     }
 
     /**
@@ -84,19 +84,19 @@ class DmRequests(private val radio: Radio) {
      * lost — they still need the answer, not a fresh contact.
      */
     suspend fun accept(index: Int, requesterName: String, requesterKeyHex: String, nowSec: Long): String {
-        val me = radio.myKeyHex ?: return "Not connected to a radio."
+        val me = radio.myKeyHex ?: return "Nenhum rádio conectado."
         val reply = DmRequest.accept(requesterName, requesterKeyHex, me)
-        if (reply == null || !DmRequest.fits(radio.myName.orEmpty(), reply)) return "Can't answer a request from that name"
+        if (reply == null || !DmRequest.fits(radio.myName.orEmpty(), reply)) return "Não é possível responder a um pedido desse nome"
         val name = requesterName.trim()
         val known = radio.hasContact(requesterKeyHex)
         if (!known) {
             val added = runCatching { radio.addContact(requesterKeyHex, name) }.getOrDefault(false)
-            if (!added) return "Couldn't add $name — is the radio's contact list full?"
+            if (!added) return "Não foi possível adicionar $name — a lista de contatos do rádio está cheia?"
         }
         runCatching { radio.sendChannel(index, reply) }
         markHandled(requesterKeyHex, nowSec)
-        return if (known) "Answered $name again. You can message each other directly."
-        else "$name adicionado. You can message each other directly."
+        return if (known) "$name respondido de novo. Agora vocês podem trocar mensagens diretas."
+        else "$name adicionado. Agora vocês podem trocar mensagens diretas."
     }
 
     fun decline(requesterKeyHex: String, nowSec: Long) = markHandled(requesterKeyHex, nowSec)
@@ -136,10 +136,10 @@ class DmRequests(private val radio: Radio) {
         // them by code): nothing to add, and re-adding would reset them.
         val added = radio.hasContact(action.accepterKeyHex) ||
             runCatching { radio.addContact(action.accepterKeyHex, action.accepterName) }.getOrDefault(false)
-        if (!added) return "${action.accepterName} accepted, but the radio couldn't add them."
+        if (!added) return "${action.accepterName} aceitou, mas o rádio não conseguiu adicioná-lo."
         outstanding = outstanding.answered(action.accepterName, nowSec)
         changed()
-        return "${action.accepterName} accepted. You can message each other directly."
+        return "${action.accepterName} aceitou. Agora vocês podem trocar mensagens diretas."
     }
 
     // --- How a request post is shown (Swift-friendly) -------------------
@@ -174,8 +174,8 @@ class DmRequests(private val radio: Radio) {
 
     companion object {
         const val CONFIRM_TEXT =
-            "This posts a short request on this channel. Everyone here will see that you asked. " +
-                "If they accept, you'll both be able to send direct messages."
+            "Isto publica um pedido curto neste canal. Todos aqui verão que você pediu. " +
+                "Se a pessoa aceitar, vocês dois poderão trocar mensagens diretas."
 
         /**
          * Over the engine for identity and contacts, and over [session] for

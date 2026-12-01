@@ -52,7 +52,7 @@ object ChannelSetup {
             name.startsWith("#") ->
                 Result.Problem("Nomes iniciados por # identificam canais de hashtag.")
             name.encodeToByteArray().size > MAX_NAME_BYTES ->
-                Result.Problem("Texto longo demais for the radio — no máximo $MAX_NAME_BYTES bytes.")
+                Result.Problem("Texto longo demais para o rádio — no máximo $MAX_NAME_BYTES bytes.")
             else -> Result.Ok(name)
         }
     }

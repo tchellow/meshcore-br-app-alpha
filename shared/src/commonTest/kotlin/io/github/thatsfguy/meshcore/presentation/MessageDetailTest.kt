@@ -39,7 +39,7 @@ class MessageDetailTest {
         assertTrue(MessageDetail.arrivalLabel(-1)!!.startsWith("Roteada"))
         assertNull(MessageDetail.hopsLabel(null))
         assertNull(MessageDetail.copiesLabel(1))
-        assertEquals("Delivered 3 times", MessageDetail.copiesLabel(3))
+        assertEquals("Entregue 3 vezes", MessageDetail.copiesLabel(3))
     }
 
     @Test
@@ -51,7 +51,7 @@ class MessageDetailTest {
             repeater("c985" + "11".repeat(30), "13 Mile"),
         )
         val r = MessageDetail.arrival(msg(hops = 2, path = "b389c985", width = 2), contacts, null, null)
-        assertEquals("Arrived via 2 repeater(s), listed in the order it travelled.", r.summary)
+        assertEquals("Chegou por 2 repetidor(es), listados na ordem do percurso.", r.summary)
         assertEquals("↑ sender", r.steps.first())
         assertEquals("↓ este rádio", r.steps.last())
         assertTrue(r.steps[1].startsWith("1. ") && "Ridge" in r.steps[1], r.steps.toString())
@@ -62,7 +62,7 @@ class MessageDetailTest {
     fun withoutARouteOnlyTheSentenceIsGiven() {
         val r = MessageDetail.arrival(msg(hops = -1), emptyList(), null, null)
         assertTrue(r.steps.isEmpty())
-        assertTrue(r.summary.startsWith("Sent along a route the sender already had"))
+        assertTrue(r.summary.startsWith("Veio por uma rota que o remetente já tinha"))
         // A path with an impossible width is no route at all.
         assertTrue(MessageDetail.arrival(msg(hops = 2, path = "b389c985", width = 7), emptyList(), null, null).steps.isEmpty())
     }
@@ -82,7 +82,7 @@ class MessageDetailTest {
             msg(outgoing = true, repeats = "b389c985", repeatWidth = 2),
             listOf(repeater("b389" + "00".repeat(30), "Ridge")),
         )
-        assertEquals("2 nodes were heard re-broadcasting this message.", r.summary)
+        assertEquals("2 nós foram ouvidos retransmitindo esta mensagem.", r.summary)
         assertTrue("Ridge" in r.steps[0])
         assertEquals("2. c985", r.steps[1])
     }

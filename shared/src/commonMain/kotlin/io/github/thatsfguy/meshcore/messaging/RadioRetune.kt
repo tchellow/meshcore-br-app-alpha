@@ -41,7 +41,7 @@ class RadioRetune(private val radio: Radio) {
         return if (power) {
             Outcome(true, "Applied ${preset.name}")
         } else {
-            Outcome(true, "Applied ${preset.name}, but Potência de transmissão stayed unchanged — set it by hand")
+            Outcome(true, "${preset.name} aplicado, mas a potência de transmissão não mudou — ajuste-a manualmente")
         }
     }
 

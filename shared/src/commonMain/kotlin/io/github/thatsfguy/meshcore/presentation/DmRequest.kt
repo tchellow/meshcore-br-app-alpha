@@ -191,13 +191,13 @@ object DmRequest {
             is Parsed.Request -> when {
                 outgoing -> "Você pediu para enviar uma mensagem privada a ${parsed.targetName}."
                 myName != null && canonicalName(parsed.targetName) == canonicalName(myName) ->
-                    "$sender wants to message you privately."
+                    "$sender quer trocar mensagens privadas com você."
                 else -> "$sender pediu para enviar uma mensagem privada a ${parsed.targetName}."
             }
             is Parsed.Accept -> when {
                 outgoing -> "Você aceitou o pedido de ${parsed.requesterName} para trocar mensagens privadas."
                 me != null && me.startsWith(parsed.requesterPrefixHex) ->
-                    "$sender accepted your request. You can message each other directly."
+                    "$sender aceitou seu pedido. Agora vocês podem trocar mensagens diretas."
                 else -> "$sender aceitou o pedido de ${parsed.requesterName} para trocar mensagens privadas."
             }
         }

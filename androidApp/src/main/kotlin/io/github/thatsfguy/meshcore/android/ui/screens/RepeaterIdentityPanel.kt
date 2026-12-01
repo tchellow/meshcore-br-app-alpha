@@ -342,7 +342,7 @@ private fun GeneratedKeySummary(outcome: IdentityKeygen.Outcome) {
             )
             ExpandableHint("É a melhor opção disponível, mas ainda existe um conflito.") {
                 HintText(
-                    "${outcome.takenPrefixes} of the " +
+                    "${outcome.takenPrefixes} dos " +
                         "${IdentityKeygen.totalPrefixes(outcome.widthBytes)} identificadores possíveis nesta largura já estão em uso.",
                 )
                 HintText(

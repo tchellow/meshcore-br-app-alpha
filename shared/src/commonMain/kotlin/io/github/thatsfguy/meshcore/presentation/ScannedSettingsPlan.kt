@@ -130,15 +130,15 @@ object ScannedSettingsPlan {
     /** [changes] in words, one line each, for the confirmation dialog. */
     fun describe(changes: RegionPlan.Changes): List<String> = buildList {
         fun tags(names: List<String>) = names.joinToString(", ") { "#$it" }
-        if (changes.added.isNotEmpty()) add("Adds ${tags(changes.added)}")
+        if (changes.added.isNotEmpty()) add("Adiciona ${tags(changes.added)}")
         changes.moved.forEach { (name, parent) ->
-            add("Moves #$name " + if (parent == GLOBAL) "to the top level" else "under #$parent")
+            add("Move #$name " + if (parent == GLOBAL) "para o nível principal" else "para dentro de #$parent")
         }
         changes.newDefault?.let {
             add("Define #$it como região padrão" + (changes.previousDefault?.let { p -> " (atualmente #$p)" } ?: " (nenhuma definida)"))
         }
         if (changes.keptDenied.isNotEmpty()) {
-            add("Keeps ${tags(changes.keptDenied)} refusing flood traffic, as now")
+            add("Mantém ${tags(changes.keptDenied)} recusando tráfego flood, como agora")
         }
     }
 

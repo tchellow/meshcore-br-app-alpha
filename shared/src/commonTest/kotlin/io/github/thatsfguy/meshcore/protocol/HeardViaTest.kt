@@ -175,10 +175,10 @@ class HeardViaTest {
     fun theWordingSeparatesDirectFromUnknown() {
         // These lead somewhere different: "nothing was in between" vs
         // "we can't say what was in between".
-        assertTrue(HeardVia.summary(0, null, 2).contains("directly"))
-        assertTrue(HeardVia.summary(4, null, 2).contains("isn't known"))
-        assertTrue(HeardVia.summary(null, null, 2).contains("isn't known"))
-        assertTrue(HeardVia.summary(2, "b389c985", 2).contains("2 repeater(s)"))
+        assertTrue(HeardVia.summary(0, null, 2).contains("direto"))
+        assertTrue(HeardVia.summary(4, null, 2).contains("não se sabe"))
+        assertTrue(HeardVia.summary(null, null, 2).contains("Não se sabe"))
+        assertTrue(HeardVia.summary(2, "b389c985", 2).contains("2 repetidor(es)"))
     }
 
     @Test
@@ -198,9 +198,9 @@ class HeardViaTest {
         // neighbours request: a value read from our own code instead of
         // the firmware's.
         val routed = HeardVia.summary(PathCodec.decodeArrival(0xFF).storedHops, null, 2)
-        assertFalse(routed.contains("directly"))
-        assertFalse(routed.contains("Flooded"), "0xFF on an arrival means it was NOT flooded")
-        assertTrue(routed.contains("isn't known"))
+        assertFalse(routed.contains("direto"))
+        assertFalse(routed.contains("flood"), "0xFF on an arrival means it was NOT flooded")
+        assertTrue(routed.contains("Não se sabe"))
         // And the two really are different answers, not two spellings.
         assertNotEquals(HeardVia.summary(0, null, 2), routed)
     }
@@ -210,8 +210,8 @@ class HeardViaTest {
         // The positive control for the pair: a real path_len means the
         // packet flooded and accumulated the hops it names.
         val flooded = HeardVia.summary(PathCodec.decodeArrival(0x44).storedHops, null, 2)
-        assertTrue(flooded.contains("Flooded"))
-        assertTrue(flooded.contains("4 hop"))
+        assertTrue(flooded.contains("por flood"))
+        assertTrue(flooded.contains("4 salto"))
     }
 
     @Test
@@ -230,6 +230,6 @@ class HeardViaTest {
     fun aRouteThatDoesNotFitTheWidthIsNotDescribedAsARoute() {
         // Falls back to the hop count rather than reporting a fractional
         // number of repeaters.
-        assertTrue(HeardVia.summary(2, "b389c9", 2).contains("isn't known"))
+        assertTrue(HeardVia.summary(2, "b389c9", 2).contains("não se sabe"))
     }
 }

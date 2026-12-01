@@ -43,11 +43,11 @@ object MessageDetail {
         hops == null -> null
         hops < 0 -> "Roteada: o remetente tinha uma rota, mas não foi registrado o número de saltos"
         hops == 0 -> "Inundada: recebida diretamente, sem repetidor intermediário"
-        hops == 1 -> "Inundada — 1 hop"
-        else -> "Inundada — $hops hops"
+        hops == 1 -> "Inundada — 1 salto"
+        else -> "Inundada — $hops saltos"
     }
 
-    fun copiesLabel(copies: Int): String? = if (copies > 1) "Delivered $copies times" else null
+    fun copiesLabel(copies: Int): String? = if (copies > 1) "Entregue $copies vezes" else null
 
     const val COPIES_EXPLAINED =
         "The sender re-sent this. A direct message is retried when its ACK does not get back in time, " +

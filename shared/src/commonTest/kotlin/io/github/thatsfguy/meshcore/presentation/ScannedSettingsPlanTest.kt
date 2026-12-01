@@ -148,17 +148,17 @@ class ScannedSettingsPlanTest {
             as RegionPlan.Changes
         assertEquals(
             listOf(
-                "Adds #mi-west",
-                "Moves #grr under #mi-west",
+                "Adiciona #mi-west",
+                "Move #grr para dentro de #mi-west",
                 "Define #mi como região padrão (atualmente #grr)",
-                "Keeps #midwest refusing flood traffic, as now",
+                "Mantém #midwest recusando tráfego flood, como agora",
             ),
             ScannedSettingsPlan.describe(plan),
         )
         val fresh = ScannedSettingsPlan.regions(tree, "mi", node("* F"), default(" default scope is <null>"))
             as RegionPlan.Changes
         assertEquals(
-            listOf("Adds #midwest, #mi, #mi-west, #grr", "Define #mi como região padrão (nenhuma definida)"),
+            listOf("Adiciona #midwest, #mi, #mi-west, #grr", "Define #mi como região padrão (nenhuma definida)"),
             ScannedSettingsPlan.describe(fresh),
         )
     }

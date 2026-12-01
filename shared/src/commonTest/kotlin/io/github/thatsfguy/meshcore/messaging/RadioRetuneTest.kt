@@ -52,7 +52,7 @@ class RadioRetuneTest {
     fun aRefusedPowerIsSaidOutLoud() = runTest {
         val out = RadioRetune(FakeRadio(power = false)).applyPreset(usa)
         assertTrue(out.ok)
-        assertTrue("Potência de transmissão stayed unchanged" in out.message)
+        assertTrue("a potência de transmissão não mudou" in out.message)
     }
 
     @Test

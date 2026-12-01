@@ -53,7 +53,7 @@ class RepeaterSignalsTest {
         assertEquals(3, s.relayed)
         assertTrue(s.provenRelay)
         assertFalse(s.heardDirect)
-        assertEquals("relayed 3 messages you received", RepeaterSignals.describe(s))
+        assertEquals("retransmitiu 3 mensagens que você recebeu", RepeaterSignals.describe(s))
     }
 
     @Test
@@ -116,7 +116,7 @@ class RepeaterSignalsTest {
         // One relay is below the threshold, so only "ouvido diretamente" is said.
         assertEquals("ouvido diretamente", RepeaterSignals.describe(RepeaterSignals.Signals(1, false, true)))
         assertEquals(
-            "ouvido diretamente · relayed 4 messages you received",
+            "ouvido diretamente · retransmitiu 4 mensagens que você recebeu",
             RepeaterSignals.describe(RepeaterSignals.Signals(4, false, true)),
         )
     }

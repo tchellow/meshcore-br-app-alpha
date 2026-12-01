@@ -58,7 +58,7 @@ class RemoteScan private constructor(private val config: ShareUri.Decoded.RadioC
     fun radioLine(node: String): String = if (radioSame) {
         "$node already runs these radio settings, so they won't be sent again and it doesn't need a reboot."
     } else {
-        "This is a remote node. The settings save now and take effect when $node reboots; after that este rádio must be on the same settings to reach it again."
+        "Este é um nó remoto. As configurações são salvas agora e passam a valer quando $node reiniciar; depois disso, este rádio precisa estar nas mesmas configurações para alcançá-lo de novo."
     }
 
     val warning: String

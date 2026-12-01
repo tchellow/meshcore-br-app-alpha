@@ -281,6 +281,6 @@ class RemoteSettingsForm {
             "$what is saved on $node, but the node is still running on its old radio settings. It applies them when it restarts."
 
         const val REBOOT_WARNING =
-            "After the reboot este rádio must be on the same settings to reach the node again. If they do not match, you will need physical access to the node."
+            "Depois da reinicialização, este rádio precisa estar nas mesmas configurações para alcançar o nó de novo. Se não estiverem iguais, será preciso acesso físico ao nó."
     }
 }

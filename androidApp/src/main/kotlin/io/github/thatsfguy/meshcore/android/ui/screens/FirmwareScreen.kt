@@ -395,14 +395,14 @@ private fun IdlePanel(
 
     ExpandableHint("Antes de atualizar um nó de difícil acesso") {
         DetailText(
-            "A failed transfer leaves the node in update mode, waiting — not bricked. It " +
-                "can be flashed again from close by. What it cannot do is go back to " +
-                "running MeshCore on its own.\n\n" +
-                "The stock bootloader on most boards erases flash before it starts, so a " +
-                "node interrupted mid-update has no application to fall back on. The " +
-                "OTAFIX bootloader (github.com/oltaco/Adafruit_nRF52_Bootloader_OTAFIX) " +
-                "returns to update mode by itself when that happens, and is strongly " +
-                "recommended before updating anything on a mast.",
+            "Uma transferência que falha deixa o nó em modo de atualização, esperando — não o inutiliza. " +
+                "Ele pode ser regravado de perto. O que ele não consegue é voltar a rodar o " +
+                "MeshCore sozinho.\n\n" +
+                "O bootloader original da maioria das placas apaga a memória antes de começar, então " +
+                "um nó interrompido no meio da atualização fica sem aplicativo para onde voltar. O " +
+                "bootloader OTAFIX (github.com/oltaco/Adafruit_nRF52_Bootloader_OTAFIX) " +
+                "volta sozinho ao modo de atualização quando isso acontece, e é muito " +
+                "recomendado antes de atualizar qualquer coisa instalada no alto de um mastro.",
         )
     }
 
@@ -642,13 +642,13 @@ private fun RunningPanel(progress: DfuProgress) {
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(4.dp))
-        HintText("${progress.bytesSent / 1024} of ${progress.totalBytes / 1024} KB")
+        HintText("${progress.bytesSent / 1024} de ${progress.totalBytes / 1024} KB")
     } else {
         LinearProgressIndicator(Modifier.fillMaxWidth())
     }
     Spacer(Modifier.height(12.dp))
     HintText(
-        "Stay next to the node and leave this screen open. The screen is being kept awake " +
+        "Fique perto do nó e deixe esta tela aberta. A tela fica ligada " +
             "durante a transferência.",
     )
 }

@@ -36,7 +36,7 @@ object SignalReadout {
         return "${radio.lastRssiDbm} dBm · ${MessageSignal.db(radio.lastSnrDb)}"
     }
 
-    /** "1204 received · 9 sent · 3 erros de recepção", or null without counters. */
+    /** "1204 recebidos · 9 enviados · 3 erros de recepção", or null without counters. */
     fun counters(packets: RadioStats.Packets?): String? {
         packets ?: return null
         val errors = if (packets.receiveErrors == 1L) "1 erro de recepção" else "${packets.receiveErrors} erros de recepção"

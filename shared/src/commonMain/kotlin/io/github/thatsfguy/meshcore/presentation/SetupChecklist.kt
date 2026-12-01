@@ -22,7 +22,7 @@ object SetupChecklist {
 
     const val TITLE = "Configurar o MeshCore BR Alpha"
     const val INTRO = "Este aplicativo se comunica com um rádio MeshCore LoRa por Bluetooth ou USB. Sem um rádio, " +
-        "there is nothing to send messages with — there is no internet fallback, by design."
+        "não há como enviar mensagens — não existe alternativa pela internet, por decisão de projeto."
     const val MODE_QUESTION = "Como você pretende usar o aplicativo?"
     const val MODE_SIMPLE = "Simples: conversas e canais do meu grupo"
     const val MODE_FULL = "Completo: nós, mapa, repetidores e configurações do rádio"
@@ -49,20 +49,20 @@ object SetupChecklist {
             if (connected) "Conectado a ${connectionLabel?.takeIf { it.isNotBlank() } ?: "um rádio"}."
             else "Faça o pareamento por Bluetooth ou conecte um rádio por USB."))
         add(Step(NAME, 2, "Dê um nome a este nó", connected && !nodeName.isNullOrBlank(),
-            "Your name is broadcast in every advert — the whole mesh sees it. " +
-                "Pick something you're happy being known by out there."))
+            "Seu nome vai em todo anúncio — a malha inteira vê. " +
+                "Escolha um nome com o qual você se sinta bem sendo conhecido."))
         add(Step(RADIO, 3, "Coincidir as configurações do rádio", connected && matchingPresets.isNotEmpty(),
-            if (connected && matchingPresets.isNotEmpty()) "Currently on ${matchingPresets.joinToString(", ")}."
+            if (connected && matchingPresets.isNotEmpty()) "Atualmente em ${matchingPresets.joinToString(", ")}."
             else "Todos os nós da malha devem usar a mesma frequência, largura de banda, fator de espalhamento " +
-                "and coding rate. Mismatched, you'll see an empty app rather than an error."))
+                "e taxa de codificação. Se não coincidirem, você verá o app vazio em vez de um erro."))
         if (simple) {
             add(Step(GROUP, 4, "Entre no canal do seu grupo", inAGroup,
-                "Your group talks on its own channel. Scan the channel code someone in the group " +
-                    "shows you, or tap the link they sent."))
+                "Seu grupo conversa num canal próprio. Leia o código do canal que alguém do grupo " +
+                    "mostrar, ou toque no link que enviaram."))
         }
         add(Step(PROTECTS, if (simple) 5 else 4, "Saiba o que este aplicativo protege", false,
-            "Direct messages are end-to-end encrypted. Channels are only obfuscated — AES-ECB " +
-                "with a 2-byte MAC and a key that never changes — so treat a channel as a room " +
+            "Mensagens diretas têm criptografia de ponta a ponta. Canais são apenas ofuscados — AES-ECB " +
+                "com MAC de 2 bytes e uma chave que nunca muda — então trate um canal como uma sala " +
                 "com a porta destrancada, não como uma sala selada."))
     }
 }

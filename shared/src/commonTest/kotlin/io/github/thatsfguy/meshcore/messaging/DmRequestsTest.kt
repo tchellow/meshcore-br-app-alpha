@@ -39,7 +39,7 @@ class DmRequestsTest {
         var saved = 0
         dm.onStateChanged = { saved++ }
         val msg = dm.ask(2, "Bob", now)
-        assertEquals("Asked Bob. You can message them once they accept.", msg)
+        assertEquals("Pedido enviado a Bob. Você poderá enviar mensagens quando aceitarem.", msg)
         assertEquals(DmRequest.request("Bob", me), r.posts.single().second)
         assertTrue(dm.outstandingRaw.startsWith("bob="), dm.outstandingRaw)
         assertTrue(saved > 0)
@@ -54,7 +54,7 @@ class DmRequestsTest {
         assertNull(dm.onChannelPost("Bob", accept, now))
         assertTrue(r.added.isEmpty())
         dm.ask(2, "Bob", now)
-        assertEquals("Bob accepted. You can message each other directly.", dm.onChannelPost("Bob", accept, now))
+        assertEquals("Bob aceitou. Agora vocês podem trocar mensagens diretas.", dm.onChannelPost("Bob", accept, now))
         assertEquals(listOf(bob to "Bob"), r.added)
         assertFalse(dm.outstandingRaw.contains("bob"), "answered, so no longer outstanding")
     }
@@ -66,7 +66,7 @@ class DmRequestsTest {
         val request = DmRequest.request("Bob", "33".repeat(32))!!
         assertEquals("33".repeat(32), dm.pendingAsker(request, "Amy", outgoing = false, receivedAtMs = now * 1000))
         val msg = dm.accept(2, "Amy", "33".repeat(32), now + 5)
-        assertEquals("Amy adicionado. You can message each other directly.", msg)
+        assertEquals("Amy adicionado. Agora vocês podem trocar mensagens diretas.", msg)
         assertEquals(DmRequest.accept("Amy", "33".repeat(32), me), r.posts.single().second)
         assertNull(dm.pendingAsker(request, "Amy", outgoing = false, receivedAtMs = now * 1000), "answered requests lose their buttons")
     }
@@ -75,7 +75,7 @@ class DmRequestsTest {
     fun aFailedAddPostsNoAccept() = runTest {
         val r = FakeRadio(me, "Bob", addOk = false)
         val msg = DmRequests(r).accept(2, "Amy", "33".repeat(32), now)
-        assertTrue(msg.startsWith("Couldn't add Amy"))
+        assertTrue(msg.startsWith("Não foi possível adicionar Amy"))
         assertTrue(r.posts.isEmpty(), "an accept without the contact would mislead them")
     }
 
@@ -121,7 +121,7 @@ class DmRequestsTest {
         // Before: an unsolicited accept added no one (see above). After the
         // code was shown, an answer from whoever scanned it adds them.
         val accept = DmRequest.accept("Rob", me, bob)!!
-        assertEquals("Bob accepted. You can message each other directly.", dm.onChannelPost("Bob", accept, now))
+        assertEquals("Bob aceitou. Agora vocês podem trocar mensagens diretas.", dm.onChannelPost("Bob", accept, now))
         assertEquals(listOf(bob to "Bob"), r.added)
     }
 
@@ -157,9 +157,9 @@ class DmRequestsTest {
     fun answeringAgainPostsTheAcceptWithoutReAddingThem() = runTest {
         val r = FakeRadio(me, "Bob")
         val dm = DmRequests(r)
-        assertEquals("Amy adicionado. You can message each other directly.", dm.accept(2, "Amy", amy, now))
+        assertEquals("Amy adicionado. Agora vocês podem trocar mensagens diretas.", dm.accept(2, "Amy", amy, now))
         val second = dm.accept(2, "Amy", amy, now + 600)
-        assertEquals("Answered Amy again. You can message each other directly.", second)
+        assertEquals("Amy respondido de novo. Agora vocês podem trocar mensagens diretas.", second)
         assertEquals(1, r.added.size, "re-adding would reset the route and name the radio learned")
         assertEquals(listOf(DmRequest.accept("Amy", amy, me), DmRequest.accept("Amy", amy, me)), r.posts.map { it.second })
     }
@@ -179,7 +179,7 @@ class DmRequestsTest {
         val dm = DmRequests(r)
         dm.ask(2, "Bob", now)
         val accept = DmRequest.accept("Rob", me, bob)!!
-        assertEquals("Bob accepted. You can message each other directly.", dm.onChannelPost("Bob", accept, now))
+        assertEquals("Bob aceitou. Agora vocês podem trocar mensagens diretas.", dm.onChannelPost("Bob", accept, now))
         assertTrue(r.added.isEmpty())
         assertFalse(dm.outstandingRaw.contains("bob"))
     }

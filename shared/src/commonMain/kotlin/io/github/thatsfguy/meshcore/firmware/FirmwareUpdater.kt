@@ -971,9 +971,9 @@ object Recovery {
             "try again."
 
     const val NO_DFU_SERVICE =
-        "Este rádio não permite atualização sem fio. O firmware complementar deve ser v1.15 ou mais recente " +
-            "is needed, and only nRF52 boards support it — ESP32 boards update over USB or " +
-            "their own WiFi hotspot."
+        "Este rádio não permite atualização sem fio. É preciso firmware companion v1.15 ou mais recente, " +
+            "e só placas nRF52 suportam — placas ESP32 são atualizadas por USB ou " +
+            "pelo próprio ponto de acesso WiFi."
 
     /**
      * What is true of a stock Adafruit bootloader once the start step has

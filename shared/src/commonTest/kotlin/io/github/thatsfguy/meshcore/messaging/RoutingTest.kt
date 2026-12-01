@@ -116,7 +116,7 @@ class RoutingTest {
         val r = FakeRadio(trace = TraceResult(1, 0, 1, 2, listOf("aaaa"), listOf(6.5, -1.0)))
         var t = 1_000L
         val line = Routing(r).ping(al, 2, listOf(al)) { t.also { t += 120 } }
-        assertTrue(line.startsWith("Reached directly in 120 ms."), line)
+        assertTrue(line.startsWith("Alcançado diretamente em 120 ms."), line)
         assertEquals(2, r.tracedWidth)
         assertTrue("⚠" !in line)
     }
@@ -125,7 +125,7 @@ class RoutingTest {
     fun aPingWarnsWhenAnotherNodeSharesTheHash() = runTest {
         val r = FakeRadio(trace = TraceResult(1, 0, 1, 2, listOf("aaaa"), listOf(6.5, -1.0)))
         val line = Routing(r).ping(al, 2, listOf(al, "aaaa" + "bb".repeat(30))) { 0 }
-        assertTrue("1 other known nó compartilha este hash de salto" in line, line)
+        assertTrue("1 outro nó conhecido compartilha este hash de salto" in line, line)
     }
 
     @Test

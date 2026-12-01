@@ -426,7 +426,7 @@ private fun NicknameDialog(
         text = {
             Column {
                 Text(
-                    "Shown only on this phone, in place of \"$subject\". " +
+                    "Aparece só neste celular, no lugar de \"$subject\". " +
                         "Nada é enviado ao rádio ou à rede Mesh.",
                     style = MaterialTheme.typography.bodySmall,
                 )

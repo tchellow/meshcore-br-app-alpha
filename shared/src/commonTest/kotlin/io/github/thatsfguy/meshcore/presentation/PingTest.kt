@@ -157,7 +157,7 @@ class PingTest {
         assertTrue("840 ms" in text, text)
         assertTrue("12 dB" in text, text)
         assertTrue("-5.5 dB" in text, text)
-        assertTrue("2 other known nós compartilham" in text, text)
+        assertTrue("2 outros nós conhecidos compartilham" in text, text)
         // And not when there is none.
         assertTrue("share" !in Ping.describe(Outcome.Reached(12.0, -5.5, 840)))
     }

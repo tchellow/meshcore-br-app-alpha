@@ -162,7 +162,7 @@ object RepeaterSignals {
                 signals.relayed < MIN_RELAYS -> {}
                 signals.relayAmbiguous -> add("o hash da rota é compartilhado, então não é possível atribuir o mérito aos repetidores")
                 else -> add(
-                    "relayed ${signals.relayed} message${if (signals.relayed == 1) "" else "s"} you received",
+                    "retransmitiu ${signals.relayed} mensage${if (signals.relayed == 1) "m" else "ns"} que você recebeu",
                 )
             }
         }

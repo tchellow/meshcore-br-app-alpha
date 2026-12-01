@@ -152,11 +152,11 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
             "recebidos, consultados a cada 2 segundos sem consumir tempo de transmissão.",
         "Permite testar um repetidor ou servidor de sala pela tela de detalhes, verificando a conexão direta e o " +
             "sinal em cada sentido.",
-        "Relayed message bubbles say \"last hop\", since that SNR is the last repeater's, " +
+        "Balões de mensagens retransmitidas dizem \"último salto\", pois esse SNR é o do último repetidor, " +
             "e não o do remetente. Mensagens de canal na fila mantêm seu SNR.",
         "Repetidores detectados mostram a distância, a lista é ordenada do mais próximo ao mais distante, e a seção de nós ouvidos " +
             "segue essa ordenação.",
-        "Names longos de canais permanecem em uma única linha na barra superior, em vez de exibir apenas \"#\".",
+        "Nomes longos de canais permanecem em uma única linha na barra superior, em vez de exibir apenas \"#\".",
     ),
     "0.10.15" to listOf(
         "A telemetria consulta primeiro, sem fazer login, evitando o envio da senha salva a cada tentativa. " +
@@ -440,11 +440,11 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
         "Um nó sem localização não aparece mais no Golfo da Guiné. Ao abrir as informações de um nó, " +
             "podia ser exibido \"Position 0.00000, 0.00000\" with \"Distance away: Unknown\" " +
             "logo abaixo — duas informações contraditórias na mesma tela.",
-        "As coordenadas são transmitidas como int32 em mic graus, portanto \"unset\" is not always exactly " +
+        "As coordenadas são transmitidas como int32 em mic graus, portanto \"não definido\" nem sempre é exatamente " +
             "zero: uma localização parcial ou inválida chega como algumas unidades brutas, a poucos metros " +
             "da Ilha Nula e igualmente fictícia. Qualquer coordenada a aproximadamente 111 m de 0, 0 " +
             "agora é considerada não definida durante a leitura do quadro e nunca se torna uma localização.",
-        "Agora, essa regra está centralizada em um único lugar. \"Is this a real position\" estava repetida diretamente no código " +
+        "Agora, essa regra está centralizada em um único lugar. \"Esta posição é real?\" estava repetida diretamente no código " +
             "oito vezes, e a implementação menos confiável era a usada na tela de contatos — por isso " +
             "o mapa ocultava corretamente esse nó, enquanto a tela de contatos o posicionava no Equador.",
         "O Equador continua sendo um lugar real: um nó realmente localizado na latitude 0 ou no meridiano de Greenwich " +

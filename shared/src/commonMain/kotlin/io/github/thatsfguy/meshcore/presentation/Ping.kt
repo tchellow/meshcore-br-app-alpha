@@ -110,19 +110,19 @@ object Ping {
     /** One line for the screen. */
     fun describe(outcome: Outcome, sharedWith: Int = 0): String = when (outcome) {
         is Outcome.Reached -> buildString {
-            append("Reached directly in ${outcome.roundTripMs} ms. ")
+            append("Alcançado diretamente em ${outcome.roundTripMs} ms. ")
             append("Ele recebeu seu sinal com ${snr(outcome.heardUsDb)}; ")
             append("você recebeu o sinal dele com ${snr(outcome.weHeardDb)}.")
             if (sharedWith > 0) {
-                append(" ⚠ $sharedWith other known ")
-                append(if (sharedWith == 1) "nó compartilha" else "nós compartilham")
-                append(" este hash de salto, então a resposta pode ter vindo de ")
-                append(if (sharedWith == 1) "it" else "um deles")
+                append(" ⚠ $sharedWith outro${if (sharedWith == 1) "" else "s"} ")
+                append(if (sharedWith == 1) "nó conhecido compartilha" else "nós conhecidos compartilham")
+                append(" este hash de salto, então a resposta pode ter vindo ")
+                append(if (sharedWith == 1) "dele" else "de um deles")
                 append(".")
             }
         }
         Outcome.NoReply ->
-            "Sem resposta. It did not hear you, or you did not hear it, this time — " +
+            "Sem resposta. Desta vez ele não ouviu você, ou você não o ouviu — " +
                 "o ping alcança apenas repetidores ao alcance direto, e uma tentativa sem resposta não " +
                 "prova que o nó está inativo."
         is Outcome.CannotSend -> outcome.reason

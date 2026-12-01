@@ -55,9 +55,9 @@ object NodeSettings {
         RadioPresets.matching(freqKhz, bwHz, sf, cr).singleOrNull()?.name
 
     fun shareCaption(region: String?): String = if (region.isNullOrBlank()) {
-        "Frequência, bandwidth, SF, CR and hop-hash width; no region. Not Potência de transmissão — that is the scanner's legal limit."
+        "Frequência, largura de banda, SF, CR e largura do hash de salto; sem região. A potência de transmissão não vai junto — ela é o limite legal de quem lê o código."
     } else {
-        "Frequência, bandwidth, SF, CR, hop-hash width and region #$region. Not Potência de transmissão — that is the scanner's legal limit."
+        "Frequência, largura de banda, SF, CR, largura do hash de salto e região #$region. A potência de transmissão não vai junto — ela é o limite legal de quem lê o código."
     }
 
     /**
@@ -97,7 +97,7 @@ object NodeSettings {
             magnitude < 60 -> "$magnitude s"
             magnitude < 3600 -> "${magnitude / 60} min ${magnitude % 60} s"
             magnitude < 86_400 -> "${magnitude / 3600} h ${(magnitude % 3600) / 60} min"
-            else -> "${magnitude / 86_400} days"
+            else -> "${magnitude / 86_400} dias"
         }
         return if (seconds > 0) "$amount (rádio adiantado)" else "$amount (rádio atrasado)"
     }

@@ -154,8 +154,8 @@ object HeardVia {
         val width = hashWidth.coerceIn(1, 4)
         val routed = route?.takeIf { it.isNotEmpty() && it.length % (width * 2) == 0 }
         return when {
-            routed != null -> "Arrived via ${routed.length / (width * 2)} repeater(s), " +
-                "listed in the order it travelled."
+            routed != null -> "Chegou por ${routed.length / (width * 2)} repetidor(es), " +
+                "listados na ordem do percurso."
             // ROUTED IS NOT DIRECT, and it is not flood either. A
             // path_len of 0xFF on an ARRIVAL means the packet came down
             // a stored route, which consumes the path as it travels and
@@ -163,13 +163,13 @@ object HeardVia {
             // Folding that in with 0 would put "no repeater in between"
             // under a message that may have crossed six.
             hops != null && hops < 0 ->
-                "Sent along a route the sender already had, so the radio recorded no hop " +
-                    "count. How many repeaters carried this isn't known."
-            hops == 0 -> "Flooded, and reached este rádio directly — no repeater in between."
+                "Veio por uma rota que o remetente já tinha, então o rádio não registrou a contagem " +
+                    "de saltos. Não se sabe quantos repetidores a levaram."
+            hops == 0 -> "Enviada por flood e chegou direto a este rádio — sem repetidor no meio."
             hops != null && hops > 0 ->
-                "Flooded across $hops hop(s), but which repeaters carried it isn't known — " +
-                    "the message frame states a count only."
-            else -> "How this arrived isn't known."
+                "Enviada por flood em $hops salto(s), mas não se sabe quais repetidores a levaram — " +
+                    "o quadro da mensagem informa só a contagem."
+            else -> "Não se sabe como esta mensagem chegou."
         }
     }
 }

@@ -59,7 +59,7 @@ class NodeSettingsTest {
         assertEquals("2 min 5 s (rádio atrasado)", NodeSettings.formatDrift(-125))
         assertEquals("3 h 1 min (rádio adiantado)", NodeSettings.formatDrift(3 * 3600 + 61))
         // A radio that lost its clock on power-cycle reads as 1970.
-        assertEquals("20410 days (rádio atrasado)", NodeSettings.formatDrift(-1_763_481_600L))
+        assertEquals("20410 dias (rádio atrasado)", NodeSettings.formatDrift(-1_763_481_600L))
         assertTrue(NodeSettings.isDriftLarge(31) && NodeSettings.isDriftLarge(-31))
         assertTrue(!NodeSettings.isDriftLarge(30))
     }

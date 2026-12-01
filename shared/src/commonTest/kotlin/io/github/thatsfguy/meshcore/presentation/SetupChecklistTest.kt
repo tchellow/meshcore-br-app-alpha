@@ -23,7 +23,7 @@ class SetupChecklistTest {
         val s = steps(connected = false)
         assertFalse(s.any { it.done })
         assertTrue(s.first().detail.startsWith("Faça o pareamento"))
-        assertTrue("Currently on" !in s[2].detail, "a disconnected radio's stale values claim no preset")
+        assertTrue("Atualmente em" !in s[2].detail, "a disconnected radio's stale values claim no preset")
     }
 
     @Test
@@ -31,7 +31,7 @@ class SetupChecklistTest {
         val s = steps()
         assertEquals("Conectado a MeshCore-Blue.", s[0].detail)
         assertTrue(s[1].done && s[2].done)
-        assertEquals("Currently on USA/Canada.", s[2].detail)
+        assertEquals("Atualmente em USA/Canada.", s[2].detail)
         assertFalse(steps(presets = emptyList())[2].done)
         assertFalse(steps(name = " ")[1].done)
         assertFalse(s.last().done, "what the app protects is read, never ticked")

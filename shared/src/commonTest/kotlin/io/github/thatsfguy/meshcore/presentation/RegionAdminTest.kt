@@ -216,8 +216,8 @@ class RegionAdminTest {
     fun theLimitIsDescribedAsTheFirmwareAppliesIt() {
         // Dropped when hops already taken >= limit: 3 relays what came
         // through at most 2 repeaters.
-        assertEquals("Retransmitido somente quando tiver passado por 2 repeaters or fewer.", RegionAdmin.describeNearby(3))
-        assertEquals("Retransmitido somente quando tiver passado por 1 repeater or fewer.", RegionAdmin.describeNearby(2))
+        assertEquals("Retransmitido somente quando tiver passado por 2 repetidores ou menos.", RegionAdmin.describeNearby(3))
+        assertEquals("Retransmitido somente quando tiver passado por 1 repetidor ou menos.", RegionAdmin.describeNearby(2))
         assertEquals("Retransmitido somente quando recebido diretamente do remetente.", RegionAdmin.describeNearby(1))
     }
 }
