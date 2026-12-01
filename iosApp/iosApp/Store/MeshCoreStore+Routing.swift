@@ -58,7 +58,7 @@ extension MeshCoreStore {
         guard let c = liveContact(keyHex) else { return nil }
         let positioned = allContacts.map {
             PathGeometry.PositionedContact(keyHex: $0.publicKeyHex, name: $0.name,
-                                           latitude: $0.latitude, longitude: $0.longitude)
+                                           latitude: $0.latitude, longitude: $0.longitude, type: nil)
         }
         let view = try? await Routing.companion.over(engine: engine).traceView(contact: c, meshWidth: meshWidth, contacts: positioned)
         diag.log("Routing", "trace \(keyHex.prefix(12)): \(view?.lines.first ?? "nothing")")

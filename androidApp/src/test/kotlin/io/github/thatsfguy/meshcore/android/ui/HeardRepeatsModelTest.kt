@@ -145,9 +145,9 @@ class HeardRepeatsModelTest {
     fun `relative ages read the way the node list already reads`() {
         assertEquals("agora mesmo", RelativeTime.ago(0))
         assertEquals("agora mesmo", RelativeTime.ago(59))
-        assertEquals("1 min ago", RelativeTime.ago(60))
-        assertEquals("2 hours ago", RelativeTime.ago(7_200))
-        assertEquals("3 days ago", RelativeTime.ago(3 * 86_400))
+        assertEquals("1 min atrás", RelativeTime.ago(60))
+        assertEquals("2 horas atrás", RelativeTime.ago(7_200))
+        assertEquals("3 dias atrás", RelativeTime.ago(3 * 86_400))
     }
 
     @Test
@@ -158,18 +158,18 @@ class HeardRepeatsModelTest {
         // age rather than a date.
         assertEquals("1 hora atrás", RelativeTime.ago(3_600))
         assertEquals("1 hora atrás", RelativeTime.ago(7_199))
-        assertEquals("1 day ago", RelativeTime.ago(86_400))
-        assertEquals("1 day ago", RelativeTime.ago(2 * 86_400 - 1))
+        assertEquals("1 dia atrás", RelativeTime.ago(86_400))
+        assertEquals("1 dia atrás", RelativeTime.ago(2 * 86_400 - 1))
     }
 
     @Test
     fun `every unit crosses over at the right second`() {
         assertEquals("agora mesmo", RelativeTime.ago(59))
-        assertEquals("1 min ago", RelativeTime.ago(60))
-        assertEquals("59 min ago", RelativeTime.ago(3_599))
+        assertEquals("1 min atrás", RelativeTime.ago(60))
+        assertEquals("59 min atrás", RelativeTime.ago(3_599))
         assertEquals("1 hora atrás", RelativeTime.ago(3_600))
-        assertEquals("23 hours ago", RelativeTime.ago(86_399))
-        assertEquals("1 day ago", RelativeTime.ago(86_400))
+        assertEquals("23 horas atrás", RelativeTime.ago(86_399))
+        assertEquals("1 dia atrás", RelativeTime.ago(86_400))
     }
 
     @Test
@@ -177,7 +177,7 @@ class HeardRepeatsModelTest {
         // A contact imported from a QR and never heard again is aged
         // against a timestamp of 0, which is 56 years of seconds.
         assertEquals("20000 dias atrás", RelativeTime.ago(20_000L * 86_400))
-        assertTrue(RelativeTime.ago(Long.MAX_VALUE / 2).endsWith("days ago"))
+        assertTrue(RelativeTime.ago(Long.MAX_VALUE / 2).endsWith("dias atrás"))
     }
 
     @Test
