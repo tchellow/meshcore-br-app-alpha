@@ -56,10 +56,10 @@ class NodeSettingsTest {
     fun driftReadsInTheLargestSensibleUnitAndSaysWhoIsAhead() {
         assertEquals("Nenhuma diferença; relógios sincronizados", NodeSettings.formatDrift(0))
         assertEquals("45 s (rádio adiantado)", NodeSettings.formatDrift(45))
-        assertEquals("2 min 5 s (radio behind)", NodeSettings.formatDrift(-125))
-        assertEquals("3 h 1 min (radio ahead)", NodeSettings.formatDrift(3 * 3600 + 61))
+        assertEquals("2 min 5 s (rádio atrasado)", NodeSettings.formatDrift(-125))
+        assertEquals("3 h 1 min (rádio adiantado)", NodeSettings.formatDrift(3 * 3600 + 61))
         // A radio that lost its clock on power-cycle reads as 1970.
-        assertEquals("20410 days (radio behind)", NodeSettings.formatDrift(-1_763_481_600L))
+        assertEquals("20410 days (rádio atrasado)", NodeSettings.formatDrift(-1_763_481_600L))
         assertTrue(NodeSettings.isDriftLarge(31) && NodeSettings.isDriftLarge(-31))
         assertTrue(!NodeSettings.isDriftLarge(30))
     }

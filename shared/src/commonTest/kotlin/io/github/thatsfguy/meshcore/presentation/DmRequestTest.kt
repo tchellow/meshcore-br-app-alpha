@@ -162,11 +162,11 @@ class DmRequestTest {
             DmRequest.describe(acc, "Bob", false, "Alice", alice),
         )
         assertEquals(
-            "Bob accepted Alice's request to message privately.",
+            "Bob aceitou o pedido de Alice para trocar mensagens privadas.",
             DmRequest.describe(acc, "Bob", false, "Carol", "c2".repeat(32)),
         )
         assertEquals(
-            "You accepted Alice's request to message privately.",
+            "Você aceitou o pedido de Alice para trocar mensagens privadas.",
             DmRequest.describe(acc, "Bob", true, "Bob", bob),
         )
     }

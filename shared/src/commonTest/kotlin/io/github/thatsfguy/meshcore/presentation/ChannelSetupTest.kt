@@ -85,15 +85,15 @@ class ChannelSetupTest {
 
     @Test
     fun theSubtitleSaysWhoCanReadIt() {
-        assertEquals("Público · qualquer pessoa pode ler", channelSubtitle(ChannelKind.Public, null))
-        assertEquals("Hashtag · qualquer pessoa pode ler · #mi", channelSubtitle(ChannelKind.Hashtag, "mi"))
-        assertEquals("Private · not secure", channelSubtitle(ChannelKind.Private, null))
-        assertEquals("Obfuscated, not secure", channelSubtitle(null, null))
+        assertEquals("Público · qualquer um lê", channelSubtitle(ChannelKind.Public, null))
+        assertEquals("Hashtag · qualquer um lê · #mi", channelSubtitle(ChannelKind.Hashtag, "mi"))
+        assertEquals("Privado · não é seguro", channelSubtitle(ChannelKind.Private, null))
+        assertEquals("Ofuscado, não é seguro", channelSubtitle(null, null))
         // Never "secure" on its own, and short enough for the app bar
         // (about 30 characters fit beside the radio chip on a 384dp phone).
         for (k in listOf(ChannelKind.Public, ChannelKind.Hashtag, ChannelKind.Private, null)) {
             val s = channelSubtitle(k, null)
-            assertTrue(!s.contains("secure") || s.contains("not secure"), s)
+            assertTrue(!s.contains("seguro") || s.contains("não é seguro"), s)
             assertTrue(s.length <= 30, "'$s' is ${s.length} characters")
         }
     }

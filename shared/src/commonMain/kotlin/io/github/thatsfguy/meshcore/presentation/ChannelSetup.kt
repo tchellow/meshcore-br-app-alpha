@@ -83,8 +83,8 @@ fun channelSubtitle(kind: io.github.thatsfguy.meshcore.protocol.ChannelKind?, re
     val head = when (kind) {
         // Short: the app bar has room for about 30 caracteres beside the
         // radio chip, and the longer wording was cut off mid-sentence.
-        io.github.thatsfguy.meshcore.protocol.ChannelKind.Public -> "Público · qualquer pessoa pode ler"
-        io.github.thatsfguy.meshcore.protocol.ChannelKind.Hashtag -> "Hashtag · qualquer pessoa pode ler"
+        io.github.thatsfguy.meshcore.protocol.ChannelKind.Public -> "Público · qualquer um lê"
+        io.github.thatsfguy.meshcore.protocol.ChannelKind.Hashtag -> "Hashtag · qualquer um lê"
         io.github.thatsfguy.meshcore.protocol.ChannelKind.Private -> "Privado · não é seguro"
         null -> "Ofuscado, não é seguro"
     }

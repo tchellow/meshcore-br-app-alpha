@@ -190,7 +190,7 @@ class StaleNodesTest {
             StaleNodes.actionLabel(StaleNodes.sweep(listOf(heard("a", 20)), 14, now)),
         )
         assertEquals(
-            "Remove 2 nodes",
+            "Remover 2 nós",
             StaleNodes.actionLabel(StaleNodes.sweep(listOf(heard("a", 20), heard("b", 20)), 14, now)),
         )
     }
@@ -237,13 +237,13 @@ class StaleNodesTest {
         assertEquals("12 nós removidos.", StaleNodes.outcome(removed = 12, failed = 0))
         assertEquals("1 nó removido.", StaleNodes.outcome(removed = 1, failed = 0))
         assertEquals(
-            "Removed 10; the radio refused 2 nodes.",
+            "10 nós removidos; o rádio não conseguiu remover 2 nós.",
             StaleNodes.outcome(removed = 10, failed = 2),
         )
         assertEquals(
-            "The radio refused to remove 1 node.",
+            "O rádio não conseguiu remover 1 nó.",
             StaleNodes.outcome(removed = 0, failed = 1),
         )
-        assertEquals("Nothing was removed.", StaleNodes.outcome(removed = 0, failed = 0))
+        assertEquals("Nada foi removido.", StaleNodes.outcome(removed = 0, failed = 0))
     }
 }

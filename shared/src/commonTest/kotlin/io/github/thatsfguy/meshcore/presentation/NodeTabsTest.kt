@@ -119,7 +119,7 @@ class NodeTabsTest {
     fun `the list keeps saying what it is hiding`() {
         assertEquals("Ocultando 2 nós não adicionados", NodeTabsModel.hiddenNote(NodeTab.Repeaters, all, hidden = true))
         assertEquals("Ocultando 1 nó não adicionado", NodeTabsModel.hiddenNote(NodeTab.Rooms, all, hidden = true))
-        assertEquals("Hiding nodes not added", NodeTabsModel.hiddenNote(NodeTab.Sensors, all, hidden = true))
+        assertEquals("Ocultando nós não adicionados", NodeTabsModel.hiddenNote(NodeTab.Sensors, all, hidden = true))
         assertEquals(null, NodeTabsModel.hiddenNote(NodeTab.Repeaters, all, hidden = false))
     }
 

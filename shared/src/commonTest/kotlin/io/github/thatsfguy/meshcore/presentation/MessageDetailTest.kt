@@ -35,8 +35,8 @@ class MessageDetailTest {
     fun routedIsNeverCalledDirect() {
         assertEquals("Roteada: o remetente tinha uma rota, mas não foi registrado o número de saltos", MessageDetail.hopsLabel(-1))
         assertEquals("Inundada: recebida diretamente, sem repetidor intermediário", MessageDetail.hopsLabel(0))
-        assertEquals("1 hop", MessageDetail.hopsLabel(1))
-        assertTrue(MessageDetail.arrivalLabel(-1)!!.startsWith("Routed"))
+        assertEquals("1 salto", MessageDetail.hopsLabel(1))
+        assertTrue(MessageDetail.arrivalLabel(-1)!!.startsWith("Roteada"))
         assertNull(MessageDetail.hopsLabel(null))
         assertNull(MessageDetail.copiesLabel(1))
         assertEquals("Delivered 3 times", MessageDetail.copiesLabel(3))
