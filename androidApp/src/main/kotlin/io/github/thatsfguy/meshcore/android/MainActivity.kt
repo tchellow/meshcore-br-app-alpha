@@ -235,7 +235,7 @@ private fun AppShell(
         }
     }
     val tabs = listOf(
-        Tab("home", "Meu nó") { Icon(Icons.Filled.Home, contentDescription = "Meu nó") },
+        Tab("home", "Dashboard") { Icon(Icons.Filled.Home, contentDescription = "Dashboard") },
         Tab("chats", "Conversas", unreadBadge) { Icon(Icons.Filled.Email, contentDescription = "Conversas") },
         Tab("nodes", "Nós") { Icon(Icons.Filled.Person, contentDescription = "Nós") },
         Tab("map", "Mapa") { Icon(Icons.Filled.LocationOn, contentDescription = "Mapa") },
@@ -293,7 +293,7 @@ private fun AppShell(
                                     maxLines = 1,
                                     softWrap = false,
                                     style = MaterialTheme.typography.labelSmall,
-                                    fontSize = 11.sp,
+                                    fontSize = if (tab.route == "home") 9.sp else 11.sp,
                                 )
                             },
                             colors = NavigationBarItemDefaults.colors(

@@ -318,6 +318,137 @@ class MeshCoreEngineTest {
     }
 
     @Test
+    fun localCliRequiresNegotiatedProtocolAndUsesOfficialFrame() = runTest {
+        val radio = FakeRadio()
+        val diagnostics = mutableListOf<String>()
+        radio.responder = { frame ->
+            when (frame[0].toInt() and 0xff) {
+                Codes.CMD_DEVICE_QUERY -> listOf(deviceInfoFrame().also { it[1] = 14 })
+                Codes.CMD_RUN_CLI_COMMAND -> listOf(byteArrayOf(29) + "secret reply".encodeToByteArray())
+                else -> standardResponder(radio)(frame)
+            }
+        }
+        val engine = MeshCoreEngine(backgroundScope, crypto, { now }, log = { diagnostics.add(it) })
+        assertIs<LocalCliResult.Disconnected>(engine.runLocalCli("ver"))
+        engine.attach(radio)
+        radio.connect()
+        engine.awaitReady()
+        val result = engine.runLocalCli("set prv.key secret")
+        assertEquals("secret reply", assertIs<LocalCliResult.Reply>(result).text)
+        assertContentEquals(byteArrayOf(66) + "set prv.key secret".encodeToByteArray(), radio.sentFrames.last { it[0] == 66.toByte() })
+        assertTrue(diagnostics.none { it.contains("secret") || it.contains("prv.key") })
+        radio.disconnect()
+        yield()
+        assertIs<LocalCliResult.Disconnected>(engine.runLocalCli("ver"))
+    }
+
+    @Test
+    fun localCliRefusesOldFirmwareAndHandlesRadioError() = runTest {
+        val radio = FakeRadio()
+        radio.responder = standardResponder(radio)
+        val engine = MeshCoreEngine(backgroundScope, crypto, { now })
+        engine.attach(radio)
+        radio.connect()
+        engine.awaitReady()
+        assertIs<LocalCliResult.Unsupported>(engine.runLocalCli("ver"))
+        assertTrue(radio.sentFrames.none { it[0] == 66.toByte() })
+        val newerRadio = FakeRadio()
+        newerRadio.responder = { frame ->
+            when (frame[0].toInt() and 0xff) {
+                Codes.CMD_DEVICE_QUERY -> listOf(deviceInfoFrame().also { it[1] = 14 })
+                Codes.CMD_RUN_CLI_COMMAND -> listOf(byteArrayOf(1, 1))
+                else -> standardResponder(newerRadio)(frame)
+            }
+        }
+        val newerEngine = MeshCoreEngine(backgroundScope, crypto, { now })
+        newerEngine.attach(newerRadio)
+        newerRadio.connect()
+        newerEngine.awaitReady()
+        assertEquals(1, assertIs<LocalCliResult.RadioError>(newerEngine.runLocalCli("ver")).code)
+    }
+
+    @Test
+    fun localCliSerializesCommandsAndQuarantinesLateRepliesAfterTimeout() = runTest {
+        val radio = FakeRadio()
+        radio.responder = { frame ->
+            when (frame[0].toInt() and 0xff) {
+                Codes.CMD_DEVICE_QUERY -> listOf(deviceInfoFrame().also { it[1] = 14 })
+                Codes.CMD_RUN_CLI_COMMAND -> emptyList()
+                else -> standardResponder(radio)(frame)
+            }
+        }
+        val engine = MeshCoreEngine(backgroundScope, crypto, { now })
+        engine.attach(radio)
+        radio.connect()
+        engine.awaitReady()
+        val first = async { engine.runLocalCli("ver") }
+        yield()
+        val second = async { engine.runLocalCli("board") }
+        yield()
+        advanceTimeBy(6_001)
+        assertIs<LocalCliResult.TimedOut>(first.await())
+        assertIs<LocalCliResult.ReconnectRequired>(second.await())
+        radio.push(byteArrayOf(29) + "late".encodeToByteArray())
+        yield()
+        assertIs<LocalCliResult.ReconnectRequired>(engine.runLocalCli("board"))
+        assertEquals(1, radio.sentFrames.count { it[0] == 66.toByte() })
+    }
+
+    @Test
+    fun localCliConcurrentRequestsReceiveTheirOwnReplies() = runTest {
+        val radio = FakeRadio()
+        radio.responder = { frame ->
+            when (frame[0].toInt() and 0xff) {
+                Codes.CMD_DEVICE_QUERY -> listOf(deviceInfoFrame().also { it[1] = 14 })
+                Codes.CMD_RUN_CLI_COMMAND -> emptyList()
+                Codes.CMD_GET_AUTO_ADD_CONFIG -> listOf(byteArrayOf(Codes.RESP_CODE_AUTO_ADD_CONFIG.toByte(), 0))
+                else -> standardResponder(radio)(frame)
+            }
+        }
+        val engine = MeshCoreEngine(backgroundScope, crypto, { now })
+        engine.attach(radio)
+        radio.connect()
+        engine.awaitReady()
+        repeat(50) { yield() }
+        val first = async { engine.runLocalCli("ver") }
+        repeat(50) { yield() }
+        val second = async { engine.runLocalCli("board") }
+        repeat(50) { yield() }
+        assertEquals(1, radio.sentFrames.count { it[0] == 66.toByte() })
+        radio.push(byteArrayOf(29) + "first".encodeToByteArray())
+        assertEquals("first", assertIs<LocalCliResult.Reply>(first.await()).text)
+        repeat(50) { yield() }
+        assertEquals(2, radio.sentFrames.count { it[0] == 66.toByte() })
+        radio.push(byteArrayOf(29) + "second".encodeToByteArray())
+        assertEquals("second", assertIs<LocalCliResult.Reply>(second.await()).text)
+    }
+
+    @Test
+    fun localCliDoesNotReportReplyAfterDisconnect() = runTest {
+        val radio = FakeRadio()
+        radio.responder = { frame ->
+            when (frame[0].toInt() and 0xff) {
+                Codes.CMD_DEVICE_QUERY -> listOf(deviceInfoFrame().also { it[1] = 14 })
+                Codes.CMD_RUN_CLI_COMMAND -> emptyList()
+                Codes.CMD_GET_AUTO_ADD_CONFIG -> listOf(byteArrayOf(Codes.RESP_CODE_AUTO_ADD_CONFIG.toByte(), 0))
+                else -> standardResponder(radio)(frame)
+            }
+        }
+        val engine = MeshCoreEngine(backgroundScope, crypto, { now })
+        engine.attach(radio)
+        radio.connect()
+        engine.awaitReady()
+        repeat(50) { yield() }
+        val result = async { engine.runLocalCli("ver") }
+        repeat(50) { yield() }
+        assertEquals(1, radio.sentFrames.count { it[0] == 66.toByte() })
+        radio.disconnect()
+        yield()
+        radio.push(byteArrayOf(29) + "late".encodeToByteArray())
+        assertIs<LocalCliResult.Disconnected>(result.await())
+    }
+
+    @Test
     fun sendDirectMessageReturnsAckHash() = runTest {
         val radio = FakeRadio()
         radio.responder = standardResponder(radio)

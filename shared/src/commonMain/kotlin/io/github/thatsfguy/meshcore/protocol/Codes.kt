@@ -58,6 +58,7 @@ object Codes {
      *  companion_radio/MyMesh.cpp:1940-1966. */
     const val CMD_SET_DEFAULT_FLOOD_SCOPE = 63
     const val CMD_GET_DEFAULT_FLOOD_SCOPE = 64
+    const val CMD_RUN_CLI_COMMAND = 66
 
     // Text message types
     const val TXT_TYPE_PLAIN = 0
@@ -88,6 +89,7 @@ object Codes {
     const val RESP_CODE_CHANNEL_DATA_RECV = 27
     /** `[28]` alone = no default; else `[28][name cstr(31)][key x16]`. */
     const val RESP_CODE_DEFAULT_FLOOD_SCOPE = 28
+    const val RESP_CODE_CLI_REPLY = 29
 
     const val STATS_TYPE_CORE = 0
     const val STATS_TYPE_RADIO = 1

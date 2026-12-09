@@ -487,7 +487,9 @@ fun RemoteSettingsForm(
             fetch = ::fetch,
             saveEnabled = isAdmin && (
                 !values[CliFormFields.PASSWORD_NEW].isNullOrBlank() ||
-                    !values[CliFormFields.GUEST_PASSWORD_NEW].isNullOrBlank()
+                    !values[CliFormFields.GUEST_PASSWORD_NEW].isNullOrBlank() ||
+                    (AndroidCliHelpCatalog.supportsReadOnlyPassword(role) &&
+                        !values[AndroidCliHelpCatalog.RO_PASSWORD_FIELD].isNullOrBlank())
                 ),
             buildSaves = {
                 buildList {
@@ -495,12 +497,16 @@ fun RemoteSettingsForm(
                         ?.let { add("password $it") }
                     values[CliFormFields.GUEST_PASSWORD_NEW]?.trim()?.takeIf { it.isNotEmpty() }
                         ?.let { add("set guest.password $it") }
+                    AndroidCliHelpCatalog
+                        .readOnlyPasswordCommand(role, values[AndroidCliHelpCatalog.RO_PASSWORD_FIELD])
+                        ?.let { add(it) }
                 }
             },
             send = ::send,
             clearDirty = {
                 values.remove(CliFormFields.PASSWORD_NEW)
                 values.remove(CliFormFields.GUEST_PASSWORD_NEW)
+                values.remove(AndroidCliHelpCatalog.RO_PASSWORD_FIELD)
             },
         ) {
             if (role == NodeRole.Room) {
@@ -517,7 +523,15 @@ fun RemoteSettingsForm(
             SettingsTextField(
                 "Nova senha de convidado", values[CliFormFields.GUEST_PASSWORD_NEW].orEmpty(), sensitive = true,
             ) { values[CliFormFields.GUEST_PASSWORD_NEW] = it }
-            HintText("As senhas nunca são recuperadas do nó e não são incluídas nos registros.")
+            if (AndroidCliHelpCatalog.supportsReadOnlyPassword(role)) {
+                SettingsTextField(
+                    "Nova senha somente leitura",
+                    values[AndroidCliHelpCatalog.RO_PASSWORD_FIELD].orEmpty(),
+                    sensitive = true,
+                ) { values[AndroidCliHelpCatalog.RO_PASSWORD_FIELD] = it }
+                HintText("O login com essa senha não cria uma entrada permanente na ACL e termina ao reiniciar o nó.")
+            }
+            HintText("Este formulário não consulta as senhas; os comandos enviados são redigidos nos registros.")
         }
 
         RemoteSection(

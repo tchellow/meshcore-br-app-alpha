@@ -68,6 +68,15 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Engine lifecycle, layered above the raw transport state. */
 enum class EngineState { Detached, Connecting, Handshaking, Ready }
 
+sealed class LocalCliResult {
+    data class Reply(val text: String) : LocalCliResult()
+    data class RadioError(val code: Int?) : LocalCliResult()
+    object Disconnected : LocalCliResult()
+    object Unsupported : LocalCliResult()
+    object TimedOut : LocalCliResult()
+    object ReconnectRequired : LocalCliResult()
+}
+
 /** Último pacote recebido diretamente pelo rádio, com métricas do último salto. */
 data class LastRxPacket(
     val payloadType: Int,
@@ -448,6 +457,8 @@ class MeshCoreEngine(
     private var rxJob: Job? = null
     private var stateJob: Job? = null
     private val commandMutex = Mutex()
+    @kotlin.concurrent.Volatile
+    private var localCliUncertain = false
 
     /** One CLI exchange at a time; see [sendCliAndAwaitReply]. */
     private val cliMutex = Mutex()
@@ -528,6 +539,7 @@ class MeshCoreEngine(
      */
     fun attach(t: Transport) {
         detach()
+        localCliUncertain = false
         transport = t
         _plaintextLink.value = t.isPlaintextLink
         _state.value = EngineState.Connecting
@@ -586,6 +598,7 @@ class MeshCoreEngine(
 
     private fun launchHandshake() = scope.launch {
         _state.value = EngineState.Handshaking
+        _deviceInfo.value = null
         try {
             // APP_START → SELF_INFO is the session handshake; retry a few
             // times (radio may still be booting its BLE stack).
@@ -670,6 +683,46 @@ class MeshCoreEngine(
         logFrame("TX", frame)
         t.send(frame)
         true
+    }
+
+    /**
+     * The companion CLI reply has no request id. After timeout or cancellation
+     * a late reply could match another command, so require a fresh attachment.
+     */
+    suspend fun runLocalCli(command: String): LocalCliResult {
+        val frame = Frames.runLocalCli(command)
+        return commandMutex.withLock {
+            val t = transport
+            if (t == null || _state.value != EngineState.Ready || t.state.value != TransportState.Connected) {
+                return@withLock LocalCliResult.Disconnected
+            }
+            if ((_deviceInfo.value?.firmwareVerCode ?: 0) < 14) return@withLock LocalCliResult.Unsupported
+            if (localCliUncertain) return@withLock LocalCliResult.ReconnectRequired
+            var completed = false
+            try {
+                val response = coroutineScope {
+                    val waiter = async(start = CoroutineStart.UNDISPATCHED) {
+                        withTimeoutOrNull(DEFAULT_TIMEOUT_MS) {
+                            _events.first { it is DeviceEvent.LocalCliReply || it is DeviceEvent.Err }
+                        }
+                    }
+                    logFrame("TX", frame)
+                    t.send(frame)
+                    waiter.await()
+                }
+                if (transport !== t || _state.value != EngineState.Ready || t.state.value != TransportState.Connected) {
+                    return@withLock LocalCliResult.Disconnected
+                }
+                completed = response != null
+                when (response) {
+                    is DeviceEvent.LocalCliReply -> LocalCliResult.Reply(response.text)
+                    is DeviceEvent.Err -> LocalCliResult.RadioError(response.errorCode)
+                    else -> LocalCliResult.TimedOut
+                }
+            } finally {
+                if (!completed) localCliUncertain = true
+            }
+        }
     }
 
     /**

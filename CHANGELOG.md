@@ -11,6 +11,43 @@ Every entry describes what is in **that tagged build**. A feature that landed af
 belongs in the next section, not this one — 0.3.0 was once credited with four features that
 shipped after it, which misled nobody so much as the author, three months later.
 
+## 0.12.2
+
+**Dashboard**
+- A página Meu nó agora se chama Dashboard, com previsão do tempo acima da bateria e rede
+  e cards de Nós e Chats com a mesma altura.
+- O console do rádio local envia comandos pelo protocolo Companion 14 ou superior
+  (firmware oficial 1.18.0+), mostra respostas e protege comandos sensíveis; não é um
+  console de repetidora. Após uma resposta não recebida, é necessário reconectar.
+
+**Tráfego**
+- O último pacote recebido mantém seus detalhes e mostra um gráfico das medições RSSI/SNR
+  dos últimos 60 segundos e, quando possível, um mapa dos saltos registrados em pacotes
+  inundados. As setas animadas ligam apenas saltos adjacentes localizados; lacunas permanecem.
+- O gráfico avança a cada segundo, mostra mínimos e máximos e identifica a linha de base
+  como ausência de pacote RX, não como medição de 0 dBm ou 0 dB.
+- O último pacote enviado aparece em um card próprio. O sinal e o trajeto efetivo são
+  indicados como indisponíveis, pois o registro de transmissão não os informa.
+
+**Compatibilidade com o firmware MeshCore 1.9.0**
+- A ajuda do console administrativo agora inclui `get/set advert.loc` e os comandos GPS
+  comuns (`gps`, `gps once`, `gps period`, `gps fix`, `gps setloc`) para repetidoras,
+  servidores de sala e sensores com GPS; inclui também `gps guard` quando o firmware o compila.
+  O firmware ainda mantém `gps advert` por compatibilidade.
+- As configurações administrativas agora permitem definir `ro.password` em repetidoras e
+  sensores por um campo mascarado e somente de gravação. O login do app continua usando a
+  permissão que o próprio nó informa.
+- O firmware adiciona `adc.multiplier`, `ble.name` e `buzzer` à CLI local do companion;
+  o console do app só fica disponível em rádios que informam protocolo 14 ou superior.
+- Os demais recursos de placa, Wi-Fi, rádio, GPS, sensores, telas e LEDs são executados pelo
+  firmware, não pelo aplicativo.
+- O app ainda consulta telemetria sob demanda; não cria assinaturas de telemetria push nem
+  oferece descoberta de rádios por mDNS. A conexão TCP continua configurada manualmente.
+
+**Limitações de validação**
+- As alterações desta versão não foram testadas com rádio real. O console local, os trajetos
+  animados e o gráfico com tráfego recebido ainda precisam de validação em hardware.
+
 ## 0.12.1
 
 **Correções**

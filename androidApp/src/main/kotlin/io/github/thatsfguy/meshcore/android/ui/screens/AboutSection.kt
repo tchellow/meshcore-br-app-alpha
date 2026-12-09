@@ -94,6 +94,27 @@ fun AboutSection(vm: MeshCoreViewModel) {
  * is a changelog you can't read in the field.
  */
 private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
+    "0.12.2" to listOf(
+        "Meu nó agora é Dashboard: previsão acima de bateria e rede, e cards de Nós e Chats alinhados.",
+        "Console do rádio local disponível com protocolo Companion 14+ (firmware oficial 1.18.0+); " +
+            "comandos sensíveis são protegidos e uma resposta não recebida exige reconexão.",
+        "Tráfego: gráfico RSSI/SNR dos últimos 60 segundos e mapa do trajeto recebido quando disponível; " +
+            "setas animadas ligam apenas saltos adjacentes localizados, sem preencher lacunas.",
+        "O gráfico avança a cada segundo, mostra mínimos e máximos e indica ausência de pacote RX " +
+            "sem inventar medições de 0 dBm ou 0 dB.",
+        "O último pacote enviado tem card próprio; seu sinal e trajeto efetivo ficam como indisponíveis " +
+            "quando não informados pelo rádio.",
+        "Compatibilidade com MeshCore 1.9.0: ajuda inclui advert.loc e comandos GPS comuns " +
+        "(gps, gps once, gps period, gps fix, gps setloc; gps guard quando compilado).",
+        "Configurações de repetidoras e sensores definem ro.password em campo mascarado e só de gravação; " +
+            "o login respeita a permissão do nó.",
+        "adc.multiplier, ble.name e buzzer são comandos locais do companion; o console exige protocolo 14+.",
+        "O firmware mantém gps advert por compatibilidade. Telemetria segue sob demanda, " +
+            "sem push ou mDNS no app; TCP segue manual.",
+        "Os demais recursos de placas, rádio, sensores, telas e LEDs são do firmware, não do app.",
+        "As alterações desta versão não foram testadas com rádio real; console local, trajetos " +
+            "animados e gráfico com tráfego recebido ainda precisam de validação em hardware.",
+    ),
     "0.12.1" to listOf(
         "A detecção de \"comando não suportado\" do firmware voltou a funcionar, inclusive na atualização de firmware.",
         "Acentos corrompidos nos textos foram corrigidos.",

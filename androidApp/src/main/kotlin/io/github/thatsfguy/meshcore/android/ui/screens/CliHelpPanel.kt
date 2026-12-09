@@ -22,9 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import io.github.thatsfguy.meshcore.protocol.CliCatalog
 import io.github.thatsfguy.meshcore.protocol.CliCommand
-import io.github.thatsfguy.meshcore.protocol.CliKind
 import io.github.thatsfguy.meshcore.protocol.NodeRole
 
 /**
@@ -49,7 +47,7 @@ fun CliHelpPanel(
 ) {
     val isAdmin = session.isAdmin
     var query by remember { mutableStateOf("") }
-    val byCategory = remember(role) { CliCatalog.forRoleByCategory(role) }
+    val byCategory = remember(role) { AndroidCliHelpCatalog.forRoleByCategory(role) }
     val filtered = remember(query, byCategory) {
         if (query.isBlank()) {
             byCategory
@@ -110,7 +108,9 @@ private fun CommandRow(command: CliCommand, onUse: (() -> Unit)?) {
             )
             if (command.requiresConfirm) Badge("Destrutivo", MaterialTheme.colorScheme.error)
             if (command.sensitive) Badge("Segredo", MaterialTheme.colorScheme.error)
-            if (command.changesState) Badge("Altera o nó", MaterialTheme.colorScheme.primary)
+            if (AndroidCliHelpCatalog.changesState(command)) {
+                Badge("Altera o nó", MaterialTheme.colorScheme.primary)
+            }
         }
         Text(
             command.description,

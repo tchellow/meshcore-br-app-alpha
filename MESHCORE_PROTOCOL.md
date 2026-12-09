@@ -152,16 +152,13 @@ outstanding commands and matches `RESP_CODE_OK`/`RESP_CODE_ERR` to the oldest.
 | 63 | `CMD_SET_DEFAULT_FLOOD_SCOPE` | Default flood scope | ✗ |
 | 64 | `CMD_GET_DEFAULT_FLOOD_SCOPE` | Read default flood scope | ✗ |
 | 65 | `CMD_SEND_RAW_PACKET` | Transmit a raw packet | ✗ |
+| 66 | `CMD_RUN_CLI_COMMAND` | Run local companion CLI (protocol 14+) | |
 
-**There is no companion CLI command, and no companion CLI.** Confirmed
-2026-08-06 against firmware: `examples/companion_radio/` never includes
-`CommonCLI` — the text CLI belongs to repeater/room firmware.
-`CMD_SEND_TXT_MSG` with `txt_type = TXT_TYPE_CLI_DATA` only ever
-addresses a **remote contact** (`sendCommandData(*recipient, …)`), and
-the one console in companion firmware is `enterCLIRescue()`, which reads
-USB serial directly and prints to `Serial`, bypassing the frame protocol
-entirely. A BLE-attached client cannot run a CLI command on its own
-radio and cannot read its output.
+**Local and remote CLI are separate.** In protocol 14+, command 66 runs
+the companion's own CLI over the framed companion transport. Older
+firmware does not expose this command. `CMD_SEND_TXT_MSG` with
+`TXT_TYPE_CLI_DATA` addresses a remote contact instead. USB CLI Rescue
+is a separate unframed serial interface and is not used by the app.
 
 ---
 
@@ -198,6 +195,18 @@ radio and cannot read its output.
 | 26 | `RESP_ALLOWED_REPEAT_FREQ` |
 | 27 | `RESP_CODE_CHANNEL_DATA_RECV` (§9 — channel data datagram) |
 | 28 | `RESP_CODE_DEFAULT_FLOOD_SCOPE` |
+| 29 | `RESP_CODE_CLI_REPLY` (protocol 14+) |
+
+Local CLI on official companion firmware 1.18.0 and later uses `[66][command UTF-8]`
+and returns `[29][reply UTF-8]`, without a terminating NUL in either frame. The firmware
+reports protocol version 14 in DEVICE_INFO; it accepts commands of at least two bytes
+and adds its own NUL after the received frame. See
+`examples/companion_radio/MyMesh.cpp:1055-1062,1118-1131` at `companion-v1.18.0`.
+The app limits commands to 128 UTF-8 bytes because that version's
+`src/helpers/CommonRadioPrefs.cpp:40-41` copies a `set radio` argument into a
+132-byte buffer without checking its length.
+Replies have no request ID: serialize commands and require a fresh connection after
+an unanswered or cancelled request. Neither command nor reply belongs in diagnostics.
 
 (`RESP_CODE_CHANNEL_MSG_RECV` = 8 exists alongside its V3 form 17.)
 

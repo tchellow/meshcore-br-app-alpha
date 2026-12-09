@@ -27,6 +27,10 @@ sealed class DeviceEvent {
         override val isPush get() = false
     }
 
+    data class LocalCliReply(val text: String) : DeviceEvent() {
+        override val isPush get() = false
+    }
+
     data class ContactsStart(val count: Long?) : DeviceEvent() {
         override val isPush get() = false
     }

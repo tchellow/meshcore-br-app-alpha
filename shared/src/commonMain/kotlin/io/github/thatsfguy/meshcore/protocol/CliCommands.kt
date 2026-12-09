@@ -9,10 +9,9 @@ package io.github.thatsfguy.meshcore.protocol
  *  - [NodeRole.Repeater] / [NodeRole.Room] / [NodeRole.Sensor] nodes
  *    speak this CLI — the admin screen shows each role only its
  *    applicable commands.
- *  - [NodeRole.Companion] nodes do NOT run the text CLI; entries
- *    tagged Companion exist to assert coverage: each MUST name the
- *    companion-frame equivalent the Settings screen already uses
- *    ([companionEquivalent]), and the UI never sends them as CLI.
+ *  - Entries tagged [NodeRole.Companion] name the existing Settings
+ *    equivalent. Newer companion firmware also supports a separate
+ *    local CLI via CMD_RUN_CLI_COMMAND; this catalog is for remote CLI.
  */
 enum class NodeRole { Companion, Repeater, Room, Sensor }
 

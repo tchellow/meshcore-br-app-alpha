@@ -34,6 +34,7 @@ import io.github.thatsfguy.meshcore.engine.TxPacketRecord
 import io.github.thatsfguy.meshcore.protocol.Codes
 import io.github.thatsfguy.meshcore.protocol.NodeDiscovery
 import io.github.thatsfguy.meshcore.protocol.PathCodec
+import io.github.thatsfguy.meshcore.protocol.PathGeometry
 import io.github.thatsfguy.meshcore.util.hexToBytesOrNull
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
@@ -56,6 +57,8 @@ fun TrafficScreen(vm: MeshCoreViewModel, nav: NavController) {
     val txHistory by vm.txPacketHistory.collectAsState()
     val liveContacts by vm.liveContacts.collectAsState()
     val liveChannels by vm.liveChannels.collectAsState()
+    val dbContacts by vm.dbContacts.collectAsState()
+    val self by vm.selfInfo.collectAsState()
     val nowMillis by produceState(initialValue = System.currentTimeMillis()) {
         while (true) {
             delay(15_000L)
@@ -84,6 +87,14 @@ fun TrafficScreen(vm: MeshCoreViewModel, nav: NavController) {
         liveContacts.values.associate { it.publicKeyHex.lowercase() to it.name }
     }
     val channelsByIndex = remember(liveChannels) { liveChannels.associateBy { it.index } }
+    val positionedContacts = remember(dbContacts) {
+        dbContacts.map { PathGeometry.PositionedContact(it.keyHex, it.name, it.latitude, it.longitude, it.type) }
+    }
+    val rxSketch = remember(lastRxPacket, positionedContacts, self) {
+        lastRxPacket?.let {
+            trafficReceivedSketch(it, positionedContacts, self?.name.orEmpty(), self?.latitude, self?.longitude)
+        }
+    }
     val history = remember(rxHistory, txHistory, contactsByKey, namesByKey, channelsByIndex) {
         buildTrafficHistory(rxHistory.takeLast(150), txHistory.takeLast(150), namesByKey, channelsByIndex)
     }
@@ -136,7 +147,12 @@ fun TrafficScreen(vm: MeshCoreViewModel, nav: NavController) {
                             )
                             Text(
                                 "${timeFormat.format(Date(packet.receivedAtMillis))} · $lastHop · " +
-                                    if (packet.hopCount >= 0) "${packet.hopCount} saltos" else "saltos não informados",
+                                    when {
+                                        packet.payloadType == Codes.PAYLOAD_TYPE_TRACE -> "${packet.hopCount} medições de rastreamento"
+                                        packet.routeType in 2..3 -> "${packet.hopCount} saltos restantes na rota"
+                                        packet.hopCount >= 0 -> "${packet.hopCount} saltos"
+                                        else -> "saltos não informados"
+                                    },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -152,17 +168,54 @@ fun TrafficScreen(vm: MeshCoreViewModel, nav: NavController) {
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            TrafficSignalChart(received)
+                            TrafficRouteMap(rxSketch, vm.prefs.mapTilesEnabled)
                         }
                     }
                 } ?: Card(
                     modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
                 ) {
-                    Text(
-                        "Aguardando o primeiro pacote recebido nesta sessão.",
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                    )
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            "Aguardando o primeiro pacote recebido nesta sessão.",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        TrafficSignalChart(received)
+                    }
+                }
+            }
+
+            item {
+                val latest = txHistory.lastOrNull()
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text("ÚLTIMO PACOTE ENVIADO", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                        if (latest == null) {
+                            Text("Nenhuma transmissão registrada nesta sessão.", style = MaterialTheme.typography.bodyMedium)
+                        } else {
+                            Text(latest.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "${timeFormat.format(Date(latest.sentAtMillis))} · " +
+                                    txTrafficRoute(latest, namesByKey, channelsByIndex),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            latest.payloadBytes?.let {
+                                Text("$it B de conteúdo", style = MaterialTheme.typography.bodySmall)
+                            }
+                            Text("Sinal RSSI/SNR não medido para transmissão.", style = MaterialTheme.typography.bodySmall)
+                            Text(
+                                "Trajeto efetivo indisponível: o rádio não informou as repetidoras percorridas.",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
                 }
             }
 
@@ -327,33 +380,43 @@ private fun buildTrafficHistory(
         )
     }
     transmitted.forEach { record ->
-        val destinationKeyHex = record.destinationKeyHex
-        val channelIndex = record.channelIndex
-        val target = when {
-            destinationKeyHex != null -> namesByKey[destinationKeyHex.lowercase()]
-                ?: "Nó ${destinationKeyHex.take(8)}"
-            channelIndex != null -> channelsByIndex[channelIndex]?.name
-                ?.ifBlank { "Canal $channelIndex" } ?: "Canal $channelIndex"
-            else -> null
-        }
         add(
             TrafficHistoryItem(
                 key = "tx-${record.sequence}",
                 transmitted = true,
                 type = record.label,
                 timestampMillis = record.sentAtMillis,
-                route = listOfNotNull(target, record.routeLabel).joinToString(" · "),
+                route = txTrafficRoute(record, namesByKey, channelsByIndex),
                 measurement = record.payloadBytes?.let { "$it B de conteúdo" }.orEmpty(),
             ),
         )
     }
 }.sortedByDescending { it.timestampMillis }
 
+private fun txTrafficRoute(
+    record: TxPacketRecord,
+    namesByKey: Map<String, String>,
+    channelsByIndex: Map<Int, io.github.thatsfguy.meshcore.model.Channel>,
+): String {
+    val destinationKeyHex = record.destinationKeyHex
+    val channelIndex = record.channelIndex
+    val target = when {
+        destinationKeyHex != null -> namesByKey[destinationKeyHex.lowercase()]
+            ?: "Nó ${destinationKeyHex.take(8)}"
+        channelIndex != null -> channelsByIndex[channelIndex]?.name
+            ?.ifBlank { "Canal $channelIndex" } ?: "Canal $channelIndex"
+        else -> null
+    }
+    return listOfNotNull(target, record.routeLabel).joinToString(" · ")
+}
+
 private fun describePacketPath(
     packet: io.github.thatsfguy.meshcore.engine.LastRxPacket,
     namesByKey: Map<String, String>,
 ): String {
     if (!packet.parsed) return "Quadro recebido, mas não decodificável"
+    if (packet.payloadType == Codes.PAYLOAD_TYPE_TRACE) return "Rastreamento: trajetória não informada"
+    if (packet.routeType in 2..3) return "Rota direta restante; trajetória percorrida não informada"
     if (packet.hopCount == 0) return "Direto (0 saltos) → Este nó"
     if (packet.hopCount < 0) return "Rota não informada pelo pacote"
     val bytes = hexToBytesOrNull(packet.pathHex) ?: return "${packet.hopCount} saltos · hashes indisponíveis"
@@ -369,6 +432,9 @@ private fun describeLastHop(
     contacts: List<io.github.thatsfguy.meshcore.model.Contact>,
 ): String {
     if (!packet.parsed) return "Quadro não decodificável"
+    if (packet.payloadType == Codes.PAYLOAD_TYPE_TRACE || packet.routeType in 2..3) {
+        return "Último salto não identificado"
+    }
     if (packet.hopCount == 0) return "Direto (0 saltos)"
     val hash = packet.lastHopHashHex ?: return "Último salto não identificado"
     val matches = NodeDiscovery.matching(hash, contacts.filter { it.type == Codes.ADV_TYPE_REPEATER }) {

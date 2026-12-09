@@ -34,6 +34,19 @@ object Frames {
         byteArrayOf(Codes.CMD_DEVICE_QUERY.toByte(), appProtocolVersion.toByte())
 
     /**
+     * companion-v1.18.0 MyMesh.cpp:1118-1131 reads [66][UTF-8 command]
+     * and adds its own NUL after the received frame. Limit to 128 bytes:
+     * v1.18.0 CommonRadioPrefs.cpp:40-41 copies the `set radio` argument
+     * into a 132-byte buffer without a length check.
+     */
+    fun runLocalCli(command: String): ByteArray {
+        val bytes = command.encodeToByteArray()
+        require(bytes.size in 2..128) { "CLI command must be 2..128 bytes" }
+        require(command.none { it < ' ' || it == '\u007f' }) { "CLI command contains control characters" }
+        return byteArrayOf(Codes.CMD_RUN_CLI_COMMAND.toByte()) + bytes
+    }
+
+    /**
      * CMD_SEND_TXT_MSG (plain DM):
      * [cmd][txt_type][attempt][timestamp x4][pubkey_prefix x6][text…]\0
      */

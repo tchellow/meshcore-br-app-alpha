@@ -58,6 +58,9 @@ object ResponseParser {
 
         Codes.RESP_CODE_DEVICE_INFO -> parseDeviceInfo(frame)
 
+        Codes.RESP_CODE_CLI_REPLY ->
+            DeviceEvent.LocalCliReply(frame.copyOfRange(1, frame.size).decodeToString())
+
         Codes.RESP_CODE_SENT -> {
             val r = BufferReader(frame)
             r.skipBytes(1)
