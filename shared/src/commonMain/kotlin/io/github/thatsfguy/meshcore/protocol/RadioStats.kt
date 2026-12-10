@@ -14,6 +14,14 @@ package io.github.thatsfguy.meshcore.protocol
  */
 object RadioStats {
 
+    /** CORE payload: battery u16, uptime u32, error flags u16, queue length u8. */
+    fun parseUptimeSeconds(statsType: Int, payload: ByteArray): Long? {
+        if (statsType != Codes.STATS_TYPE_CORE || payload.size < 9) return null
+        val reader = BufferReader(payload)
+        reader.readUInt16LE()
+        return reader.readUInt32LE()
+    }
+
     /**
      * STATS_TYPE_RADIO (1):
      * ```

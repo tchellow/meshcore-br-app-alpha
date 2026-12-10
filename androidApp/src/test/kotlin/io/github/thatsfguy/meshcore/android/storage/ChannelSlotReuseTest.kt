@@ -84,6 +84,22 @@ class ChannelSlotReuseTest {
         db.messages().thread(self, MessageRepository.KIND_CHANNEL, idx.toString()).first().map { it.text }
 
     @Test
+    fun trafficLookupRespectsRadioAndDeletedChannelHistory() = runTest {
+        post(2, "visible")
+        db.messages().insert(
+            MessageEntity(
+                selfKey = "other", kind = MessageRepository.KIND_CHANNEL, peerKey = "2",
+                senderName = "someone", text = "other radio", timestamp = 1, receivedAt = 1,
+                outgoing = false, status = 0, ackHash = null, contentKey = "k0", snr = null,
+            ),
+        )
+        val lookup = db.messages().channelMessagesByContentKeys(self, listOf("k0"))
+        assertEquals(listOf("visible"), lookup.first().map { it.text })
+        db.messages().clearThread(self, MessageRepository.KIND_CHANNEL, "2")
+        assertTrue(lookup.first().isEmpty())
+    }
+
+    @Test
     fun deleteThenJoinIntoTheSameSlotStartsEmpty() = runTest {
         // The report, end to end: delete leaves the slot absent from the
         // sweep, then the next join reuses it.

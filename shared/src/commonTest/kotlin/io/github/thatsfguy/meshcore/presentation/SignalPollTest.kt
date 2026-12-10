@@ -74,6 +74,21 @@ class SignalPollTest {
     }
 
     @Test
+    fun `noise summary counts real measurements including a single clamped sample`() {
+        val poll = SignalPoll()
+        assertNull(poll.noiseSummary)
+        poll.onResult(reading(0))
+        assertNull(poll.noiseSummary)
+        poll.onResult(reading(-120))
+        assertEquals(SignalReadout.NoiseWatch.Summary(-120, -120, 1), poll.noiseSummary)
+        poll.onResult(null)
+        poll.onResult(reading(-104))
+        assertEquals(SignalReadout.NoiseWatch.Summary(-120, -104, 2), poll.noiseSummary)
+        repeat(60) { poll.onResult(reading(-112)) }
+        assertEquals(SignalReadout.NoiseWatch.Summary(-112, -112, 60), poll.noiseSummary)
+    }
+
+    @Test
     fun `the flat rows and status line follow the view`() {
         val poll = SignalPoll()
         assertEquals("Lendo dados…", poll.statusLine)

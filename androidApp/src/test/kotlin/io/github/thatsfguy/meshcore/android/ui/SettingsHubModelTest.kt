@@ -63,7 +63,7 @@ class SettingsHubModelTest {
         val nav = File("src/main/kotlin/io/github/thatsfguy/meshcore/android/MainActivity.kt")
         val source = nav.readText()
         // The console takes a query argument, so it is matched loosely.
-        for (route in listOf("status", "settings", "regions", "identity", "help", "firmware")) {
+        for (route in listOf("status", "packets", "advert", "settings", "regions", "identity", "help", "firmware")) {
             assertTrue(
                 "repeater/{key}/$route has no composable() in the NavHost",
                 source.contains("composable(\"repeater/{key}/$route\")"),

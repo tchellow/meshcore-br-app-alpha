@@ -205,6 +205,11 @@ fun RemoteSettingsForm(
             )
         }
 
+        if (role == NodeRole.Repeater && isAdmin) {
+            RepeaterPingCard(vm, keyHex)
+            Spacer(Modifier.height(12.dp))
+        }
+
         ExpandableSection("Bateria do nó (perfil no app)", initiallyExpanded = true) {
             BatteryProfileEditor(vm, keyHex)
         }

@@ -4,6 +4,8 @@ import io.github.thatsfguy.meshcore.protocol.RadioStats
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class SignalReadoutTest {
 
@@ -48,6 +50,14 @@ class SignalReadoutTest {
             "Nada recebido desde que o rádio foi iniciado",
             SignalReadout.lastPacket(radio(rssi = 0, snr = 0.0), null),
         )
+    }
+
+    @Test
+    fun `signal bars require an observed packet rather than placeholder values`() {
+        assertFalse(SignalReadout.hasLastPacket(radio(), packets(received = 0)))
+        assertFalse(SignalReadout.hasLastPacket(radio(rssi = 0, snr = 0.0), null))
+        assertTrue(SignalReadout.hasLastPacket(radio(), null))
+        assertTrue(SignalReadout.hasLastPacket(radio(rssi = 0, snr = 0.0), packets(received = 1)))
     }
 
     @Test

@@ -63,6 +63,7 @@ import io.github.thatsfguy.meshcore.android.ui.screens.ScanConfirmations
 import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterFirmwareScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterHelpScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterHubScreen
+import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterAdvertScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterIdentityScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterRegionsScreen
 import io.github.thatsfguy.meshcore.android.ui.screens.RepeaterSettingsScreen
@@ -407,6 +408,9 @@ private fun AppShell(
             }
             composable("repeater/{key}/status") { entry ->
                 RepeaterStatusScreen(vm, nav, entry.arguments?.getString("key") ?: "")
+            }
+            composable("repeater/{key}/advert") { entry ->
+                RepeaterAdvertScreen(vm, nav, entry.arguments?.getString("key") ?: "")
             }
             composable("repeater/{key}/packets") { entry ->
                 RepeaterPacketsScreen(vm, nav, entry.arguments?.getString("key") ?: "")

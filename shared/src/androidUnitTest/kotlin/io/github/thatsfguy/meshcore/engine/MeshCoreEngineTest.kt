@@ -592,6 +592,18 @@ class MeshCoreEngineTest {
     }
 
     @Test
+    fun companionCliUsesTypeThreeAndAcceptsATypeOneReply() = runTest {
+        val radio = cliRadio { _, _ -> listOf("> 910.525") }
+        val engine = MeshCoreEngine(backgroundScope, crypto, { now })
+        engine.attach(radio)
+        radio.connect()
+        engine.awaitReady()
+        assertEquals("> 910.525", engine.sendCliAndAwaitReply(peerKey, "get freq", maxSends = 1, commandType = Codes.TXT_TYPE_CLI_COMMAND))
+        val sent = radio.sentFrames.last { (it[0].toInt() and 0xff) == Codes.CMD_SEND_TXT_MSG }
+        assertEquals(3, sent[1].toInt())
+    }
+
+    @Test
     fun aReadTheNodeIgnoredIsAskedAgain() = runTest {
         // The first send's answer is lost; the second is answered.
         val radio = cliRadio { command, n ->
@@ -862,6 +874,85 @@ class MeshCoreEngineTest {
         assertEquals("carol", msg.senderName)
         assertEquals("off grid", msg.text)
         assertEquals(0, msg.channelIndex)
+        val ref = engine.rxPacketHistory.value.single().channelMessage
+        assertNotNull(ref)
+        assertEquals(engine.selfInfo.value!!.publicKeyHex, ref.radioKeyHex)
+        assertEquals(0, ref.channelIndex)
+        assertEquals(msg.contentKey, ref.contentKey)
+
+        val invalid = packet.copyOf()
+        invalid[invalid.lastIndex] = (invalid.last().toInt() xor 1).toByte()
+        radio.push(byteArrayOf(Codes.PUSH_CODE_LOG_RX_DATA.toByte(), 40, 0xB0.toByte()) + invalid)
+        withTimeout(5_000) { engine.rxPacketHistory.first { it.size == 2 } }
+        assertNull(engine.rxPacketHistory.value.last().channelMessage)
+    }
+
+    @Test
+    fun rxLogRetainsTheMostRecentThreeHundredPackets() = runTest {
+        val radio = FakeRadio()
+        radio.responder = standardResponder(radio)
+        val engine = MeshCoreEngine(backgroundScope, crypto, { now })
+        engine.attach(radio)
+        radio.connect()
+        engine.awaitReady()
+        val header = (Codes.PAYLOAD_TYPE_CONTROL shl 2) or 0x01
+        val push = byteArrayOf(Codes.PUSH_CODE_LOG_RX_DATA.toByte(), 40, 0xB0.toByte(), header.toByte(), 0)
+        repeat(301) {
+            radio.push(push)
+            yield()
+        }
+        withTimeout(5_000) { engine.rxPacketHistory.first { it.lastOrNull()?.sequence == 301L } }
+        assertEquals(300, engine.rxPacketHistory.value.size)
+        assertEquals(2L, engine.rxPacketHistory.value.first().sequence)
+    }
+
+    @Test
+    fun changingRadioClearsLocalRxHistoryAndStartsANewSession() = runTest {
+        val first = FakeRadio()
+        val engine = MeshCoreEngine(backgroundScope, crypto, { now })
+        val push = byteArrayOf(Codes.PUSH_CODE_LOG_RX_DATA.toByte(), 40, 0xB0.toByte(),
+            ((Codes.PAYLOAD_TYPE_CONTROL shl 2) or 1).toByte(), 0)
+        engine.attach(first)
+        yield()
+        first.push(push)
+        withTimeout(5_000) { engine.rxPacketHistory.first { it.isNotEmpty() } }
+        val old = engine.rxPacketHistory.value.single()
+        assertNotNull(engine.lastRxPacket.value)
+
+        val second = FakeRadio()
+        engine.attach(second)
+        assertTrue(engine.rxPacketHistory.value.isEmpty())
+        assertNull(engine.lastRxPacket.value)
+        yield()
+        second.push(push)
+        withTimeout(5_000) { engine.rxPacketHistory.first { it.isNotEmpty() } }
+        val fresh = engine.rxPacketHistory.value.single()
+        assertTrue(fresh.session != old.session)
+        assertTrue(fresh.sequence > old.sequence)
+        engine.detach()
+        assertTrue(engine.rxPacketHistory.value.isEmpty())
+        assertNull(engine.lastRxPacket.value)
+    }
+
+    @Test
+    fun localUptimeUsesCoreStatsAndHandlesRefusal() = runTest {
+        val radio = FakeRadio()
+        val base = standardResponder(radio)
+        var supported = true
+        radio.responder = { frame ->
+            if ((frame[0].toInt() and 0xFF) == Codes.CMD_GET_STATS) {
+                assertEquals(Codes.STATS_TYPE_CORE, frame[1].toInt())
+                if (supported) listOf(byteArrayOf(24, 0, 0xA0.toByte(), 0x0F, 0x78, 0x56, 0x34, 0x12, 0, 0, 0))
+                else listOf(byteArrayOf(Codes.RESP_CODE_ERR.toByte(), 1))
+            } else base(frame)
+        }
+        val engine = MeshCoreEngine(backgroundScope, crypto, { now })
+        engine.attach(radio)
+        radio.connect()
+        engine.awaitReady()
+        assertEquals(0x12345678L, engine.getLocalUptimeSeconds())
+        supported = false
+        assertNull(engine.getLocalUptimeSeconds())
     }
 
     @Test
@@ -2687,6 +2778,42 @@ class MeshCoreEngineTest {
     }
 
     @Test
+    fun aPartiallyAnsweredSweepDoesNotPublishSlotChanges() = runTest {
+        val radio = FakeRadio()
+        radio.responder = standardResponder(radio)
+        val engine = readyEngine(radio)
+        while (!engine.channelsKnown) yield()
+        assertEquals(listOf(0), engine.channels.value.map { it.index })
+
+        val base = standardResponder(radio)
+        radio.responder = { frame ->
+            if ((frame[0].toInt() and 0xFF) == Codes.CMD_GET_CHANNEL) {
+                if (frame[1].toInt() == 0) listOf(channelInfoFrame(0, "", ByteArray(16)))
+                else listOf(byteArrayOf(Codes.RESP_CODE_ERR.toByte(), 1))
+            } else base(frame)
+        }
+        engine.syncChannels()
+        assertEquals(listOf(0), engine.channels.value.map { it.index },
+            "a failed sweep must not publish the empty first slot")
+    }
+
+    @Test
+    fun aNewTransportMustNotExposeThePreviousRadiosIdentityOrContacts() = runTest {
+        val first = FakeRadio()
+        first.responder = standardResponder(first)
+        val engine = readyEngine(first)
+        while (engine.contacts.value.isEmpty()) yield()
+        assertNotNull(engine.selfInfo.value)
+
+        val second = FakeRadio()
+        engine.attach(second)
+        assertNull(engine.selfInfo.value)
+        assertTrue(engine.contacts.value.isEmpty())
+        assertFalse(engine.channelsKnown)
+        assertTrue(engine.channels.value.isEmpty())
+    }
+
+    @Test
     fun anErrEndsTheSweepNormallyWhenTheSlotCountIsOnlyGuessed() = runTest {
         // The other half: where we are GUESSING how many slots the radio
         // has — pre-v3 firmware reports 0 and this app assumes 8 — an Err
@@ -3554,6 +3681,26 @@ class MeshCoreEngineTest {
                 base(frame)
             }
         }
+    }
+
+    @Test
+    fun refreshContactWaitsForTheRequestedKeyAndReportsRefusal() = runTest {
+        val radio = FakeRadio()
+        val base = standardResponder(radio)
+        radio.responder = { frame ->
+            if ((frame[0].toInt() and 0xFF) == Codes.CMD_GET_CONTACT_BY_KEY) {
+                if (frame.copyOfRange(1, 33).contentEquals(peerKey)) {
+                    listOf(contactFrame(strangerKey, "other"), contactFrame(peerKey, "updated", byteArrayOf(0x42)))
+                } else {
+                    listOf(byteArrayOf(Codes.RESP_CODE_ERR.toByte(), Codes.ERR_CODE_NOT_FOUND.toByte()))
+                }
+            } else base(frame)
+        }
+        val engine = readyEngine(radio)
+        assertTrue(engine.refreshContact(peerKey))
+        val updated = withTimeout(5_000) { engine.contacts.first { it[peerKey.toHex()]?.name == "updated" } }
+        assertContentEquals(byteArrayOf(0x42), updated[peerKey.toHex()]?.storedPath)
+        assertFalse(engine.refreshContact(ByteArray(32) { 0x55 }))
     }
 
     @Test

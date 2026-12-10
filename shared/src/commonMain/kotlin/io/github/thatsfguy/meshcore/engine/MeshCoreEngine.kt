@@ -99,7 +99,13 @@ data class LastRxPacket(
 data class RxPacketRecord(
     val sequence: Long,
     val packet: LastRxPacket,
+    /** Reference to an exactly decrypted channel message, never its text. */
+    val channelMessage: RxChannelMessageRef? = null,
+    /** Identifies the attached transport session, not a radio or mesh identity. */
+    val session: Long = 0,
 )
+
+data class RxChannelMessageRef(val radioKeyHex: String, val channelIndex: Int, val contentKey: String)
 
 /** A user-facing RF transmission accepted by the radio (never message text). */
 data class TxPacketRecord(
@@ -281,6 +287,9 @@ sealed class MeshEvent {
         val hops: Int? = null,
         /** Last repeater hash from the received packet path, if relayed. */
         val lastHopHashHex: String? = null,
+        /** Flood adverts accumulate their actual path; direct routes do not. */
+        val arrivalPathHex: String? = null,
+        val arrivalHashWidth: Int? = null,
     ) : MeshEvent()
 
     /** A verified copy of our advert returned by the mesh, with the measured final relay. */
@@ -351,6 +360,7 @@ class MeshCoreEngine(
     val lastRxPacket: StateFlow<LastRxPacket?> = _lastRxPacket.asStateFlow()
 
     private var rxPacketSequence = 0L
+    private var rxPacketSession = 0L
     private val _rxPacketHistory = MutableStateFlow<List<RxPacketRecord>>(emptyList())
     val rxPacketHistory: StateFlow<List<RxPacketRecord>> = _rxPacketHistory.asStateFlow()
 
@@ -456,6 +466,7 @@ class MeshCoreEngine(
     private var transport: Transport? = null
     private var rxJob: Job? = null
     private var stateJob: Job? = null
+    private var handshakeJob: Job? = null
     private val commandMutex = Mutex()
     @kotlin.concurrent.Volatile
     private var localCliUncertain = false
@@ -539,6 +550,13 @@ class MeshCoreEngine(
      */
     fun attach(t: Transport) {
         detach()
+        // A transport can belong to a different radio. Do not expose the
+        // previous radio's identity or cache as the new session's data.
+        _selfInfo.value = null
+        _deviceInfo.value = null
+        _contacts.value = emptyMap()
+        _channels.value = emptyList()
+        rxPacketSession += 1
         localCliUncertain = false
         transport = t
         _plaintextLink.value = t.isPlaintextLink
@@ -563,10 +581,12 @@ class MeshCoreEngine(
         stateJob = scope.launch {
             t.state.collect { ts ->
                 when (ts) {
-                    TransportState.Connected -> if (_state.value != EngineState.Ready) {
-                        launchHandshake()
+                    TransportState.Connected -> if (_state.value != EngineState.Ready && handshakeJob?.isActive != true) {
+                        handshakeJob = launchHandshake()
                     }
                     TransportState.Disconnected, TransportState.Error -> {
+                        handshakeJob?.cancel()
+                        handshakeJob = null
                         if (_state.value != EngineState.Detached) {
                             _state.value = EngineState.Connecting
                         }
@@ -578,12 +598,16 @@ class MeshCoreEngine(
     }
 
     fun detach() {
+        handshakeJob?.cancel(); handshakeJob = null
         rxJob?.cancel(); rxJob = null
         stateJob?.cancel(); stateJob = null
         contactRefreshJob?.cancel(); contactRefreshJob = null
         transport = null
         _state.value = EngineState.Detached
         _plaintextLink.value = false
+        _lastRxPacket.value = null
+        _rxPacketHistory.value = emptyList()
+        _txPacketHistory.value = emptyList()
         syncingContacts = null
         syncingIsIncremental = false
         _contactsFull.value = false
@@ -641,6 +665,8 @@ class MeshCoreEngine(
             requestDefaultFloodScope()
             scopedSendMutex.withLock { settleFloodScopeOnConnect() }
             drainMessageQueue()
+        } catch (t: kotlinx.coroutines.CancellationException) {
+            throw t
         } catch (t: Throwable) {
             log("Handshake error: ${t.message}")
             _state.value = EngineState.Connecting
@@ -820,7 +846,7 @@ class MeshCoreEngine(
                 _meshEvents.tryEmit(MeshEvent.ContactsSynced)
             }
 
-            is DeviceEvent.ChannelInfoReceived ->
+            is DeviceEvent.ChannelInfoReceived -> if (!channelSweepInProgress)
                 // ONE rule for what a channel is, shared with the sweep
                 // in syncChannels — see ChannelList. This path used to
                 // keep unconfigured slots while the sweep dropped them,
@@ -1201,7 +1227,8 @@ class MeshCoreEngine(
             _rxPacketHistory.value = (_rxPacketHistory.value + RxPacketRecord(
                 sequence = rxPacketSequence,
                 packet = receivedPacket,
-            )).takeLast(150)
+                session = rxPacketSession,
+            )).takeLast(300)
             log("RX packet could not be decoded (${event.packet.size} bytes)")
             return
         }
@@ -1229,7 +1256,8 @@ class MeshCoreEngine(
         _rxPacketHistory.value = (_rxPacketHistory.value + RxPacketRecord(
             sequence = rxPacketSequence,
             packet = receivedPacket,
-        )).takeLast(150)
+            session = rxPacketSession,
+        )).takeLast(300)
         when (packet.payloadType) {
             // We cannot decrypt this — but we CAN keep its route until
             // the radio hands us the message it carried.
@@ -1270,6 +1298,16 @@ class MeshCoreEngine(
                     if (ChannelCrypto.channelHash(crypto, channel.psk) != channelHash) continue
                     val plain = ChannelCrypto.decrypt(crypto, channel.psk, encrypted) ?: continue
                     val msg = ChannelCrypto.parsePlaintext(plain) ?: continue
+                    val radioKey = _selfInfo.value?.publicKeyHex
+                    if (radioKey != null) {
+                        val reference = RxChannelMessageRef(
+                            radioKey, channel.index,
+                            channelContentKey(channel.index, msg.timestamp, msg.senderName, msg.text),
+                        )
+                        _rxPacketHistory.value = _rxPacketHistory.value.map {
+                            if (it.sequence == rxPacketSequence) it.copy(channelMessage = reference) else it
+                        }
+                    }
                     emitChannelMessage(
                         channel.index, msg.senderName, msg.text, msg.timestamp,
                         // An RX-log packet states its hop count directly,
@@ -1308,6 +1346,8 @@ class MeshCoreEngine(
                         packet.payload,
                         hops = packet.hopCount,
                         lastHopHashHex = lastHopHash,
+                        arrivalPathHex = packet.pathBytes.toHex().takeIf { packet.routeType in 0..1 },
+                        arrivalHashWidth = packet.pathHashWidth.takeIf { packet.routeType in 0..1 },
                     ),
                 )
             }
@@ -1438,46 +1478,55 @@ class MeshCoreEngine(
      * [channelsEverSynced] — [nextFreeChannelIndex] then answered 0, the
      * slot holding Public, whose key the radio cannot give back.
      */
-    suspend fun syncChannels() {
-        val reportedMax = _deviceInfo.value?.maxChannels?.takeIf { it > 0 }
-        val max = reportedMax ?: DEFAULT_MAX_CHANNELS
-        val found = ArrayList<Channel>()
-        for (idx in 0 until max) {
-            val ev = sendAndAwait(Frames.getChannel(idx)) {
-                it is DeviceEvent.ChannelInfoReceived && it.channel.index == idx
-            }
-            when (ev) {
-                // Collect every slot the radio reports; ChannelList
-                // applies the same empty-slot rule the event handler
-                // does, so the sweep and the handler cannot disagree.
-                is DeviceEvent.ChannelInfoReceived -> found.add(ev.channel)
+    private val channelSweepMutex = Mutex()
+    @kotlin.concurrent.Volatile
+    private var channelSweepInProgress = false
 
-                is DeviceEvent.Err -> {
-                    // Past the last slot the firmware supports — but
-                    // only where that is a thing the firmware could be
-                    // saying. Where it is not, this is somebody else's
-                    // refusal and the sweep has learned nothing.
-                    if (idx > 0 && reportedMax == null) break
-                    log(
-                        "Channel sweep refused at slot $idx of $max " +
-                            "(${if (reportedMax != null) "radio-reported" else "assumed"} " +
-                            "maximum) — not an answer this command can give, so the " +
-                            "previous list is kept",
-                    )
-                    return
+    suspend fun syncChannels() = channelSweepMutex.withLock {
+        channelSweepInProgress = true
+        try {
+            val reportedMax = _deviceInfo.value?.maxChannels?.takeIf { it > 0 }
+            val max = reportedMax ?: DEFAULT_MAX_CHANNELS
+            val found = ArrayList<Channel>()
+            for (idx in 0 until max) {
+                val ev = sendAndAwait(Frames.getChannel(idx)) {
+                    it is DeviceEvent.ChannelInfoReceived && it.channel.index == idx
                 }
-                // No answer. Keep whatever we already knew rather than
-                // publishing a list that claims slots are free.
-                null -> {
-                    log("Channel sweep timed out at slot $idx — keeping the previous list")
-                    return
+                when (ev) {
+                    // Collect every slot the radio reports; ChannelList
+                    // applies the same empty-slot rule the event handler
+                    // does, so the sweep and the handler cannot disagree.
+                    is DeviceEvent.ChannelInfoReceived -> found.add(ev.channel)
+
+                    is DeviceEvent.Err -> {
+                        // Past the last slot the firmware supports — but
+                        // only where that is a thing the firmware could be
+                        // saying. Where it is not, this is somebody else's
+                        // refusal and the sweep has learned nothing.
+                        if (idx > 0 && reportedMax == null) break
+                        log(
+                            "Channel sweep refused at slot $idx of $max " +
+                                "(${if (reportedMax != null) "radio-reported" else "assumed"} " +
+                                "maximum) — not an answer this command can give, so the " +
+                                "previous list is kept",
+                        )
+                        return@withLock
+                    }
+                    // No answer. Keep whatever we already knew rather than
+                    // publishing a list that claims slots are free.
+                    null -> {
+                        log("Channel sweep timed out at slot $idx — keeping the previous list")
+                        return@withLock
+                    }
+                    else -> Unit
                 }
-                else -> Unit
             }
+            _channels.value = ChannelList.fromSlots(found)
+            channelsEverSynced = true
+            _meshEvents.tryEmit(MeshEvent.ChannelsSynced)
+        } finally {
+            channelSweepInProgress = false
         }
-        _channels.value = ChannelList.fromSlots(found)
-        channelsEverSynced = true
-        _meshEvents.tryEmit(MeshEvent.ChannelsSynced)
     }
 
     /**
@@ -1860,9 +1909,13 @@ class MeshCoreEngine(
 
     /** Send a raw CLI command to a repeater. Replies arrive as
      *  [MeshEvent.DirectMessageReceived] with the repeater's prefix. */
-    suspend fun sendCliCommand(repeaterPubKey: ByteArray, command: String): DeviceEvent.Sent? {
+    suspend fun sendCliCommand(
+        repeaterPubKey: ByteArray,
+        command: String,
+        commandType: Int = Codes.TXT_TYPE_CLI_DATA,
+    ): DeviceEvent.Sent? {
         val ev = sendAndAwait(
-            Frames.sendCliCommand(repeaterPubKey, command, nowSeconds()),
+            Frames.sendCliCommand(repeaterPubKey, command, nowSeconds(), commandType = commandType),
             timeoutMs = 10_000,
         ) { it is DeviceEvent.Sent }
         val sent = ev as? DeviceEvent.Sent
@@ -2054,6 +2107,7 @@ class MeshCoreEngine(
         timeoutMs: Long = 15_000,
         maxSends: Int = if (CliExchange.isRead(command)) CliResend.MAX_SENDS else 1,
         resendAfterMs: Long = CliResend.RESEND_AFTER_MS,
+        commandType: Int = Codes.TXT_TYPE_CLI_DATA,
     ): String? = cliMutex.withLock {
         val targetHex = repeaterPubKey.toHex()
         coroutineScope {
@@ -2074,7 +2128,7 @@ class MeshCoreEngine(
             var sends = 0
             var answer: MeshEvent.DirectMessageReceived? = null
             while (answer == null && sends < maxSends) {
-                if (sendCliCommand(repeaterPubKey, command) == null) break
+                if (sendCliCommand(repeaterPubKey, command, commandType) == null) break
                 sends++
                 val wait = if (sends < maxSends) resendAfterMs else timeoutMs
                 answer = withTimeoutOrNull(wait) { waiter.await() }
@@ -2489,12 +2543,8 @@ class MeshCoreEngine(
                 // cannot miss, and one reply instead of a sweep keeps the
                 // radio queue short — the crowding behind the lost-
                 // favourites defect.
-                val key = info.publicKeyHex
                 runCatching {
-                    sendAndAwait(Frames.getContactByKey(info.publicKey), timeoutMs = 10_000) {
-                        (it is DeviceEvent.ContactReceived && it.contact.publicKeyHex == key) ||
-                            it is DeviceEvent.Err
-                    }
+                    refreshContact(info.publicKey)
                 }
                 AddOutcome.Added
             }
@@ -2504,6 +2554,14 @@ class MeshCoreEngine(
             }
             else -> AddOutcome.Failed
         }
+    }
+
+    /** Re-read the stored record from the companion, not a new on-air route discovery. */
+    suspend fun refreshContact(publicKey: ByteArray): Boolean {
+        val key = publicKey.toHex()
+        return sendAndAwait(Frames.getContactByKey(publicKey), timeoutMs = 10_000) {
+            it is DeviceEvent.ContactReceived && it.contact.publicKeyHex == key
+        } is DeviceEvent.ContactReceived
     }
 
     // ------------------------------------------------------------------
@@ -2623,6 +2681,13 @@ class MeshCoreEngine(
      * airtime. [Stats.Unsupported] when the radio refuses the command
      * (older firmware), null when it does not answer at all.
      */
+    suspend fun getLocalUptimeSeconds(): Long? {
+        val result = sendAndAwait(Frames.getStats(Codes.STATS_TYPE_CORE)) {
+            (it is DeviceEvent.Stats && it.statsType == Codes.STATS_TYPE_CORE) || it is DeviceEvent.Err
+        } as? DeviceEvent.Stats ?: return null
+        return RadioStats.parseUptimeSeconds(result.statsType, result.payload)
+    }
+
     suspend fun getRadioStats(): Stats? {
         val radio = sendAndAwait(Frames.getStats(Codes.STATS_TYPE_RADIO)) {
             (it is DeviceEvent.Stats && it.statsType == Codes.STATS_TYPE_RADIO) || it is DeviceEvent.Err

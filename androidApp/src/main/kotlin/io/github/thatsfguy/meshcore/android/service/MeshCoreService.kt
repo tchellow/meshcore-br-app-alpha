@@ -16,6 +16,7 @@ import android.hardware.usb.UsbManager
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import androidx.core.app.NotificationCompat
 import io.github.thatsfguy.meshcore.presentation.Inbox
 import io.github.thatsfguy.meshcore.protocol.MessageNotice
@@ -47,6 +48,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
@@ -58,6 +60,8 @@ import kotlinx.coroutines.launch
  * trimmed to the MeshCore v1 scope (BLE + USB by default; TCP only when
  * the stern-warning toggle enabled it).
  */
+data class ConnectionDetails(val kind: String, val address: String)
+
 class MeshCoreService : Service() {
 
     inner class LocalBinder : Binder() {
@@ -82,6 +86,10 @@ class MeshCoreService : Service() {
 
     private val _activeTransport = MutableStateFlow<Transport?>(null)
     val activeTransport: StateFlow<Transport?> = _activeTransport
+    private val _connectionDetails = MutableStateFlow<ConnectionDetails?>(null)
+    val connectionDetails: StateFlow<ConnectionDetails?> = _connectionDetails
+    private val _connectedSince = MutableStateFlow<Long?>(null)
+    val connectedSince: StateFlow<Long?> = _connectedSince
 
     private val _connectionLabel = MutableStateFlow<String?>(null)
     val connectionLabel: StateFlow<String?> = _connectionLabel
@@ -109,6 +117,16 @@ class MeshCoreService : Service() {
     override fun onCreate() {
         super.onCreate()
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        scope.launch {
+            _activeTransport.collectLatest { transport ->
+                _connectedSince.value = null
+                transport?.state?.collect { state ->
+                    _connectedSince.value = if (state == TransportState.Connected) {
+                        _connectedSince.value ?: SystemClock.elapsedRealtime()
+                    } else null
+                }
+            }
+        }
         prefs = Preferences(this)
         diagnostics = DiagnosticsLog(prefs)
         secrets = SecretsRepository(prefs, KeystoreSecretVault())
@@ -261,6 +279,10 @@ class MeshCoreService : Service() {
             return
         }
         currentMemory = memory
+        _connectionDetails.value = when (memory) {
+            is ConnectionMemory.Ble -> ConnectionDetails(memory.kind, memory.address)
+            is ConnectionMemory.Tcp -> ConnectionDetails(memory.kind, "${memory.host}:${memory.port}")
+        }
         usbDeviceName = null
         prefs.rememberConnection(memory)
         // …and the visible list, from the same place. Doing this in the
@@ -279,6 +301,7 @@ class MeshCoreService : Service() {
         }
         currentMemory = null
         usbDeviceName = device.deviceName
+        _connectionDetails.value = ConnectionDetails(ConnectionMemory.KIND_USB, device.deviceName)
         _connectionLabel.value = "USB ${device.productName ?: device.deviceName}"
         startSupervisor {
             val d = UsbSerialTransport.deviceByName(this, device.deviceName)
@@ -294,6 +317,8 @@ class MeshCoreService : Service() {
         usbDeviceName = null
         val t = _activeTransport.value
         _activeTransport.value = null
+        _connectionDetails.value = null
+        _connectedSince.value = null
         engine.detach()
         scope.launch { runCatching { t?.disconnect() } }
         _connectionLabel.value = null
@@ -335,11 +360,13 @@ class MeshCoreService : Service() {
      */
     private fun startSupervisor(factory: (ReconnectAttempt) -> Transport) {
         supervisor?.stop()
+        _connectedSince.value = null
         engine.detach()
         supervisor = ReconnectSupervisor(
             scope = scope,
             build = factory,
             onTransport = { raw, forEngine ->
+                _connectedSince.value = null
                 _activeTransport.value = raw
                 engine.attach(forEngine)
             },
@@ -557,7 +584,7 @@ class MeshCoreService : Service() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         return NotificationCompat.Builder(this, NOTIF_CHANNEL)
-            .setSmallIcon(R.drawable.ic_stat_link)
+            .setSmallIcon(R.drawable.ic_stat_message)
             .setContentTitle(getString(R.string.app_name_full))
             .setContentText(text)
             .setContentIntent(intent)

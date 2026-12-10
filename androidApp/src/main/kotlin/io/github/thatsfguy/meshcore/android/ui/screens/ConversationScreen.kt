@@ -559,6 +559,11 @@ fun ConversationScreen(
                     showContact = false
                     nav.navigate("repeater/$peerKey")
                 },
+                onTrackMap = {
+                    showContact = false
+                    vm.requestMapTracking(peerKey)
+                    nav.navigate("map") { launchSingleTop = true }
+                },
             )
         } ?: run { showContact = false }
     }

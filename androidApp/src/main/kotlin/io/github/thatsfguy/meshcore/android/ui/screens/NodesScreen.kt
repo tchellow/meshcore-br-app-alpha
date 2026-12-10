@@ -605,6 +605,11 @@ fun NodesScreen(vm: MeshCoreViewModel, nav: NavController) {
                 detail = null
                 nav.navigate("repeater/${contact.keyHex}")
             },
+            onTrackMap = {
+                detail = null
+                vm.requestMapTracking(contact.keyHex)
+                nav.navigate("map") { launchSingleTop = true }
+            },
             // Straight to the transfer, using the address the node
             // announced. A node stuck in update mode cannot be reached
             // through its admin session — that route needs the mesh,
@@ -1363,8 +1368,8 @@ private fun CheckSection(vm: MeshCoreViewModel, keyHex: String, type: Int) {
 }
 
 /**
- * Position and distance, for either node sheet. One copy on purpose: the
- * two rows once used different rules and contradicted each other in the
+ * Position and distance for the heard-node sheet. The two rows once
+ * used different rules and contradicted each other in the
  * same sheet (a node a few microdegrees from Null Island printed
  * "0.00000, 0.00000" over a Distance of "Desconhecida"; reported 2026-09-07).
  */
@@ -1489,6 +1494,7 @@ fun ContactDetailSheet(
     onOpenChat: () -> Unit,
     onOpenAdmin: () -> Unit,
     onFlashFirmware: () -> Unit = {},
+    onTrackMap: () -> Unit = {},
 ) {
     var renameOpen by remember { mutableStateOf(false) }
     var routingOpen by remember { mutableStateOf(false) }
@@ -1497,18 +1503,11 @@ fun ContactDetailSheet(
     var updateModeOpen by remember { mutableStateOf(false) }
     var updateModeNote by remember { mutableStateOf<String?>(null) }
     var updateModeBusy by remember { mutableStateOf(false) }
-    val units by vm.unitSystem.collectAsState()
-    var permissionsOpen by remember { mutableStateOf(false) }
     var telemetryOpen by remember { mutableStateOf(false) }
     // Sensors run the same CLI (PARITY §7): login, settings, telemetry.
     val isAdminable = contact.type == Codes.ADV_TYPE_REPEATER ||
         contact.type == Codes.ADV_TYPE_ROOM ||
         contact.type == Codes.ADV_TYPE_SENSOR
-    val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
-    val live = vm.liveContacts.collectAsState().value[contact.keyHex]
-    val self = vm.selfInfo.collectAsState().value
-    val hashWidth = vm.deviceInfo.collectAsState().value?.pathHashByteWidth
-
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(
             Modifier
@@ -1516,127 +1515,20 @@ fun ContactDetailSheet(
                 .padding(bottom = 32.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text(
-                contact.name.ifBlank { "Nó sem nome" },
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            Text(
-                typeLabel(contact.type).dropLast(1),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            // First, because it is the question the sheet is opened for.
-            vm.reachability.collectAsState().value[contact.keyHex]?.let {
-                Spacer(Modifier.height(4.dp))
-                ReachLine(it)
-            }
-            // Repeaters and rooms answer a ping (below); people and
-            // sensors are asked for both routes instead.
-            if (!canPing(contact.type)) CheckSection(vm, contact.keyHex, contact.type)
-            Spacer(Modifier.height(12.dp))
-
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Chave pública", style = MaterialTheme.typography.labelLarge)
-                    Text(
-                        contact.keyHex,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = FontFamily.Monospace,
-                    )
-                }
-                TextButton(onClick = {
-                    clipboard.setText(androidx.compose.ui.text.AnnotatedString(contact.keyHex))
-                }) { Text("Copiar") }
-            }
-
-            // `isPlausiblePosition`, not a null check. These two rows
-            // used different rules and contradicted each other in the
-            // same sheet: a node a few microdegrees from Null Island is
-            // non-null, so Position printed "0.00000, 0.00000" while
-            // Distance directly underneath it said "Desconhecida". Reported
-            // from the Public channel, 2026-09-07.
-            PositionRows(contact.latitude, contact.longitude, self?.latitude, self?.longitude, units)
-
+            ContactOverview(vm, contact, onOpenChat, onRouting = { routingOpen = true }, onTrackMap = onTrackMap)
+            Text("Pode solicitar ao meu nó", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+            ContactPermissions(vm, contact)
+            if (contact.type == Codes.ADV_TYPE_CHAT) ContactRemoteCliCard(vm, contact)
+            ContactLocationCard(vm, contact, onTrackMap)
+            vm.reachability.collectAsState().value[contact.keyHex]?.let { ReachLine(it) }
             if (canPing(contact.type)) PingSection(vm, contact.keyHex)
-
-            if (LastHeard.seconds(contact) > 0) {
-                DetailRow(
-                    "Última detecção",
-                    relativeAge(LastHeard.seconds(contact)) + " · " +
-                        DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
-                            .format(Date(LastHeard.seconds(contact) * 1000)),
-                )
-            }
-            // The node's own claim, shown ONLY when it disagrees with
-            // what we observed. It is not a second opinion about when we
-            // heard it — it is a fact about that node's clock, and the
-            // thing its owner would otherwise be chasing as a bug in
-            // every client they try.
+            else CheckSection(vm, contact.keyHex, contact.type)
             if (LastHeard.claimDisagrees(contact)) {
                 DetailRow(
                     "O relógio do próprio nó indica",
                     DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
                         .format(Date(contact.lastSeen * 1000)) + " — o relógio deste nó está incorreto",
                 )
-            }
-
-            // Path, mirroring what the radio actually holds for this
-            // contact rather than what we last asked for.
-            val pathInfo = PathCodec.decodePathLen(live?.pathLen ?: contact.pathLen)
-            DetailRow(
-                "Saltos de distância",
-                when {
-                    pathInfo.isFlood -> "Flood (sem rota armazenada)"
-                    pathInfo.hops == 0 -> "Direta (0 saltos)"
-                    pathInfo.hops == 1 -> "1 salto"
-                    else -> "${pathInfo.hops} saltos"
-                },
-            )
-            live?.storedPath?.takeIf { it.isNotEmpty() }?.let { bytes ->
-                val known = vm.liveContacts.collectAsState().value
-                    .mapValues { (_, c) -> c.name }
-                val hops = PathCodec.resolveHops(bytes, pathInfo.hashWidth, known)
-                Column(Modifier.padding(top = 8.dp)) {
-                    Text("Rota de saída", style = MaterialTheme.typography.labelLarge)
-                    for ((index, hop) in hops.withIndex()) {
-                        Text(
-                            "${index + 1}. ${hop.label}",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontFamily = if (hop.isResolved) null else FontFamily.Monospace,
-                            color = if (hop.isAmbiguous) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.onSurface
-                            },
-                        )
-                        // A two-byte hash is 16 bits: more than one node
-                        // can own it, so list the candidates rather than
-                        // asserting one of them is the hop.
-                        if (hop.isAmbiguous) {
-                            Text(
-                                "   " + hop.candidates.joinToString(" ou "),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
-            }
-            // The contact's own record says how wide ITS hashes are; the
-            // device setting only applies to new paths.
-            val width = if (pathInfo.isFlood) hashWidth else pathInfo.hashWidth
-            width?.let { DetailRow("Tamanho do hash da rota", "$it-byte${if (it == 1) "" else "s"} por salto") }
-
-            Spacer(Modifier.height(16.dp))
-
-            if (contact.type == Codes.ADV_TYPE_CHAT) {
-                TextButton(onClick = onOpenChat) { Text("Abrir conversa") }
-            }
-            // A room is where you read and post, so that comes first —
-            // but it is also a node someone configures (and may run as
-            // a repeater too), so its owner keeps a direct way in.
-            if (contact.type == Codes.ADV_TYPE_ROOM) {
-                TextButton(onClick = onOpenChat) { Text("Abrir sala") }
             }
             if (isAdminable) {
                 TextButton(onClick = onOpenAdmin) { Text("Administrar este nó") }
@@ -1660,17 +1552,11 @@ fun ContactDetailSheet(
                     Text("Recuperação / firmware…")
                 }
             }
-            val isFav = contact.flags and Codes.CONTACT_FLAG_FAVORITE != 0
+            val isFav = (vm.liveContacts.collectAsState().value[contact.keyHex]?.flags ?: contact.flags) and Codes.CONTACT_FLAG_FAVORITE != 0
             TextButton(onClick = {
                 vm.setFavourite(contact.keyHex, !isFav)
                 onDismiss()
             }) { Text(if (isFav) "★ Remover dos favoritos" else "☆ Adicionar aos favoritos") }
-            TextButton(onClick = { permissionsOpen = !permissionsOpen }) {
-                Text(if (permissionsOpen) "Ocultar permissões" else "Permissões…")
-            }
-            if (permissionsOpen) {
-                ContactPermissions(vm, contact)
-            }
             TextButton(onClick = { shareQrOpen = true }) { Text("Compartilhar QR Code do contato…") }
             TextButton(onClick = { telemetryOpen = true }) { Text("Telemetria…") }
             TextButton(onClick = { routingOpen = true }) { Text("Roteamento / rotas…") }
@@ -2095,7 +1981,8 @@ private fun ContactPermissions(
     contact: io.github.thatsfguy.meshcore.android.storage.ContactEntity,
 ) {
     val self by vm.selfInfo.collectAsState()
-    val modes = self?.telemetryModes ?: 0
+    val modes = self?.telemetryModes
+    val ready = vm.engineState.collectAsState().value == io.github.thatsfguy.meshcore.engine.EngineState.Ready
     val live by vm.liveContacts.collectAsState()
     val flags = live[contact.keyHex]?.flags ?: contact.flags
 
@@ -2104,12 +1991,12 @@ private fun ContactPermissions(
             "aqui — essa configuração é local e não sai deste telefone.",
     )
     for ((label, flag, shift) in listOf(
-        Triple("Battery", Codes.CONTACT_FLAG_TELE_BASE, 0),
+        Triple("Bateria e status", Codes.CONTACT_FLAG_TELE_BASE, 0),
         Triple("Localização", Codes.CONTACT_FLAG_TELE_LOC, 2),
-        Triple("Ambiente", Codes.CONTACT_FLAG_TELE_ENV, 4),
+        Triple("Sensores", Codes.CONTACT_FLAG_TELE_ENV, 4),
     )) {
-        val globalMode = (modes shr shift) and 0x03
-        SettingRow("Telemetria: $label", flags and flag != 0) {
+        val globalMode = modes?.let { (it shr shift) and 0x03 }
+        SettingRow(label, flags and flag != 0, enabled = ready && live.containsKey(contact.keyHex)) {
             vm.setContactTelemetryFlag(contact.keyHex, flag, it)
         }
         // 0 = Deny everyone, 1 = per-contact flags, 2 = allow all.
@@ -2117,7 +2004,8 @@ private fun ContactPermissions(
             when (globalMode) {
                 1 -> "A política global é Flags — esta opção define a permissão."
                 2 -> "A política global é All: todos podem consultar, independentemente desta opção."
-                else -> "A política global é Deny: ninguém pode consultar, independentemente desta opção."
+                0 -> "A política global é Deny: ninguém pode consultar, independentemente desta opção."
+                else -> "Política global indisponível."
             },
         )
     }

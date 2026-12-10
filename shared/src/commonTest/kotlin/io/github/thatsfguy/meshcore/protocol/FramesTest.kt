@@ -49,6 +49,16 @@ class FramesTest {
     }
 
     @Test
+    fun companionRemoteCliUsesOfficialDistinctTextTypeAndRejectsBadInput() {
+        // companion-v1.18.0: TxtDataHelpers.h TXT_TYPE_CLI_COMMAND = 3;
+        // MyMesh.cpp CMD_SEND_TXT_MSG accepts the type and the six-byte prefix.
+        val f = Frames.sendCliCommand(pubKey, "ver", 0x01020304, commandType = Codes.TXT_TYPE_CLI_COMMAND)
+        assertContentEquals(byteArrayOf(2, 3, 0, 4, 3, 2, 1) + pubKey.copyOfRange(0, 6) + "ver".encodeToByteArray() + 0, f)
+        assertFailsWith<IllegalArgumentException> { Frames.sendCliCommand(pubKey, "ver\nset x", 1, commandType = Codes.TXT_TYPE_CLI_COMMAND) }
+        assertFailsWith<IllegalArgumentException> { Frames.sendCliCommand(pubKey, "a".repeat(129), 1, commandType = Codes.TXT_TYPE_CLI_COMMAND) }
+    }
+
+    @Test
     fun sendChannelTextMessageLayout() {
         val f = Frames.sendChannelTextMessage(2, "yo", timestampSeconds = 5L)
         assertEquals(Codes.CMD_SEND_CHANNEL_TXT_MSG, f[0].toInt())

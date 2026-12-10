@@ -3,6 +3,9 @@ package io.github.thatsfguy.meshcore.android.ui.screens
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -14,7 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import io.github.thatsfguy.meshcore.android.R
 import io.github.thatsfguy.meshcore.android.ui.MeshCoreViewModel
 
 /**
@@ -33,7 +38,7 @@ fun AboutSection(vm: MeshCoreViewModel) {
     val version = remember {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull() ?: "unknown"
+        }.getOrNull()
     }
 
     Text("MeshCore BR Alpha", style = MaterialTheme.typography.titleSmall)
@@ -41,37 +46,33 @@ fun AboutSection(vm: MeshCoreViewModel) {
         "Protótipo de testes da comunidade MeshCore Brasil, não oficial — " +
             "baseado no MeshCore Hardened (thatSFguy), licença AGPL-3.0.",
     )
-    HintText("Version $version")
+    HintText(stringResource(R.string.about_version, version ?: stringResource(R.string.about_version_unknown)))
     Spacer(Modifier.height(8.dp))
-    HintText(
-        "A self-contained MeshCore client for off-grid encrypted LoRa messaging. No " +
-            "servers, no accounts, no Google Play Services, no analytics, no crash " +
-            "reporting.",
-    )
+    HintText(stringResource(R.string.about_intro))
     Spacer(Modifier.height(8.dp))
-    Text("O que este aplicativo faz e o que não faz", style = MaterialTheme.typography.labelLarge)
+    Text(stringResource(R.string.about_scope_title), style = MaterialTheme.typography.labelLarge)
     for (line in listOf(
-        "• Map tiles are the only outbound internet connection, and they can be turned off.",
-        "• Messages, contacts and keys live on this phone and the radio. Nothing is uploaded.",
-        "• Channels are obfuscated, not secure: AES-ECB with a 2-byte MAC, and the key never changes.",
-        "• Advert signatures are verified before a contact is imported.",
-        "• Secrets sit in the device keystore; the message database is encrypted.",
-        "• \"Hardened\" describes this build's posture. It is not a protocol guarantee.",
+        stringResource(R.string.about_internet),
+        stringResource(R.string.about_storage),
+        stringResource(R.string.about_channels),
+        stringResource(R.string.about_adverts),
+        stringResource(R.string.about_secrets),
+        stringResource(R.string.about_hardened),
     )) {
         Text(line, style = MaterialTheme.typography.bodySmall)
     }
 
     Spacer(Modifier.height(8.dp))
     ButtonFlowRow {
-        TextButton(onClick = { changelog = true }) { Text("Novidades") }
+        TextButton(onClick = { changelog = true }) { Text(stringResource(R.string.about_news)) }
     }
 
     if (changelog) {
         AlertDialog(
             onDismissRequest = { changelog = false },
-            title = { Text("Novidades") },
+            title = { Text(stringResource(R.string.about_news)) },
             text = {
-                Column {
+                Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
                     for ((release, notes) in CHANGELOG) {
                         Text(release, style = MaterialTheme.typography.labelLarge)
                         for (note in notes) {
@@ -81,7 +82,7 @@ fun AboutSection(vm: MeshCoreViewModel) {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { changelog = false }) { Text("Fechar") } },
+            confirmButton = { TextButton(onClick = { changelog = false }) { Text(stringResource(R.string.about_close)) } },
         )
     }
 }
@@ -94,6 +95,31 @@ fun AboutSection(vm: MeshCoreViewModel) {
  * is a changelog you can't read in the field.
  */
 private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
+    "0.12.3" to listOf(
+        "O mapa de trajetória enquadra os pontos disponíveis sem repetir o mundo. Pacotes RX têm " +
+            "descrições por tipo, barras de RSSI, SNR e conteúdo de canal quando realmente disponível.",
+        "Compartilhe metadados RX em CSV ou JSON sem mensagens nem segredos; pause ou limpe a " +
+            "captura com confirmação. As medições usam até 300 pacotes e distinguem rotas desconhecidas. " +
+            "Ao trocar de conexão, o histórico de tráfego é reiniciado para não misturar rádios.",
+        "A conexão mostra a identidade, o tempo conectado, QR de compartilhamento e RSSI Bluetooth " +
+            "quando disponível. Leituras não informadas aparecem como indisponíveis.",
+        "Mais detalhes reúne sinal, caminhos, permissões e consulta de localização. A região individual " +
+            "e o envio de CLI remota ainda não estão disponíveis; o mapa acompanha a posição anunciada.",
+        "Repetidoras têm tela Anúncio e teste Ping direto com RTT e SNR nos dois sentidos quando " +
+            "respondem. Respostas sem identificação não confirmam o anúncio; o Ping não distingue " +
+            "todos os erros de timeout e pode alcançar outro nó com hash igual.",
+        "Rádio apresenta ruído e sinal em cards separados; notificações e ícone temático usam a " +
+            "silhueta monocromática do logo do aplicativo. " +
+            "Sobre está em português e Novidades permite rolagem.",
+        "O banco existente separa mensagens pela chave pública do rádio. A troca de conexão não usa " +
+            "a identidade anterior, e uma leitura incompleta de canais não apaga seu histórico. " +
+            "Duplicatas ainda são filtradas enquanto a mensagem original estiver armazenada; uma mensagem " +
+            "apagada pode reaparecer se for reenviada pelo rádio.",
+        "O usuário informou que os testes realizados por ele estão OK; as últimas alterações no " +
+            "isolamento de tráfego e no ícone ainda não foram validadas em aparelho ou rádio real. " +
+            "Histórico já apagado não pode ser recuperado por esta atualização. A retenção e a exclusão " +
+            "de um canal continuam removendo mensagens conforme a configuração existente.",
+    ),
     "0.12.2" to listOf(
         "Meu nó agora é Dashboard: previsão acima de bateria e rede, e cards de Nós e Chats alinhados.",
         "Console do rádio local disponível com protocolo Companion 14+ (firmware oficial 1.18.0+); " +
@@ -129,43 +155,31 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
         "Previsão do tempo para a posição de um nó (consulta api.open-meteo.com).",
     ),
     "0.11.4" to listOf(
-        "Threads and Chats are in the order messages arrived, so a node whose clock runs ahead " +
-            "no longer puts its messages ahead of the conversation.",
-        "Message privately: if your acceptance was lost, the other person can ask again and you " +
-            "can accept again.",
+        "Conversas e mensagens seguem a ordem de chegada, evitando que o relógio adiantado de um nó altere sua posição.",
+        "Mensagem privada: se a aceitação se perder, a outra pessoa pode solicitar novamente e você pode aceitar outra vez.",
     ),
     "0.11.3" to listOf(
-        "ESP32 radios (T-LoRa, Heltec, T-Beam) no longer hang at \"handshaking\": the app pairs " +
-            "with the radio's PIN when needed and makes sure the link is encrypted first.",
-        "A wrong PIN, a cancelled pairing prompt or a pairing the radio has forgotten now says so.",
+        "Rádios ESP32 (T-LoRa, Heltec, T-Beam) não ficam mais presos na conexão: o aplicativo usa o PIN quando necessário e verifica a criptografia do enlace.",
+        "PIN incorreto, pareamento cancelado ou esquecido pelo rádio agora são informados.",
     ),
     "0.11.2" to listOf(
-        "A deleted channel's messages no longer appear in the next channel joined into its slot. " +
-            "Deleting a channel removes its history; a rename over the same key keeps it.",
-        "Mute and pin no longer pass to the next channel in a slot.",
+        "Mensagens de um canal excluído não aparecem mais no próximo canal que ocupar seu espaço. Excluir remove o histórico; renomear mantendo a chave o preserva.",
+        "As opções de silenciar e fixar não passam mais para o próximo canal no mesmo espaço.",
     ),
     "0.11.1" to listOf(
-        "Renaming a contact no longer stops it updating: the rename kept the phone's clock, and " +
-            "the radio then ignored that node's own adverts.",
-        "Messages from a node whose clock had reset were deleted on arrival. Retention now goes " +
-            "by when a message arrived on this phone.",
-        "A scanned settings code no longer says \"Applied\" when the radio refused it.",
-        "Repeater settings keep line breaks in owner text and send only whole numbers for " +
-            "forwarding values.",
-        "Trace places each hop using the hop size the trace reports.",
-        "Export nodes as GPX is removed.",
+        "Renomear um contato não impede mais suas atualizações: o rádio ignorava anúncios após receber o horário do celular.",
+        "Mensagens de um nó com relógio reiniciado eram excluídas ao chegar. A retenção agora usa o horário de chegada ao celular.",
+        "Um código de configuração não é mais indicado como aplicado quando o rádio o recusa.",
+        "As configurações de repetidor preservam quebras de linha no texto do proprietário e enviam números inteiros nos valores de encaminhamento.",
+        "O rastreamento posiciona cada salto usando o tamanho informado na resposta.",
+        "A exportação de nós em GPX foi removida.",
     ),
     "0.11.0" to listOf(
-        "Modo simples: Chats and Settings only, for people who just need a group's channel. It " +
-            "hides things and changes no settings.",
-        "meshcore:// links from other apps open the same confirmation as a scanned QR code. " +
-            "Contact codes from other apps are now really added.",
-        "Long-press a channel message, \"Message privately\", to ask someone for a DM. On " +
-            "Accept, both phones add each other.",
-        "The Nodes list says whether you can talk to each node: Two-way, They've heard you, " +
-            "Heard only, or No answer yet.",
-        "Far nodes that show no sign of hearing you fold away, adding one asks first, and " +
-            "people and sensors have a Check button.",
+        "Modo simples: somente conversas e configurações para quem precisa apenas do canal de um grupo; não altera configurações.",
+        "Links meshcore:// de outros aplicativos abrem a mesma confirmação de um QR Code. Códigos de contato de outros aplicativos agora são adicionados.",
+        "Mantenha uma mensagem de canal pressionada e escolha “Mensagem privada” para solicitar uma conversa. Ao aceitar, ambos os celulares adicionam o contato.",
+        "A lista de nós mostra se a comunicação é bidirecional, se o nó ouviu você, se apenas foi ouvido ou se ainda não respondeu.",
+        "Nós distantes sem sinal de que ouviram você ficam recolhidos; antes de adicioná-los há confirmação, e pessoas e sensores têm um botão de consulta.",
     ),
     "0.10.17" to listOf(
         "Reconecta automaticamente quando o serviço Bluetooth do celular é reiniciado, em vez de mostrar " +
@@ -214,7 +228,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
         "Somente canais do tipo hashtag exibem #. Canais públicos mostram um globo e canais privados, um cadeado, definidos " +
             "pela chave, não pelo nome. Os nomes são exibidos conforme foram salvos.",
         "O subtítulo de uma conversa informa quem pode lê-la: Público, Hashtag (qualquer pessoa pode ler) ou " +
-            "Private (não seguro).",
+            "Privado (não seguro).",
         "Ao adicionar um canal, são oferecidas as opções Público, Criar privado, Entrar em privado e Hashtag, cada uma com sua explicação. " +
             "Um canal privado não pode receber um nome como #x, pois isso fazia com que ele se tornasse o canal público #x.",
     ),
@@ -237,7 +251,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
     ),
     "0.10.9" to listOf(
         "Toque ou mantenha pressionado um nó detectado, mas ainda não adicionado, para abrir uma tela com informações como as de um contato: chave, " +
-            "localização, horário da última detecção e saltos. A opção Add abre a tela completa do contato.",
+            "localização, horário da última detecção e saltos. A opção Adicionar abre a tela completa do contato.",
         "No menu da lista de Nós → \"Ocultar nós não adicionados\", você pode ocultar novos nós e seus indicadores na aba; " +
             "a lista informa quantos estão ocultos e oferece um botão para exibi-los.",
         "Políticas da mesh → Regiões exibe os nomes sem '#', que é interpretado como parte do nome. " +
@@ -411,7 +425,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
         "Distâncias, temperaturas e altitudes agora podem ser exibidas em milhas, pés e °F. " +
             "Configurações -> Aparência e alertas -> Unidades, com três opções: Sistema, Métrico e " +
             "Imperial.",
-        "\"System\" corresponde à região do celular, consultada sempre que necessário — assim, viajar " +
+        "\"Sistema\" corresponde à região do celular, consultada sempre que necessário — assim, viajar " +
             "ou alterar a região do dispositivo atualiza as unidades sem modificar esta " +
             "configuração.",
         "Itens convertidos: a linha \"Distância\" nos detalhes de um nó, a distância na lista de nós do gerador de identidade " +
@@ -438,7 +452,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
             "emoji uma vez por tentativa.",
         "\"Flood\" e a contagem de saltos eram exibidos de forma invertida. Ao receber uma mensagem, o " +
             "firmware não informa a quantidade de saltos quando o pacote NÃO foi enviado por Flood, mas informa a contagem real " +
-            "quando foi. Agora, as mensagens exibem \"routed\" or \"Flooded — 4 hops\".",
+            "quando foi. Agora, as mensagens exibem a rota ou a contagem de saltos por Flood.",
         "Este aplicativo aguarda mais tempo pelo ACK antes de tentar novamente enviar uma mensagem a um nó distante. O tempo limite de Flood do rádio " +
             "é o mesmo, independentemente de o destinatário estar a um ou onze saltos. Assim, em distâncias maiores, " +
             "o envio expira enquanto o ACK ainda está a caminho — e a nova tentativa acaba sendo uma " +
@@ -456,7 +470,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
         "O registro mantido pelo próprio rádio nunca foi o problema. O firmware atualiza um contato a cada " +
             "anúncio recebido; este aplicativo relia essa lista somente ao se conectar, e um serviço " +
             "em primeiro plano pode manter a conexão ativa por semanas.",
-        "Somente as informações presentes no anúncio são gravadas. Name e localização são opcionais, e " +
+        "Somente as informações presentes no anúncio são gravadas. Nome e localização são opcionais, e " +
             "um anúncio sem algum desses dados não significa que o nó esteja sem nome ou tenha se movido para " +
             "lugar nenhum. Portanto, um campo ausente não altera o valor armazenado.",
         "A lista de contatos também é relida a cada 15 minutos enquanto há conexão, e não apenas ao " +
@@ -465,7 +479,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
     ),
     "0.9.1" to listOf(
         "Um nó sem localização não aparece mais no Golfo da Guiné. Ao abrir as informações de um nó, " +
-            "podia ser exibido \"Position 0.00000, 0.00000\" with \"Distance away: Unknown\" " +
+            "podia ser exibido \"Posição 0.00000, 0.00000\" com \"Distância: desconhecida\" " +
             "logo abaixo — duas informações contraditórias na mesma tela.",
         "As coordenadas são transmitidas como int32 em mic graus, portanto \"não definido\" nem sempre é exatamente " +
             "zero: uma localização parcial ou inválida chega como algumas unidades brutas, a poucos metros " +
@@ -479,7 +493,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
     ),
     "0.9.0" to listOf(
         "Agora você pode mencionar alguém em uma mensagem. Ao digitar \"@\" o aplicativo sugere os nomes conhecidos, e " +
-            "ao selecionar um deles, insere \"@[Name]\" — no mesmo formato usado pelo aplicativo oficial MeshCore, " +
+            "ao selecionar um deles, insere \"@[Nome]\" — no mesmo formato usado pelo aplicativo oficial MeshCore, " +
             "assim, uma menção enviada daqui é reconhecida como tal no outro aplicativo. Uma mensagem que menciona você fica " +
             "destacada por uma cor e um contorno na conversa.",
         "Uma menção é uma convenção, não um recurso do protocolo: o MeshCore não possui um campo específico para menções, portanto " +
@@ -500,19 +514,10 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
             "uma medição, justamente na tela em que alguém poderia acreditar que fosse real.",
     ),
     "0.8.10" to listOf(
-        "A repeater far away is given the time the radio says it needs. Fetching status, the " +
-            "access list or the neighbour table waited a flat 30 seconds however far the node " +
-            "was — while signing in to the same node already used the radio's own estimate. " +
-            "That is why a distant repeater would let you log in and then fail every fetch.",
-        "The wait now comes from the radio's own figure, computed from the airtime and hop " +
-            "count of the path it just used, doubled because a fetch has to come back too, and " +
-            "held between 20 and 90 seconds.",
-        "The wait says what is actually known: \"Sent over the stored path · reply expected " +
-            "within 34s\", counting down, and then \"past the radio's estimate, still " +
-            "listening\" — rather than a spinner that reads the same at second 1 and second 60.",
-        "No extra retry was added: a signed-in request already tries, resets the route and " +
-            "tries again, re-authenticates and tries a third time. Each of those now gets the " +
-            "proper wait, which was the actual problem.",
+        "Consultas de status, acessos e vizinhos de repetidores distantes não usam mais um limite fixo de 30 segundos, que podia expirar mesmo após o login funcionar.",
+        "A espera usa a estimativa do rádio para tempo de transmissão e saltos, dobrada para incluir a resposta e limitada entre 20 e 90 segundos.",
+        "A tela informa a rota utilizada e o tempo estimado restante; depois desse prazo, informa que continua aguardando.",
+        "Não foi adicionada outra tentativa: a solicitação autenticada já tenta novamente após redefinir a rota e mais uma vez após nova autenticação. Cada tentativa recebe o tempo adequado.",
     ),
     "0.8.9" to listOf(
         "\"Ouvido pela última vez\" agora indica quando seu rádio recebeu o sinal do nó, e não o horário informado pelo próprio nó. " +
@@ -708,7 +713,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
         "A conexão de atualização solicita o menor intervalo de conexão possível. O padrão do Android " +
             "agrupa vários pacotes em cada evento de conexão. Assim, o bootloader " +
             "recebe uma janela inteira de dados em dois ou três blocos — mais rápido do que consegue gravar na memória flash, " +
-            "e retorna \"operation failed\" após algumas centenas de bytes. Um nó que ainda " +
+            "e retorna \"falha na operação\" após algumas centenas de bytes. Um nó que ainda " +
             "não conseguir acompanhar a transferência passa automaticamente a ser atualizado em uma velocidade menor.",
         "Uma atualização concluída não é mais indicada como falha na última gravação — o nó " +
             "reinicia durante o processamento dessa gravação, portanto ela nunca pode ser confirmada. O tamanho dos pacotes também " +
@@ -749,7 +754,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
             "manter uma segunda conexão Bluetooth ativa durante a transferência.",
         "O envio dos pacotes agora é controlado por intervalos, o que tornou possível concluir uma atualização sem fio. O " +
             "bootloader armazena os pacotes em um buffer e os grava na memória flash em segundo plano. Ele " +
-            "retorna \"operation failed\" quando esse buffer fica cheio. As notificações de recebimento " +
+            "retorna \"falha na operação\" quando esse buffer fica cheio. As notificações de recebimento " +
             "não evitam esse problema, pois indicam apenas que o pacote foi recebido, e não " +
             "que chegou à memória flash. Enviar pacotes na velocidade máxima permitida pelo Bluetooth fazia a transferência falhar " +
             "sempre entre 5 e 15 KB. Uma pausa de 20 ms entre os pacotes, aplicada somente quando a conexão " +
@@ -790,7 +795,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
         "Mensagens recebidas não são mais descartadas nos primeiros instantes após a conexão.",
         "Links meshcore:// colados junto com uma frase depois deles agora funcionam, inclusive quando há qualquer conteúdo depois de #.",
         "Em dispositivos cujo armazenamento seguro do Android não aceita salvar segredos, o aplicativo agora informa o problema em vez de deixar de salvar uma senha silenciosamente. Um canal cuja chave não possa ser armazenada em cache também permanece na lista de conversas.",
-        "Names de nós terminados em emoji não são mais cortados ao meio quando gravados no rádio.",
+        "Nomes de nós terminados em emoji não são mais cortados ao meio quando gravados no rádio.",
     ),
     "0.7.15" to listOf(
         "O leitor de QR Code agora consegue ler códigos invertidos. Aplicativos no modo escuro geram códigos brancos sobre fundo quase preto, que antes não eram reconhecidos. A versão 0.7.11 afirmava corrigir isso, mas não corrigia: as configurações eram aplicadas a um decodificador que a biblioteca de leitura substituía logo depois, antes que chegassem a qualquer imagem.",
@@ -800,7 +805,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
         "Entrar em um canal do qual você já participa não cria mais uma cópia duplicada. A identificação é feita pela chave, e não pelo nome, pois é a chave que define o canal.",
     ),
     "0.7.14" to listOf(
-        "Códigos QR de contatos gerados por outros clientes MeshCore agora podem ser importados. O formato meshcore://<hex> — um anúncio bruto compartilhado — era sempre rejeitado com a mensagem \"Import failed (bad signature?)\". O rádio exporta um pacote completo, mas este aplicativo verificava a assinatura como se o conteúdo fosse apenas o anúncio, interpretando o cabeçalho do pacote como o primeiro byte da chave pública.",
+        "Códigos QR de contatos gerados por outros clientes MeshCore agora podem ser importados. O formato meshcore://<hex> — um anúncio bruto compartilhado — era sempre rejeitado com uma mensagem de falha de importação e possível assinatura inválida. O rádio exporta um pacote completo, mas este aplicativo verificava a assinatura como se o conteúdo fosse apenas o anúncio, interpretando o cabeçalho do pacote como o primeiro byte da chave pública.",
         "Esse código nunca havia sido importado: nenhum código gerado por este aplicativo utiliza esse formato. Portanto, os únicos códigos que chegavam a esse fluxo eram provenientes de outros aplicativos.",
         "Espaços em nomes lidos por QR Code não são mais convertidos em \"+\". Um contato compartilhado como name=Example+Contact — formato descrito na própria documentação de QR Code do MeshCore — aparecia com o nome \"Example+Contact\".",
     ),
@@ -824,7 +829,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
         "A lista de acessos agora funciona. Antes, o aplicativo solicitava pela rede uma informação que somente o console serial do próprio nó poderia responder. O nó retornava \"??: acl\", o que parecia indicar um firmware antigo, quando na verdade a pergunta não podia ser respondida por aquele meio.",
         "A lista também deixou de inventar uma entrada. A primeira versão funcional exibia uma quarta linha, 000000000000 Guest, representando uma conta com acesso ao repetidor que não existia. A resposta criptografada contém preenchimento, e esse preenchimento tinha exatamente o tamanho de mais uma entrada.",
         "Espaços de canais não utilizados deixaram de aparecer na lista Conversas. Duas partes do aplicativo discordavam sobre o que deveria ser considerado um canal, e abrir Configurações → Canais fazia os espaços vazios reaparecerem. Agora existe uma única regra, que também remove um canal recém-limpo em vez de deixar uma linha sem nome.",
-        "Configurações → Canais agora mostra somente os canais existentes e o botão Add canal, em vez de todos os espaços vazios disponíveis no rádio.",
+        "Configurações → Canais agora mostra somente os canais existentes e o botão Adicionar canal, em vez de todos os espaços vazios disponíveis no rádio.",
     ),
     "0.7.9" to listOf(
         "Agora é possível entrar em uma mesh lendo um QR Code. O código pode conter a frequência, a largura de banda, o fator de espalhamento, a taxa de codificação, a largura do hash de rota e a região Flood de uma área. A leitura exibe todos os valores e solicita confirmação antes de aplicá-los — nenhum dado de um QR Code é assinado.",
@@ -843,7 +848,7 @@ private val CHANGELOG: List<Pair<String, List<String>>> = listOf(
     ),
     "0.7.6" to listOf(
         "Uma mensagem entregue não pode mais ser indicada como falha. Cada tentativa de reenvio abria seu próprio listener, mas o fluxo de eventos do mecanismo não reproduz eventos anteriores. Assim, uma confirmação ACK recebida quando não havia um listener ativo era perdida — durante o intervalo entre tentativas, referente a uma tentativa anterior ou logo depois que a última tentativa era encerrada.",
-        "Uma confirmação ACK recebida com atraso agora corrige o estado da mensagem. Ela ainda passa para Failed quando as tentativas terminam, mas o aplicativo continua aguardando por mais 30 segundos e altera o estado para Entregue se a resposta chegar. Um tempo limite é uma estimativa, não um prazo acordado pela mesh.",
+        "Uma confirmação ACK recebida com atraso agora corrige o estado da mensagem. Ela ainda passa para Falha quando as tentativas terminam, mas o aplicativo continua aguardando por mais 30 segundos e altera o estado para Entregue se a resposta chegar. Um tempo limite é uma estimativa, não um prazo acordado pela mesh.",
     ),
     "0.7.5" to listOf(
         "A opção de hash de rota \"4 B\" nunca funcionou e foi removida. O modo 3 é reservado e o firmware o rejeita em todas as camadas. Por isso, selecioná-lo não fazia nada nem apresentava uma mensagem. O intervalo válido é de 1 a 3 bytes; a própria ajuda dos comandos também informava incorretamente \"0–3\".",

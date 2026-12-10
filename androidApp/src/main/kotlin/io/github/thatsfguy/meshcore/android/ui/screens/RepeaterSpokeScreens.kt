@@ -21,6 +21,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.Switch
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,6 +52,10 @@ import io.github.thatsfguy.meshcore.android.ui.MeshCoreViewModel
 import io.github.thatsfguy.meshcore.protocol.Codes
 import io.github.thatsfguy.meshcore.protocol.NodeRole
 import io.github.thatsfguy.meshcore.protocol.RepeaterStatus
+import io.github.thatsfguy.meshcore.protocol.PathCodec
+import io.github.thatsfguy.meshcore.protocol.RoutingMode
+import io.github.thatsfguy.meshcore.presentation.LastHeard
+import io.github.thatsfguy.meshcore.engine.EngineState
 import kotlinx.coroutines.launch
 
 /**
@@ -125,6 +132,114 @@ fun RepeaterStatusScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: Stri
         ),
     ) { modifier ->
         Box(modifier) { RepeaterStatusPanel(vm, keyHex) }
+    }
+}
+
+@Composable
+fun RepeaterAdvertScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: String) {
+    val ctx = rememberSpokeContext(vm, keyHex)
+    val contacts by vm.dbContacts.collectAsState()
+    val live by vm.liveContacts.collectAsState()
+    val engineState by vm.engineState.collectAsState()
+    val revision by vm.pinnedRoutesRevision.collectAsState()
+    val contact = contacts.firstOrNull { it.keyHex == keyHex }
+    val current = live[keyHex]
+    val pinned = remember(keyHex, revision) { vm.prefs.isRoutePinned(keyHex) }
+    val ready = engineState == EngineState.Ready && ctx.session.isAdmin
+    val scope = rememberCoroutineScope()
+    var login by remember { mutableStateOf(false) }
+    var routing by remember { mutableStateOf(false) }
+    var reset by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<String?>(null) }
+
+    if (login) RepeaterLoginDialog(vm, keyHex, ctx.name, refreshExisting = true, onDismiss = { login = false })
+    if (routing && contact != null) RoutingSheet(vm, contact, onDismiss = { routing = false })
+    if (reset) AlertDialog(
+        onDismissRequest = { reset = false },
+        title = { Text("Redefinir caminho?") },
+        text = { Text("O caminho armazenado será apagado e o modo manual desativado.") },
+        confirmButton = {
+            TextButton(onClick = {
+                reset = false
+                vm.setRouting(keyHex, RoutingMode.Auto)
+            }) { Text("Redefinir") }
+        },
+        dismissButton = { TextButton(onClick = { reset = false }) { Text("Cancelar") } },
+    )
+    SpokeScaffold("Anúncio", vm, nav, ctx.name) { modifier ->
+        Column(modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (!ctx.session.isAdmin) {
+                AdminOnlyNotice()
+            } else {
+                HintText("Solicita que a repetidora anuncie a própria identidade por Flood.")
+                ButtonFlowRow {
+                    Button(enabled = ready && !busy, onClick = {
+                        scope.launch {
+                            busy = true
+                            result = "Solicitando anúncio…"
+                            val reply = vm.cliQuery(keyHex, "advert")
+                            result = if (reply == null) {
+                                "Sem resposta: não é possível confirmar o anúncio."
+                            } else {
+                                "Resposta CLI recebida, mas sem identificador não é possível confirmar que pertence a esta solicitação."
+                            }
+                            busy = false
+                        }
+                    }) { Text("Anúncio") }
+                    TextButton(enabled = ready && !busy, onClick = { login = true }) { Text("Atualizar sessão") }
+                }
+                if (!ready) HintText("Conecte-se ao rádio para usar estas ações.")
+                result?.let { HintText(it) }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Caminho", style = MaterialTheme.typography.titleMedium)
+                        val lastHeard = contact?.let { LastHeard.seconds(it) }?.takeIf { it > 0 }
+                        Text("Última detecção: ${lastHeard?.let(::relativeAge) ?: "—"}", style = MaterialTheme.typography.bodySmall)
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Manual", Modifier.weight(1f))
+                            Switch(checked = pinned, enabled = ready && contact != null, onCheckedChange = {
+                                if (it) routing = true else reset = true
+                            })
+                        }
+                        ButtonFlowRow {
+                            TextButton(enabled = ready && !busy, onClick = { reset = true }) { Text("Redefinir") }
+                            TextButton(enabled = ready && !busy, onClick = {
+                                scope.launch {
+                                    busy = true
+                                    result = try {
+                                        if (vm.refreshStoredPath(keyHex)) "Caminho consultado no rádio."
+                                        else "Não foi possível consultar o caminho no rádio."
+                                    } catch (e: kotlinx.coroutines.CancellationException) {
+                                        throw e
+                                    } catch (e: Exception) {
+                                        "Erro ao consultar o caminho: ${e.message ?: "erro de comunicação"}"
+                                    }
+                                    busy = false
+                                }
+                            }) { Text("Atualizar") }
+                        }
+                        HintText("Atualizar consulta o caminho armazenado no rádio; não procura uma nova rota.")
+                        if (current == null) {
+                            Text("Caminho: —")
+                        } else {
+                            val info = current.pathInfo
+                            when {
+                                info.isFlood -> Text("Flood")
+                                info.hops == 0 -> Text("Direto (sem saltos)")
+                                current.storedPath.size != info.byteLength -> Text("Caminho incompleto: —")
+                                else -> PathCodec.resolveHops(
+                                    current.storedPath, info.hashWidth,
+                                    live.values.associate { it.publicKeyHex to it.name },
+                                ).forEachIndexed { index, hop ->
+                                    Text("${index + 1}. ${hop.label}")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -1,7 +1,6 @@
 package io.github.thatsfguy.meshcore.android.ui
 
 import java.io.File
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -28,8 +27,13 @@ class HeardNodeSheetWiringTest {
     }
 
     @Test
-    fun `both sheets draw position and distance the same way`() {
-        // One helper, called by both — the two copies once disagreed.
-        assertEquals(2, Regex("""PositionRows\(""").findAll(s).count() - 1)
+    fun `both sheets guard positions and use the shared distance calculation`() {
+        val contact = File("src/main/kotlin/io/github/thatsfguy/meshcore/android/ui/screens/ContactDetailsCards.kt").readText()
+        assertTrue(s.contains("PositionRows(node.latitude, node.longitude"))
+        assertTrue(s.contains("if (!isPlausiblePosition(lat, lon)) return"))
+        assertTrue(s.contains("Units.distance(haversineMetres(selfLat!!, selfLon!!, lat!!, lon!!), units)"))
+        assertTrue(contact.contains("isPlausiblePosition(contact.latitude, contact.longitude)"))
+        assertTrue(contact.contains("haversineMetres(self!!.latitude, self!!.longitude, contact.latitude!!, contact.longitude!!)"))
+        assertTrue(contact.contains("Units.distance(distance, units)"))
     }
 }

@@ -78,11 +78,14 @@ object Frames {
         command: String,
         timestampSeconds: Long,
         attempt: Int = 0,
+        commandType: Int = Codes.TXT_TYPE_CLI_DATA,
     ): ByteArray {
         require(repeaterPubKey.size >= 6) { "repeater pubkey too short" }
+        require(commandType == Codes.TXT_TYPE_CLI_DATA || commandType == Codes.TXT_TYPE_CLI_COMMAND)
+        if (commandType == Codes.TXT_TYPE_CLI_COMMAND) runLocalCli(command)
         val w = BufferWriter()
         w.writeByte(Codes.CMD_SEND_TXT_MSG)
-        w.writeByte(Codes.TXT_TYPE_CLI_DATA)
+        w.writeByte(commandType)
         w.writeByte(attempt.coerceIn(0, 255))
         w.writeUInt32LE(timestampSeconds)
         w.writeBytes(repeaterPubKey.copyOfRange(0, 6))

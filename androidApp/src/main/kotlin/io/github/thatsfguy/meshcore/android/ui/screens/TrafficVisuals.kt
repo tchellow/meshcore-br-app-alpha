@@ -5,10 +5,12 @@ import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Color as AndroidColor
 import android.graphics.Paint
 import android.graphics.Point
+import android.view.View
 import android.view.animation.LinearInterpolator
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -56,9 +58,10 @@ private val SignalRssi = Color(0xFF1680D4)
 private val SignalSnr = Color(0xFF198754)
 
 @Composable
-internal fun TrafficSignalChart(records: List<RxPacketRecord>) {
-    val now by produceState(System.currentTimeMillis()) {
-        while (true) {
+internal fun TrafficSignalChart(records: List<RxPacketRecord>, paused: Boolean = false) {
+    val now by produceState(System.currentTimeMillis(), paused) {
+        value = System.currentTimeMillis()
+        while (!paused) {
             delay(1_000)
             value = System.currentTimeMillis()
         }
@@ -175,14 +178,18 @@ internal fun TrafficRouteMap(sketch: PathSketch.Sketch?, tilesEnabled: Boolean) 
         MapView(context).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
+            configureTrafficMap(this)
             zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
         }
     }
     DisposableEffect(map) {
         onDispose { map.onDetach() }
     }
-    DisposableEffect(map, sketch, tilesEnabled, owner) {
+    DisposableEffect(map, tilesEnabled) {
         map.setUseDataConnection(tilesEnabled)
+        onDispose { }
+    }
+    DisposableEffect(map, sketch, owner) {
         map.overlays.clear()
         for (segment in sketch.segments) {
             map.overlays.add(Polyline(map).apply {
@@ -203,18 +210,8 @@ internal fun TrafficRouteMap(sketch: PathSketch.Sketch?, tilesEnabled: Boolean) 
             })
         }
         val points = sketch.nodes.mapNotNull { it.point }.map { GeoPoint(it.latitude, it.longitude) }
-        var active = true
-        if (points.size == 1) {
-            map.controller.setZoom(13.0)
-            map.controller.setCenter(points.first())
-        } else {
-            map.post {
-                if (active && map.width > 0 && map.height > 0) {
-                    map.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(points), false, 64)
-                    if (map.zoomLevelDouble > 17.0) map.controller.setZoom(17.0)
-                }
-            }
-        }
+        val camera = TrafficRouteCamera(map, points)
+        camera.start()
         val animator = if (sketch.segments.isNotEmpty()) {
             ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = 1800L
@@ -240,20 +237,52 @@ internal fun TrafficRouteMap(sketch: PathSketch.Sketch?, tilesEnabled: Boolean) 
         }
         map.invalidate()
         onDispose {
-            active = false
+            camera.stop()
             owner.lifecycle.removeObserver(observer)
             animator?.cancel()
             map.onPause()
         }
     }
-    AndroidView(
-        factory = { map },
+    Box(
         modifier = Modifier.fillMaxWidth().height(200.dp).clip(RoundedCornerShape(10.dp)).clipToBounds(),
-    )
+    ) {
+        AndroidView(factory = { map }, modifier = Modifier.fillMaxWidth().height(200.dp))
+    }
     Text(
         "Setas mostram apenas ligações entre pontos adjacentes conhecidos; lacunas não são conectadas.",
         style = MaterialTheme.typography.labelSmall,
     )
+}
+
+internal fun configureTrafficMap(map: MapView) {
+    map.setHorizontalMapRepetitionEnabled(false)
+    map.setVerticalMapRepetitionEnabled(false)
+}
+
+internal class TrafficRouteCamera(private val map: MapView, private val points: List<GeoPoint>) {
+    private val listener = View.OnLayoutChangeListener { _, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+        if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) fit()
+    }
+
+    fun start() {
+        map.addOnLayoutChangeListener(listener)
+        fit()
+    }
+
+    fun stop() {
+        map.removeOnLayoutChangeListener(listener)
+    }
+
+    private fun fit() {
+        if (points.isEmpty() || map.width <= 0 || map.height <= 0) return
+        if (points.all { it.latitude == points.first().latitude && it.longitude == points.first().longitude }) {
+            map.controller.setZoom(13.0)
+            map.controller.setCenter(points.first())
+        } else {
+            val padding = min(64, (min(map.width, map.height) - 1) / 4)
+            map.zoomToBoundingBox(BoundingBox.fromGeoPointsSafe(points), false, padding, 17.0, null)
+        }
+    }
 }
 
 private class TrafficArrowOverlay(private val segments: List<PathSketch.Segment>) : Overlay() {

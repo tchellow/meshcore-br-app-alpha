@@ -2,6 +2,15 @@ package io.github.thatsfguy.meshcore.android.ui.screens
 
 import io.github.thatsfguy.meshcore.engine.LastRxPacket
 import io.github.thatsfguy.meshcore.engine.RxPacketRecord
+import io.github.thatsfguy.meshcore.engine.RxChannelMessageRef
+import io.github.thatsfguy.meshcore.android.storage.MessageEntity
+import io.github.thatsfguy.meshcore.presentation.AppMode
+import io.github.thatsfguy.meshcore.presentation.AppModes
+import io.github.thatsfguy.meshcore.presentation.DmRequest
+import io.github.thatsfguy.meshcore.protocol.AnyReaction
+import io.github.thatsfguy.meshcore.protocol.BlockList
+import io.github.thatsfguy.meshcore.protocol.ChannelKind
+import io.github.thatsfguy.meshcore.protocol.Quoting
 import io.github.thatsfguy.meshcore.protocol.Codes
 import io.github.thatsfguy.meshcore.protocol.PathGeometry
 import io.github.thatsfguy.meshcore.protocol.PathSketch
@@ -9,6 +18,72 @@ import io.github.thatsfguy.meshcore.util.hexToBytesOrNull
 import io.github.thatsfguy.meshcore.util.isPlausiblePosition
 
 internal const val TRAFFIC_SIGNAL_WINDOW_MS = 60_000L
+
+internal enum class TrafficArrival { Direct, Repeated, Unknown }
+
+internal fun trafficArrival(packet: LastRxPacket): TrafficArrival {
+    if (!packet.parsed || packet.routeType !in 0..1 ||
+        packet.payloadType == Codes.PAYLOAD_TYPE_TRACE || packet.hopCount !in 0..63 ||
+        packet.hashWidth !in 1..4
+    ) return TrafficArrival.Unknown
+    val path = if (packet.pathHex.isEmpty()) byteArrayOf()
+        else hexToBytesOrNull(packet.pathHex) ?: return TrafficArrival.Unknown
+    if (path.size != packet.hopCount * packet.hashWidth) return TrafficArrival.Unknown
+    return if (packet.hopCount == 0) TrafficArrival.Direct else TrafficArrival.Repeated
+}
+
+/** Indicative RSSI ranges, not a radio measurement or a signal quality guarantee. */
+internal fun trafficRssiBars(rssi: Int): Int = when {
+    rssi <= -120 -> 1
+    rssi <= -110 -> 2
+    rssi <= -100 -> 3
+    else -> 4
+}
+
+internal fun trafficChannelMessage(
+    ref: RxChannelMessageRef?,
+    message: MessageEntity?,
+    radioKey: String,
+    filteredNames: Set<String>,
+    mode: AppMode,
+    channelKind: ChannelKind?,
+    channelAvailable: Boolean,
+): MessageEntity? {
+    if (ref == null || message == null || !channelAvailable || radioKey.isEmpty()) return null
+    if (ref.radioKeyHex != radioKey || message.selfKey != radioKey ||
+        message.kind != "ch" || message.peerKey != ref.channelIndex.toString() ||
+        message.contentKey != ref.contentKey
+    ) return null
+    if (BlockList.isFilteredChannelName(message.senderName, filteredNames)) return null
+    if (mode == AppMode.Simple && channelKind == null) return null
+    if (!AppModes.showsThread(mode, true, channelKind, null)) return null
+    return message
+}
+
+internal fun trafficPacketDescription(type: Int, parsed: Boolean): String = when {
+    !parsed -> "O cabeçalho ou caminho não pôde ser decodificado."
+    type == Codes.PAYLOAD_TYPE_GRP_TXT -> "Mensagem de canal; o nome do autor não é autenticado."
+    type == Codes.PAYLOAD_TYPE_ADVERT -> "Anúncio de presença de um nó; identidade somente após verificação da assinatura."
+    type == Codes.PAYLOAD_TYPE_PATH -> "Pacote de retorno de rota; o conteúdo pode estar criptografado."
+    else -> "Pacote recebido pela malha."
+}
+
+internal fun trafficMessageText(message: MessageEntity, selfName: String?, selfKey: String): String {
+    DmRequest.parse(message.text)?.let {
+        return DmRequest.describe(it, message.senderName, message.outgoing, selfName, selfKey)
+    }
+    AnyReaction.emojiOf(message.text)?.let { return "$it reagiu" }
+    return Quoting.previewBody(message.text)
+}
+
+internal fun trafficRouteType(routeType: Int, parsed: Boolean): String = when {
+    !parsed -> "Roteamento indisponível"
+    routeType == 0 -> "Flood com transporte"
+    routeType == 1 -> "Flood"
+    routeType == 2 -> "Rota direta"
+    routeType == 3 -> "Rota direta com transporte"
+    else -> "Roteamento desconhecido"
+}
 
 internal data class TrafficSignalSample(
     val timestampMillis: Long,

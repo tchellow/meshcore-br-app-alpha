@@ -60,12 +60,14 @@ fun RepeaterLoginDialog(
     keyHex: String,
     nodeName: String,
     isRoom: Boolean = false,
+    refreshExisting: Boolean = false,
     onDismiss: () -> Unit,
 ) {
     var password by remember { mutableStateOf("") }
     var savePassword by remember { mutableStateOf(true) }
     var reveal by remember { mutableStateOf(false) }
     var prefilled by remember { mutableStateOf(false) }
+    var observedRefresh by remember { mutableStateOf(false) }
 
     val inFlight by vm.loginInFlight.collectAsState()
     val errors by vm.loginError.collectAsState()
@@ -85,8 +87,9 @@ fun RepeaterLoginDialog(
     // this is the authoritative "we're done here" signal.
     val sessions by vm.adminSessions.collectAsState()
     val session = sessions[keyHex] ?: AdminSession.None
-    LaunchedEffect(session) {
-        if (session.signedIn) onDismiss()
+    LaunchedEffect(session, busy) {
+        if (refreshExisting && busy) observedRefresh = true
+        if (session.signedIn && (!refreshExisting || (observedRefresh && !busy))) onDismiss()
     }
 
     fun submit() {

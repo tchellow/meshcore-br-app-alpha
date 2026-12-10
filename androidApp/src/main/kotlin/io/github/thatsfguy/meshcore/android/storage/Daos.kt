@@ -96,6 +96,11 @@ interface MessageDao {
     )
     fun thread(selfKey: String, kind: String, peerKey: String): Flow<List<MessageEntity>>
 
+    @Query(
+        "SELECT * FROM messages WHERE selfKey = :selfKey AND kind = 'ch' AND contentKey IN (:keys)",
+    )
+    fun channelMessagesByContentKeys(selfKey: String, keys: List<String>): Flow<List<MessageEntity>>
+
     /**
      * The admin console: CLI traffic ONLY, in the order it happened
      * here.

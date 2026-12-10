@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.junit.After
@@ -154,6 +155,69 @@ class MessageRepositoryGuardsTest {
 
         assertEquals(1, db.messages().countAll(selfHex), "the message was dropped, not stored")
         assertEquals(0, db.messages().countAll(""), "and not filed under an empty key")
+    }
+
+    @Test
+    fun reconnectingTwoRadiosKeepsTheirOwnHistoryAndDeduplicatesQueueMessages() = runTest {
+        val repository = repo(backgroundScope)
+        val engine = MeshCoreEngine(backgroundScope, AndroidCryptoProvider(), { 1_700_000_000L })
+        repository.start(engine)
+        val peerHex = peer.joinToString("") { "%02x".format(it) }
+        val otherKey = ByteArray(32) { 0x22 }
+        val otherHex = otherKey.joinToString("") { "%02x".format(it) }
+        val message = MeshEvent.DirectMessageReceived(
+            senderPrefixHex = peerHex.take(12), senderKeyHex = peerHex,
+            text = "hello", timestamp = 1_700_000_100L,
+            txtType = Codes.TXT_TYPE_PLAIN, snr = null, contentKey = "same-message",
+        )
+        val first = MinimalRadio(self)
+        engine.attach(first)
+        first.connect()
+        while (engine.selfInfo.value == null) yield()
+        repository.selfKey = selfHex
+        db.contacts().upsert(
+            ContactEntity(
+                selfKey = selfHex, keyHex = peerHex, name = "Peer", type = Codes.ADV_TYPE_CHAT,
+                flags = 0, pathLen = 0, latitude = null, longitude = null,
+                lastSeen = 0, lastModified = 0,
+            ),
+        )
+        repository.handle(engine, message)
+        repository.handle(engine, message)
+        assertEquals(1, db.messages().countAll(selfHex))
+        assertEquals(1, db.contacts().allOnce(selfHex).single().unread)
+        db.contacts().clearUnread(selfHex, peerHex)
+
+        val second = MinimalRadio(otherKey)
+        engine.attach(second)
+        repository.handle(engine, message.copy(text = "before identity", contentKey = "unknown"))
+        assertEquals(1, db.messages().countAll(selfHex), "a new radio must not write under the old identity")
+        second.connect()
+        while (engine.selfInfo.value?.publicKeyHex != otherHex) yield()
+        repository.handle(engine, message)
+        repository.recordOutgoingDm(peerHex, "reply", 1_700_000_101L)
+        assertEquals(2, db.messages().countAll(otherHex))
+        assertEquals(1, db.messages().countAll(selfHex))
+        assertEquals(
+            listOf("hello", "reply"),
+            db.messages().thread(otherHex, MessageRepository.KIND_DM, peerHex).first().map { it.text },
+        )
+
+        engine.attach(MinimalRadio(self).also { firstAgain ->
+            backgroundScope.launch { firstAgain.connect() }
+        })
+        while (engine.selfInfo.value?.publicKeyHex != selfHex) yield()
+        val rows = db.messages().thread(selfHex, MessageRepository.KIND_DM, peerHex).first()
+        assertEquals(listOf("hello"), rows.map { it.text })
+        repository.handle(engine, message)
+        assertEquals(0, db.contacts().allOnce(selfHex).single().unread, "a replay must not mark a read message unread")
+        db.messages().clearThread(selfHex, MessageRepository.KIND_DM, peerHex)
+        engine.attach(MinimalRadio(self).also { firstAgain ->
+            backgroundScope.launch { firstAgain.connect() }
+        })
+        while (engine.selfInfo.value?.publicKeyHex != selfHex) yield()
+        assertEquals(0, db.messages().countAll(selfHex), "reconnecting must not restore deleted rows")
+        assertEquals(2, db.messages().countAll(otherHex))
     }
 
     @Test

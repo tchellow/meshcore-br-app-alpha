@@ -49,6 +49,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -162,8 +165,8 @@ fun RepeaterHubScreen(vm: MeshCoreViewModel, nav: NavController, keyHex: String)
 
             SectionLabel(
                 when (session) {
-                    AdminSession.Admin -> "Management tools"
-                    else -> "Read-only tools"
+                    AdminSession.Admin -> "Ferramentas de gerenciamento"
+                    else -> "Ferramentas de consulta"
                 },
             )
 
@@ -462,8 +465,26 @@ private fun HubTileRow(tile: HubTile, onClick: () -> Unit) {
     }
 }
 
+private val advertIcon = ImageVector.Builder("Advert", 24.dp, 24.dp, 24f, 24f).apply {
+    path(stroke = SolidColor(Color.Black), strokeLineWidth = 2f) {
+        moveTo(12f, 21f)
+        lineTo(12f, 11f)
+        moveTo(8f, 21f)
+        lineTo(16f, 21f)
+        moveTo(8.5f, 14f)
+        curveTo(5.5f, 12f, 5.5f, 7f, 8.5f, 5f)
+        moveTo(15.5f, 14f)
+        curveTo(18.5f, 12f, 18.5f, 7f, 15.5f, 5f)
+        moveTo(5f, 17f)
+        curveTo(0.5f, 13f, 0.5f, 6f, 5f, 2f)
+        moveTo(19f, 17f)
+        curveTo(23.5f, 13f, 23.5f, 6f, 19f, 2f)
+    }
+}.build()
+
 private fun hubTileIcon(route: String): ImageVector = when (route) {
     "status" -> Icons.Filled.Info
+    "advert" -> advertIcon
     "packets" -> Icons.AutoMirrored.Filled.List
     "settings" -> Icons.Filled.Settings
     "regions" -> Icons.Filled.LocationOn

@@ -33,6 +33,8 @@ class SignalPoll {
 
     private val watch = SignalReadout.NoiseWatch()
 
+    val noiseSummary: SignalReadout.NoiseWatch.Summary? get() = watch.summary()
+
     /**
      * The sentence to show instead of readings, or null while showing
      * them. With [rows] and [rangeHint], what a screen needs without

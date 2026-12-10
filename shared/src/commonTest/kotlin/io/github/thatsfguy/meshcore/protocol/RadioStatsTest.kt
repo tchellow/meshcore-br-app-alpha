@@ -32,6 +32,15 @@ class RadioStatsTest {
         // `stats_type = cmd_frame[1]`.
         assertContentEquals(byteArrayOf(56, 1), Frames.getStats(Codes.STATS_TYPE_RADIO))
         assertContentEquals(byteArrayOf(56, 2), Frames.getStats(Codes.STATS_TYPE_PACKETS))
+        assertContentEquals(byteArrayOf(56, 0), Frames.getStats(Codes.STATS_TYPE_CORE))
+    }
+
+    @Test
+    fun coreUptimeIsUnsignedAndRequiresTheWholeCorePayload() {
+        val e = stats(byteArrayOf(24, 0) + le16(4000) + le32(0xFEDCBA98L) + le16(2) + byteArrayOf(3))
+        assertEquals(0xFEDCBA98L, RadioStats.parseUptimeSeconds(e.statsType, e.payload))
+        assertNull(RadioStats.parseUptimeSeconds(Codes.STATS_TYPE_RADIO, e.payload))
+        for (n in 0 until 9) assertNull(RadioStats.parseUptimeSeconds(Codes.STATS_TYPE_CORE, e.payload.copyOf(n)))
     }
 
     @Test

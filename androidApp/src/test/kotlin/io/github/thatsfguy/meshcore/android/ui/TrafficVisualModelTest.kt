@@ -2,6 +2,10 @@ package io.github.thatsfguy.meshcore.android.ui.screens
 
 import io.github.thatsfguy.meshcore.engine.LastRxPacket
 import io.github.thatsfguy.meshcore.engine.RxPacketRecord
+import io.github.thatsfguy.meshcore.engine.RxChannelMessageRef
+import io.github.thatsfguy.meshcore.android.storage.MessageEntity
+import io.github.thatsfguy.meshcore.presentation.AppMode
+import io.github.thatsfguy.meshcore.protocol.ChannelKind
 import io.github.thatsfguy.meshcore.protocol.Codes
 import io.github.thatsfguy.meshcore.protocol.PathGeometry
 import org.junit.Assert.assertEquals
@@ -10,6 +14,50 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TrafficVisualModelTest {
+    @Test
+    fun `rssi bars respect each documented boundary`() {
+        assertEquals(listOf(1, 1, 2, 2, 3, 3, 4), listOf(-130, -120, -119, -110, -109, -100, -99).map(::trafficRssiBars))
+    }
+
+    @Test
+    fun `packet descriptions distinguish relevant types and undecodable frames`() {
+        assertTrue(trafficPacketTypeLabel(Codes.PAYLOAD_TYPE_GRP_TXT).contains("GRP_TXT"))
+        assertTrue(trafficPacketTypeLabel(Codes.PAYLOAD_TYPE_ADVERT).contains("ADVERT"))
+        assertTrue(trafficPacketTypeLabel(Codes.PAYLOAD_TYPE_PATH).contains("PATH"))
+        assertTrue(trafficPacketTypeLabel(Codes.PAYLOAD_TYPE_GRP_TXT, false).contains("não decodificável"))
+        assertTrue(trafficPacketDescription(Codes.PAYLOAD_TYPE_PATH, true).contains("retorno"))
+        assertEquals("Roteamento indisponível", trafficRouteType(1, false))
+        assertEquals("Flood", trafficRouteType(1, true))
+        assertEquals("Rota direta", trafficRouteType(2, true))
+    }
+
+    @Test
+    fun `only exact accessible stored channel message is shown`() {
+        val ref = RxChannelMessageRef("radio", 0, "key")
+        val message = MessageEntity(
+            selfKey = "radio", kind = "ch", peerKey = "0", senderName = "Ana", text = "Olá",
+            timestamp = 1, receivedAt = 1, outgoing = false, status = 0, ackHash = null, contentKey = "key", snr = null,
+        )
+        fun visible(
+            r: RxChannelMessageRef? = ref, m: MessageEntity? = message, key: String = "radio",
+            blocked: Set<String> = emptySet(), mode: AppMode = AppMode.Full,
+            kind: ChannelKind? = ChannelKind.Public, available: Boolean = true,
+        ) = trafficChannelMessage(r, m, key, blocked, mode, kind, available)
+        assertEquals(message, visible())
+        assertNull(visible(m = null))
+        assertNull(visible(r = null))
+        assertNull(visible(key = "other"))
+        assertNull(visible(m = message.copy(contentKey = "different")))
+        assertNull(visible(m = message.copy(peerKey = "1")))
+        assertNull(visible(m = message.copy(kind = "dm")))
+        assertNull(visible(blocked = setOf("ana")))
+        assertNull(visible(available = false))
+        assertNull(visible(mode = AppMode.Simple))
+        assertNull(visible(mode = AppMode.Simple, kind = null))
+        assertEquals(message, visible(mode = AppMode.Simple, kind = ChannelKind.Private))
+        assertEquals("Olá", trafficMessageText(message, "Eu", "radio"))
+    }
+
     private fun packet(
         time: Long = 100_000,
         path: String = "aabbcc",

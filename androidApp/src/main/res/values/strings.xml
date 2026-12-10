@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Nome exibido no Android e nas notificações. -->
-    <string name="app_name">MeshCore BR α</string>
-    <string name="app_name_full">MeshCore BR Alpha</string>
+    <string name="app_name">MeshCore Brasil</string>
+    <string name="app_name_full">MeshCore Brasil</string>
+    <string name="about_version">Versão %1$s</string>
+    <string name="about_version_unknown">desconhecida</string>
+    <string name="about_intro">Um cliente MeshCore independente para mensagens LoRa criptografadas sem infraestrutura de rede. Sem servidores próprios, contas, Google Play Services, análise de uso ou envio automático de relatórios de falhas.</string>
+    <string name="about_scope_title">O que este aplicativo faz e o que não faz</string>
+    <string name="about_internet">• O mapa, a previsão do tempo e a consulta de firmware podem acessar a internet quando utilizados.</string>
+    <string name="about_storage">• Mensagens, contatos e chaves ficam neste celular e no rádio. Não são enviados a um servidor do aplicativo.</string>
+    <string name="about_channels">• Canais são ofuscados, não seguros: AES-ECB com MAC de 2 bytes e chave que não muda.</string>
+    <string name="about_adverts">• As assinaturas dos anúncios são verificadas antes de importar um contato.</string>
+    <string name="about_secrets">• Segredos são protegidos pelo armazenamento seguro do dispositivo; o banco de mensagens pode ser criptografado.</string>
+    <string name="about_hardened">• “Hardened” descreve a postura de segurança desta versão. Não é uma garantia do protocolo.</string>
+    <string name="about_news">Novidades</string>
+    <string name="about_close">Fechar</string>
 </resources>

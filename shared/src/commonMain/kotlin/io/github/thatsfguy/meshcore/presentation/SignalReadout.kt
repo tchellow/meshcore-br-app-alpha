@@ -26,13 +26,11 @@ object SignalReadout {
      * available, zero received is decisive; without them an all-zero
      * reading is the firmware's untouched initial state.
      */
+    fun hasLastPacket(radio: RadioStats.Radio, packets: RadioStats.Packets?): Boolean =
+        if (packets != null) packets.received > 0 else radio.lastRssiDbm != 0 || radio.lastSnrDb != 0.0
+
     fun lastPacket(radio: RadioStats.Radio, packets: RadioStats.Packets?): String {
-        val nothingYet = if (packets != null) {
-            packets.received == 0L
-        } else {
-            radio.lastRssiDbm == 0 && radio.lastSnrDb == 0.0
-        }
-        if (nothingYet) return "Nada recebido desde que o rádio foi iniciado"
+        if (!hasLastPacket(radio, packets)) return "Nada recebido desde que o rádio foi iniciado"
         return "${radio.lastRssiDbm} dBm · ${MessageSignal.db(radio.lastSnrDb)}"
     }
 
@@ -51,6 +49,8 @@ object SignalReadout {
     class NoiseWatch {
         private val samples = ArrayList<Int>()
 
+        data class Summary(val minimum: Int, val maximum: Int, val count: Int)
+
         fun add(dbm: Int) {
             if (dbm == 0) return
             samples += dbm
@@ -62,6 +62,9 @@ object SignalReadout {
             if (samples.size < 2) return null
             return "mín. ${samples.min()} · máx. ${samples.max()} dBm em ${samples.size} leituras"
         }
+
+        fun summary(): Summary? =
+            if (samples.isEmpty()) null else Summary(samples.min(), samples.max(), samples.size)
 
         companion object {
             /** Two minutes at the screen's 2 s poll. */

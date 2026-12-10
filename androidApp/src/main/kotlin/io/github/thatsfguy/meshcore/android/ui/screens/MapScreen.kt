@@ -61,6 +61,7 @@ fun MapScreen(vm: MeshCoreViewModel, nav: NavController) {
     val self by vm.selfInfo.collectAsState()
     val neighbours by vm.neighbourRecords.collectAsState()
     val mapFocusRequest by vm.mapFocusRequest.collectAsState()
+    val mapTrackingKey by vm.mapTrackingKey.collectAsState()
 
     var showLabels by remember { mutableStateOf(true) }
     var fitRequest by remember { mutableIntStateOf(0) }
@@ -127,10 +128,12 @@ fun MapScreen(vm: MeshCoreViewModel, nav: NavController) {
             AppTopBar(
                 title = "Mapa",
                 vm = vm,
-                subtitle = "${located.size} nós com GPS · mapas carregados via HTTP",
+                subtitle = if (mapTrackingKey != null) "Rastreando posição anunciada · mapas via HTTP"
+                    else "${located.size} nós com GPS · mapas carregados via HTTP",
                 menuActions = listOfNotNull(
+                    mapTrackingKey?.let { MenuAction("Parar rastreamento") { vm.stopMapTracking() } },
                     MenuAction("Mostrar nomes", checked = showLabels) { showLabels = !showLabels },
-                    MenuAction("Enquadrar todos os nós") { fitRequest++ },
+                    MenuAction("Enquadrar todos os nós") { vm.stopMapTracking(); fitRequest++ },
                     linksFor?.let { MenuAction("Ocultar conexões dos vizinhos") { linksFor = null } },
                     MenuAction(
                         "Somente contatos",
@@ -196,11 +199,18 @@ fun MapScreen(vm: MeshCoreViewModel, nav: NavController) {
             selectedKey = target.keyHex
             vm.clearMapFocusRequest(key)
         }
+        val tracked = contacts.firstOrNull { it.keyHex == mapTrackingKey }
+        LaunchedEffect(mapTrackingKey, tracked?.latitude, tracked?.longitude) {
+            if (mapTrackingKey != null && isPlausiblePosition(tracked?.latitude, tracked?.longitude)) {
+                mapView.controller.setCenter(GeoPoint(tracked!!.latitude!!, tracked.longitude!!))
+            }
+        }
         // A saved camera counts as "already fitted" — only an explicit
         // "Enquadrar todos os nós" from the menu overrides the user's view.
         var lastFitHandled by remember { mutableIntStateOf(if (savedCamera != null) 0 else -1) }
         DisposableEffect(Unit) {
             onDispose {
+                vm.stopMapTracking()
                 val center = mapView.mapCenter
                 vm.prefs.mapCamera = Triple(
                     center.latitude, center.longitude, mapView.zoomLevelDouble,

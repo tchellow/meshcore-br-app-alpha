@@ -64,6 +64,7 @@ object Codes {
     const val TXT_TYPE_PLAIN = 0
     const val TXT_TYPE_CLI_DATA = 1
     const val TXT_TYPE_SIGNED = 2
+    const val TXT_TYPE_CLI_COMMAND = 3
 
     // Response codes (radio → client, reply to a command)
     const val RESP_CODE_OK = 0
@@ -132,6 +133,7 @@ object Codes {
     const val CONTACT_FLAG_TELE_BASE = 0x02
     const val CONTACT_FLAG_TELE_LOC = 0x04
     const val CONTACT_FLAG_TELE_ENV = 0x08
+    const val CONTACT_FLAG_REMOTE_CLI = 0x10
 
     // Over-the-air payload types (§9)
     const val PAYLOAD_TYPE_REQ = 0x00

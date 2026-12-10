@@ -361,7 +361,11 @@ class MessageRepository(
      * the engine had correctly filtered them out.
      */
     private fun resolveSelfKey(engine: MeshCoreEngine): String =
-        engine.selfInfo.value?.publicKeyHex ?: selfKey
+        engine.selfInfo.value?.publicKeyHex
+            ?: if (engine.state.value == io.github.thatsfguy.meshcore.engine.EngineState.Detached) selfKey else ""
+
+    private fun currentSelfKey(): String =
+        engineRef?.let(::resolveSelfKey) ?: selfKey
 
     /** Internal for tests: the vault-failure path has no other seam. */
     internal suspend fun persistChannel(self: String, ch: Channel) {
@@ -396,6 +400,9 @@ class MessageRepository(
         if (self.isEmpty()) return
         when (event) {
             is MeshEvent.DirectMessageReceived -> {
+                // A denied remote CLI request is queued by newer companions.
+                // It is not a chat message and may contain a credential.
+                if (event.txtType == Codes.TXT_TYPE_CLI_COMMAND) return
                 val peer = event.senderKeyHex ?: event.senderPrefixHex
                 // Dropped before it becomes a row. An unresolved sender
                 // (prefix only, no matching contact) is never treated as
@@ -534,7 +541,7 @@ class MessageRepository(
                         reply,
                         event.senderName,
                         null,
-                        selfKey,
+                        self,
                         dmOutstanding(),
                         System.currentTimeMillis() / 1000,
                     )
@@ -941,13 +948,15 @@ class MessageRepository(
         text: String,
         timestamp: Long,
         txtType: Int = 0,
+        self: String = currentSelfKey(),
     ): Long {
+        check(self.isNotEmpty()) { "A identidade do rádio ainda não está disponível." }
         // Any outgoing traffic marks the node as interacted-with (drives
         // the Nodes tab's recency sort).
-        db.contacts().touchLastMessage(selfKey, peerKeyHex, System.currentTimeMillis())
+        db.contacts().touchLastMessage(self, peerKeyHex, System.currentTimeMillis())
         return db.messages().insert(
             MessageEntity(
-                selfKey = selfKey,
+                selfKey = self,
                 kind = KIND_DM,
                 peerKey = peerKeyHex,
                 senderName = null,
@@ -985,11 +994,13 @@ class MessageRepository(
         text: String,
         timestamp: Long,
         contentKey: String,
+        self: String = currentSelfKey(),
     ): Long {
-        db.channels().touchLastMessage(selfKey, channelIndex, System.currentTimeMillis())
+        check(self.isNotEmpty()) { "A identidade do rádio ainda não está disponível." }
+        db.channels().touchLastMessage(self, channelIndex, System.currentTimeMillis())
         return db.messages().insert(
             MessageEntity(
-                selfKey = selfKey,
+                selfKey = self,
                 kind = KIND_CHANNEL,
                 peerKey = channelIndex.toString(),
                 senderName = selfName,
@@ -1043,11 +1054,12 @@ class MessageRepository(
         maxAttempts: Int = SendRetry.DEFAULT_MAX_ATTEMPTS,
         floodFallbackEnabled: Boolean = true,
     ) {
-        val self = selfKey
+        val self = resolveSelfKey(engine)
+        check(self.isNotEmpty()) { "A identidade do rádio ainda não está disponível." }
         val key = peerKeyHex.chunked(2).mapNotNull { it.toIntOrNull(16)?.toByte() }.toByteArray()
         if (key.size < 6) return
         val timestamp = System.currentTimeMillis() / 1000
-        val rowId = recordOutgoingDm(peerKeyHex, text, timestamp)
+        val rowId = recordOutgoingDm(peerKeyHex, text, timestamp, self = self)
 
         // The path in force right now — what we credit or blame.
         val contact = engine.contacts.value[peerKeyHex]
@@ -1097,6 +1109,11 @@ class MessageRepository(
             try {
                 var attempt = 0
                 while (attempt < maxAttempts) {
+                    if (engine.selfInfo.value?.publicKeyHex != self) {
+                        db.messages().updateResult(rowId, MessageStatus.Failed.ordinal, ourHashes.lastOrNull())
+                        log("Envio interrompido: a identidade do rádio mudou.")
+                        return@coroutineScope
+                    }
                     val route = SendRetry.routeFor(
                         attempt = attempt,
                         maxAttempts = maxAttempts,
@@ -1366,9 +1383,9 @@ class MessageRepository(
         noteRepeat(row, pathHex, width)
     }
 
-    suspend fun markChannelResult(contentKey: String, accepted: Boolean) {
+    suspend fun markChannelResult(contentKey: String, accepted: Boolean, self: String = currentSelfKey()) {
         db.messages().updateStatusByContentKey(
-            selfKey, contentKey,
+            self, contentKey,
             if (accepted) MessageStatus.Sent.ordinal else MessageStatus.Failed.ordinal,
         )
     }

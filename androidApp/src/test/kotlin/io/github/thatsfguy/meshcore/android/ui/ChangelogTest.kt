@@ -102,4 +102,23 @@ class ChangelogTest {
             assertTrue("$version has no bullet points", body.contains("- "))
         }
     }
+
+    @Test
+    fun `news dialog is bounded and scrollable with the complete changelog`() {
+        val source = File("src/main/kotlin/io/github/thatsfguy/meshcore/android/ui/screens/AboutSection.kt").readText()
+        val dialog = source.substringAfter("if (changelog) {").substringBefore("/**")
+        assertTrue(dialog.contains("heightIn(max = 480.dp).verticalScroll(rememberScrollState())"))
+        assertTrue(dialog.contains("for ((release, notes) in CHANGELOG)"))
+        assertTrue(dialog.contains("for (note in notes)"))
+        assertTrue(dialog.contains("about_close"))
+    }
+
+    @Test
+    fun `about labels use Portuguese resources`() {
+        val resources = File("src/main/res/values/strings.xml").readText()
+        assertTrue(resources.contains("Versão %1\$s"))
+        assertTrue(resources.contains("Canais são ofuscados, não seguros"))
+        assertTrue(resources.contains("AES-ECB"))
+        assertTrue(resources.contains("MAC de 2 bytes"))
+    }
 }

@@ -81,7 +81,7 @@ class BleTransport(
     private val _incoming = MutableSharedFlow<IncomingFrame>(replay = 0, extraBufferCapacity = 64)
     override val incoming: Flow<IncomingFrame> = _incoming.asSharedFlow()
 
-    private var gatt: BluetoothGatt? = null
+    @Volatile private var gatt: BluetoothGatt? = null
     private var writeChar: BluetoothGattCharacteristic? = null
     private var notifyChar: BluetoothGattCharacteristic? = null
     private var negotiatedMtu: Int = 23 // ATT minimum
@@ -95,8 +95,15 @@ class BleTransport(
      * ordinary frames go out no-response and never register.
      */
     private val pending = PendingGattOps()
+    private val rssiProbe = RemoteRssiProbe(writeLock, pending, log)
 
     private val callback = object : BluetoothGattCallback() {
+        override fun onReadRemoteRssi(g: BluetoothGatt, rssi: Int, status: Int) {
+            if (g === gatt && _state.value == TransportState.Connected) {
+                rssiProbe.onResult(rssi, status == BluetoothGatt.GATT_SUCCESS)
+            }
+        }
+
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             when (newState) {
                 BluetoothProfile.STATE_CONNECTED -> {
@@ -218,7 +225,13 @@ class BleTransport(
     override fun offersFirmwareUpdates(): Boolean =
         gatt?.getService(DFU_APP_SERVICE_UUID) != null
 
-    override suspend fun requestBootloaderReboot() {
+    /** RSSI of the phone-to-radio BLE link, not the radio's LoRa signal. */
+    suspend fun readLinkRssi(): Int? = rssiProbe.read {
+        val current = gatt
+        current != null && _state.value == TransportState.Connected && current.readRemoteRssi()
+    }
+
+    override suspend fun requestBootloaderReboot() = writeLock.withLock {
         val g = gatt ?: throw IllegalStateException("Not connected to a radio.")
         val service = g.getService(DFU_APP_SERVICE_UUID)
             ?: throw io.github.thatsfguy.meshcore.firmware.NoDfuServiceException(
@@ -244,16 +257,15 @@ class BleTransport(
         // first. A failure here is the expected shape of success, and
         // the caller proves it by finding the bootloader afterwards.
         runCatching {
-            writeLock.withLock {
-                pending.await<Unit>(PendingGattOps.Slot.CharacteristicWrite) {
-                    control.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
-                    control.value = LegacyDfu.ENTER_BOOTLOADER
-                    if (!g.writeCharacteristic(control)) {
-                        throw IllegalStateException("The update request could not be sent.")
-                    }
+            pending.await<Unit>(PendingGattOps.Slot.CharacteristicWrite) {
+                control.writeType = BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
+                control.value = LegacyDfu.ENTER_BOOTLOADER
+                if (!g.writeCharacteristic(control)) {
+                    throw IllegalStateException("The update request could not be sent.")
                 }
             }
         }.onFailure { if (it is io.github.thatsfguy.meshcore.firmware.StaleBondException) throw it }
+        Unit
     }
 
     override suspend fun connect() {

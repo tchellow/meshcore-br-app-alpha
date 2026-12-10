@@ -11,6 +11,39 @@ Every entry describes what is in **that tagged build**. A feature that landed af
 belongs in the next section, not this one — 0.3.0 was once credited with four features that
 shipped after it, which misled nobody so much as the author, three months later.
 
+## 0.12.3
+
+**Tráfego e conexão**
+- O mapa de trajetória enquadra os pontos disponíveis sem repetir o mundo. Pacotes RX têm
+  descrições por tipo, barras de RSSI, SNR e conteúdo de canal quando realmente disponível.
+- Compartilhe metadados RX em CSV ou JSON sem mensagens nem segredos; pause ou limpe a
+  captura com confirmação. As medições usam até 300 pacotes e distinguem rotas desconhecidas.
+  Ao trocar de conexão, o histórico de tráfego é reiniciado para não misturar rádios.
+- A conexão mostra a identidade, o tempo conectado, QR de compartilhamento e RSSI Bluetooth
+  quando disponível. Leituras não informadas aparecem como indisponíveis.
+
+**Contatos e administração**
+- Mais detalhes reúne sinal, caminhos, permissões e consulta de localização. A região individual
+  e o envio de CLI remota ainda não estão disponíveis; o mapa acompanha a posição anunciada.
+- Repetidoras têm tela Anúncio e teste Ping direto com RTT e SNR nos dois sentidos quando
+  respondem. Respostas sem identificação não confirmam o anúncio; o Ping não distingue
+  todos os erros de timeout e pode alcançar outro nó com hash igual.
+- Rádio apresenta ruído e sinal em cards separados; notificações e ícone temático usam a
+  silhueta monocromática do logo do aplicativo.
+  Sobre está em português e Novidades permite rolagem.
+
+**Histórico**
+- O banco existente separa mensagens pela chave pública do rádio. A troca de conexão não usa
+  a identidade anterior, e uma leitura incompleta de canais não apaga seu histórico.
+  Duplicatas ainda são filtradas enquanto a mensagem original estiver armazenada; uma mensagem
+  apagada pode reaparecer se for reenviada pelo rádio.
+
+**Limitações**
+- O usuário informou que os testes realizados por ele estão OK; as últimas alterações no
+  isolamento de tráfego e no ícone ainda não foram validadas em aparelho ou rádio real.
+  Histórico já apagado não pode ser recuperado por esta atualização. A retenção e a exclusão
+  de um canal continuam removendo mensagens conforme a configuração existente.
+
 ## 0.12.2
 
 **Dashboard**

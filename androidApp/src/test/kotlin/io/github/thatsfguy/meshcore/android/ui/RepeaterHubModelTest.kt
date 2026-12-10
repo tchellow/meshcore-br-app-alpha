@@ -39,7 +39,7 @@ class RepeaterHubModelTest {
     @Test
     fun `an admin on a repeater is offered every tool`() {
         assertEquals(
-            listOf("status", "packets", "settings", "regions", "identity", "console", "firmware", "help"),
+            listOf("status", "packets", "advert", "settings", "regions", "identity", "console", "firmware", "help"),
             routes(NodeRole.Repeater, AdminSession.Admin),
         )
     }
@@ -72,6 +72,8 @@ class RepeaterHubModelTest {
         // Firmware sends `start ota`, which takes the node off the mesh
         // until someone stands next to it. A guest cannot run it.
         assertFalse("firmware" in guest)
+        assertFalse("advert" in guest)
+        assertFalse("advert" in routes(NodeRole.Room, AdminSession.Admin))
     }
 
     @Test

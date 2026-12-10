@@ -68,9 +68,11 @@ import io.github.thatsfguy.meshcore.util.toHex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -100,6 +102,8 @@ data class ConversationRow(
      */
     val order: Long = 0,
 )
+
+data class AdvertRoute(val radioKeyHex: String, val pathHex: String, val hashWidth: Int)
 
 @OptIn(ExperimentalCoroutinesApi::class)
 /**
@@ -187,6 +191,32 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
     val engineState: StateFlow<EngineState> = _service.flatMapLatest {
         it?.engine?.state ?: flowOf(EngineState.Detached)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, EngineState.Detached)
+
+    val activeTransport = _service.flatMapLatest {
+        it?.activeTransport ?: flowOf(null)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val connectionDetails = _service.flatMapLatest {
+        it?.connectionDetails ?: flowOf(null)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val connectedSince = _service.flatMapLatest {
+        it?.connectedSince ?: flowOf(null)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val firmwareUpdateRunning = _service.flatMapLatest {
+        it?.firmwareUpdateRunning ?: flowOf(false)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    suspend fun localUptimeSeconds(): Long? {
+        val svc = _service.value ?: return null
+        return try {
+            svc.engine.getLocalUptimeSeconds()
+        } catch (e: IllegalStateException) {
+            svc.diagnostics.log("Connection", "Could not read local uptime: ${e.message}")
+            null
+        }
+    }
 
     val selfInfo: StateFlow<SelfInfo?> = _service.flatMapLatest {
         it?.engine?.selfInfo ?: flowOf(null)
@@ -432,6 +462,28 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
             it?.engine?.rxPacketHistory ?: flowOf(emptyList())
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    private val trafficCapture = TrafficRxCapture()
+    internal val trafficCaptureState = trafficCapture.state
+
+    init {
+        viewModelScope.launch {
+            _service.collectLatest { service ->
+                trafficCapture.resetSource()
+                service?.engine?.rxPacketHistory?.collect { trafficCapture.accept(it) }
+            }
+        }
+    }
+
+    internal fun pauseTrafficCapture(paused: Boolean) {
+        trafficCapture.accept(_service.value?.engine?.rxPacketHistory?.value.orEmpty())
+        trafficCapture.setPaused(paused)
+    }
+
+    internal fun clearTrafficCapture() {
+        trafficCapture.accept(_service.value?.engine?.rxPacketHistory?.value.orEmpty())
+        trafficCapture.clear()
+    }
+
     /** Recent RF messages and announcements this app asked the radio to transmit. */
     val txPacketHistory: StateFlow<List<io.github.thatsfguy.meshcore.engine.TxPacketRecord>> =
         _service.flatMapLatest {
@@ -482,9 +534,21 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
     val transientMessage = MutableStateFlow<String?>(null)
     private val _mapFocusRequest = MutableStateFlow<String?>(null)
     val mapFocusRequest: StateFlow<String?> = _mapFocusRequest
+    private val _mapTrackingKey = MutableStateFlow<String?>(null)
+    val mapTrackingKey: StateFlow<String?> = _mapTrackingKey
 
     fun requestMapFocus(nodeKeyHex: String) {
+        _mapTrackingKey.value = null
         _mapFocusRequest.value = nodeKeyHex
+    }
+
+    fun requestMapTracking(nodeKeyHex: String) {
+        _mapTrackingKey.value = nodeKeyHex
+        _mapFocusRequest.value = nodeKeyHex
+    }
+
+    fun stopMapTracking() {
+        _mapTrackingKey.value = null
     }
 
     fun clearMapFocusRequest(nodeKeyHex: String) {
@@ -493,6 +557,8 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _nodeSignalRevision = MutableStateFlow(0)
     val nodeSignalRevision: StateFlow<Int> = _nodeSignalRevision
+    private val _advertRoutes = MutableStateFlow<Map<String, AdvertRoute>>(emptyMap())
+    val advertRoutes: StateFlow<Map<String, AdvertRoute>> = _advertRoutes
 
     fun nodeSignal(nodeKeyHex: String) = prefs.nodeSignal(nodeKeyHex)
 
@@ -506,6 +572,15 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
                         transientMessage.value =
                             if (ev.success) "Login accepted" else "Login failed"
                     is MeshEvent.VerifiedAdvertHeard -> {
+                        val path = ev.arrivalPathHex
+                        val width = ev.arrivalHashWidth
+                        val radio = _service.value?.engine?.selfInfo?.value?.publicKeyHex
+                        if (path != null && width != null && radio != null) {
+                            val entries = _advertRoutes.value.toMutableMap()
+                            entries.remove(ev.advert.publicKeyHex)
+                            entries[ev.advert.publicKeyHex] = AdvertRoute(radio, path, width)
+                            _advertRoutes.value = entries.entries.toList().takeLast(300).associate { it.toPair() }
+                        }
                         // Always associate the verified advert with its source
                         // contact first. This keeps a known contact's signal
                         // fresh even when the advert arrived through Flood.
@@ -630,6 +705,7 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Bumped when a route is pinned or unpinned; pins live in prefs. */
     private val pinnedRoutesTick = MutableStateFlow(0)
+    val pinnedRoutesRevision: StateFlow<Int> = pinnedRoutesTick
 
     init {
         viewModelScope.launch {
@@ -956,6 +1032,13 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
             if (key.isEmpty()) flowOf(emptyList()) else db.messages().thread(key, kind, peerKey)
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    fun trafficChannelMessages(refs: List<io.github.thatsfguy.meshcore.engine.RxChannelMessageRef>): Flow<List<MessageEntity>> =
+        selfKey.flatMapLatest { key ->
+            val keys = refs.filter { it.radioKeyHex == key }.map { it.contentKey }.distinct()
+            if (key.isEmpty() || keys.isEmpty()) flowOf(emptyList())
+            else db.messages().channelMessagesByContentKeys(key, keys)
+        }
+
     /**
      * The admin console for a node: CLI traffic only, ordered by local
      * arrival. See `MessageDao.cliThread` for why neither half of that
@@ -1092,12 +1175,16 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
         // Retry lives in the service-scoped repository so it survives
         // leaving the conversation screen.
         svc.scope.launch {
-            svc.repository.sendDirectWithRetry(
-                svc.engine,
-                peerKeyHex,
-                text,
-                floodFallbackEnabled = prefs.floodFallbackOnLastRetry,
-            )
+            try {
+                svc.repository.sendDirectWithRetry(
+                    svc.engine,
+                    peerKeyHex,
+                    text,
+                    floodFallbackEnabled = prefs.floodFallbackOnLastRetry,
+                )
+            } catch (e: IllegalStateException) {
+                transientMessage.value = e.message ?: "Não foi possível registrar a mensagem."
+            }
         }
     }
 
@@ -1105,19 +1192,25 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
         val svc = _service.value ?: return
         viewModelScope.launch {
             val ts = System.currentTimeMillis() / 1000
-            val selfName = svc.engine.selfInfo.value?.name ?: "me"
+            val info = svc.engine.selfInfo.value
+            if (info == null) {
+                transientMessage.value = "A identidade do rádio ainda não está disponível."
+                return@launch
+            }
+            val selfName = info.name
             // The frame timestamp and the content key must agree — the
             // radio echoes our own message back, and the echo dedups
             // against this key (first-hardware-session finding).
             val contentKey = svc.engine.channelContentKey(channelIndex, ts, selfName, text)
-            svc.repository.recordOutgoingChannel(channelIndex, selfName, text, ts, contentKey)
+            svc.repository.recordOutgoingChannel(channelIndex, selfName, text, ts, contentKey, self = info.publicKeyHex)
             val accepted = runCatching {
                 // A region-scoped channel sends inside a flood-scope
                 // window; the engine serialises those so one channel's
                 // message can never inherit another's region.
-                svc.engine.sendChannelMessage(channelIndex, text, ts, prefs.channelRegion(channelIndex))
+                svc.engine.selfInfo.value?.publicKeyHex == info.publicKeyHex &&
+                    svc.engine.sendChannelMessage(channelIndex, text, ts, prefs.channelRegion(channelIndex))
             }.getOrDefault(false)
-            svc.repository.markChannelResult(contentKey, accepted)
+            svc.repository.markChannelResult(contentKey, accepted, self = info.publicKeyHex)
             if (!accepted) transientMessage.value = "Radio did not accept the message"
         }
     }
@@ -1629,10 +1722,15 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
      * needs no contact record, which is what makes it useful for deciding
      * whether a heard repeater is worth adding at all.
      */
+    private val pingTag = java.util.concurrent.atomic.AtomicLong(System.currentTimeMillis() and 0xFFFFFFFFL)
+
     suspend fun ping(keyHex: String): Ping.Outcome {
         val svc = _service.value
             ?: return Ping.Outcome.CannotSend("Not connected to a radio.")
-        val width = deviceInfo.value?.pathHashByteWidth ?: 1
+        if (engineState.value != EngineState.Ready)
+            return Ping.Outcome.CannotSend("Conecte-se ao rádio antes de executar o ping.")
+        val width = deviceInfo.value?.pathHashByteWidth
+            ?: return Ping.Outcome.CannotSend("A largura dos hashes da malha ainda não está disponível.")
         val path = Ping.path(keyHex, width)
             ?: return Ping.Outcome.CannotSend(
                 if (width in Ping.TRACE_WIDTHS) {
@@ -1642,11 +1740,24 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
                         "express (only 1, 2 or 4) — so it cannot be pinged."
                 },
             )
-        val tag = (System.currentTimeMillis() and 0xFFFFFFFFL)
-        val started = System.currentTimeMillis()
-        val result = runCatching { svc.engine.tracePath(tag, path, width) }.getOrNull()
-        return Ping.outcome(result, Ping.hashHex(path), System.currentTimeMillis() - started)
+        val tag = pingTag.incrementAndGet() and 0xFFFFFFFFL
+        val started = android.os.SystemClock.elapsedRealtime()
+        val result = try {
+            svc.engine.tracePath(tag, path, width)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return Ping.Outcome.CannotSend("Não foi possível executar o ping: ${e.message ?: "erro de comunicação"}")
+        }
+        return Ping.outcome(result, Ping.hashHex(path), android.os.SystemClock.elapsedRealtime() - started)
             .also { if (it is Ping.Outcome.Reached) recordReachProof(keyHex) }
+    }
+
+    suspend fun refreshStoredPath(keyHex: String): Boolean {
+        val svc = _service.value ?: return false
+        val key = hexToBytesOrNull(keyHex) ?: return false
+        if (engineState.value != EngineState.Ready) return false
+        return svc.engine.refreshContact(key)
     }
 
     /** The connected radio's own signal stats; null when not connected or silent. */
@@ -2450,13 +2561,21 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
             // are redacted — the clear text exists only in the outbound
             // frame. Secrets, not addresses: the thread is read back for
             // them (see DiagnosticsLog.redactSecrets).
+            val self = svc.engine.selfInfo.value?.publicKeyHex
+            if (self == null) {
+                transientMessage.value = "A identidade do rádio ainda não está disponível."
+                return@launch
+            }
             val rowId = svc.repository.recordOutgoingDm(
                 keyHex,
                 io.github.thatsfguy.meshcore.android.storage.DiagnosticsLog.redactSecrets(command),
                 System.currentTimeMillis() / 1000,
                 txtType = 1,
+                self = self,
             )
-            val sent = runCatching { svc.engine.sendCliCommand(key, command) }.getOrNull()
+            val sent = runCatching {
+                if (svc.engine.selfInfo.value?.publicKeyHex == self) svc.engine.sendCliCommand(key, command) else null
+            }.getOrNull()
             svc.repository.markOutgoingResult(rowId, sent != null, sent?.ackHash)
         }
     }
@@ -2586,6 +2705,17 @@ class MeshCoreViewModel(app: Application) : AndroidViewModel(app) {
         val svc = _service.value ?: return null
         val key = hexToBytesOrNull(keyHex) ?: return null
         return runCatching { svc.engine.sendCliAndAwaitReply(key, command) }.getOrNull()
+    }
+
+    suspend fun companionCliQuery(keyHex: String, command: String): String? {
+        val svc = _service.value ?: return null
+        val key = hexToBytesOrNull(keyHex) ?: return null
+        if (svc.engine.state.value != EngineState.Ready ||
+            (svc.engine.deviceInfo.value?.firmwareVerCode ?: 0) < 14
+        ) return null
+        return svc.engine.sendCliAndAwaitReply(
+            key, command, maxSends = 1, commandType = Codes.TXT_TYPE_CLI_COMMAND,
+        )
     }
 
     // ------------------------------------------------------------------

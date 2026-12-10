@@ -5,10 +5,12 @@ import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
 import io.github.thatsfguy.meshcore.android.platform.PortraitCaptureActivity
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Card
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,6 +58,7 @@ import io.github.thatsfguy.meshcore.protocol.Regions
 import io.github.thatsfguy.meshcore.util.isPlausiblePosition
 import java.text.DateFormat
 import java.util.Date
+import java.util.Locale
 
 // ----------------------------------------------------------------------
 // Section scaffolding
@@ -64,7 +67,6 @@ import java.util.Date
 @Composable
 internal fun ConnectionSection(vm: MeshCoreViewModel, onAddNode: () -> Unit) {
     val engineState by vm.engineState.collectAsState()
-    val label by vm.connectionLabel.collectAsState()
     val plaintext by vm.plaintextLink.collectAsState()
     val lastError by vm.lastError.collectAsState()
     val battery by vm.battery.collectAsState()
@@ -77,15 +79,7 @@ internal fun ConnectionSection(vm: MeshCoreViewModel, onAddNode: () -> Unit) {
     val deviceInfo by vm.deviceInfo.collectAsState()
     var autoReconnect by remember { mutableStateOf(vm.prefs.autoReconnect) }
 
-    Text(
-        when (engineState) {
-            EngineState.Ready -> "Conectado: ${label ?: "rádio"}"
-            EngineState.Handshaking -> "Negociando conexão com ${label ?: "rádio"}…"
-            EngineState.Connecting -> "Conectando…"
-            EngineState.Detached -> "Não conectado"
-        },
-        style = MaterialTheme.typography.bodyLarge,
-    )
+    ConnectionStatusCard(vm)
     if (plaintext && engineState == EngineState.Ready) {
         Text(
             "⚠ Esta conexão NÃO É CRIPTOGRAFADA (TCP)",
@@ -358,7 +352,7 @@ internal fun RadioSection(vm: MeshCoreViewModel) {
         }) { Text("Definir") }
     }
 
-    SignalReadings(vm)
+    SignalReadings(vm, info.publicKeyHex)
 }
 
 @Composable
@@ -382,16 +376,25 @@ internal fun BatterySection(vm: MeshCoreViewModel) {
  * unlike a repeater's noise-floor watch, it needs no start button.
  */
 @Composable
-private fun SignalReadings(vm: MeshCoreViewModel) {
+private fun SignalReadings(vm: MeshCoreViewModel, radioKey: String) {
     val SignalReadout = io.github.thatsfguy.meshcore.presentation.SignalReadout
+    val engineState by vm.engineState.collectAsState()
+    if (engineState != EngineState.Ready) {
+        Spacer(Modifier.height(16.dp))
+        Text("Sinal", style = MaterialTheme.typography.titleSmall)
+        HintText("Conecte-se ao rádio para consultar o sinal.")
+        return
+    }
     // The poll's rules (stop on unsupported, keep the last reading through
     // silence) live in shared/presentation/SignalPoll, where they are tested.
-    val poll = remember { io.github.thatsfguy.meshcore.presentation.SignalPoll() }
-    var view by remember { mutableStateOf(poll.view) }
-    LaunchedEffect(Unit) {
+    val poll = remember(radioKey) { io.github.thatsfguy.meshcore.presentation.SignalPoll() }
+    var view by remember(poll) { mutableStateOf(poll.view) }
+    var noiseSummary by remember(poll) { mutableStateOf(poll.noiseSummary) }
+    LaunchedEffect(poll) {
         while (true) {
             val keepGoing = poll.onResult(vm.radioStats())
             view = poll.view
+            noiseSummary = poll.noiseSummary
             if (!keepGoing) break
             kotlinx.coroutines.delay(2_000)
         }
@@ -407,27 +410,38 @@ private fun SignalReadings(vm: MeshCoreViewModel) {
             HintText("O firmware deste rádio não disponibiliza estatísticas de sinal.")
         is io.github.thatsfguy.meshcore.presentation.SignalPoll.View.Showing -> {
             val s = v.reading
-            StatLine("Nível de ruído", SignalReadout.noiseFloor(s.radio.noiseFloorDbm))
-            v.range?.let { HintText(it) }
-            StatLine("Último pacote recebido", SignalReadout.lastPacket(s.radio, s.packets))
-            SignalReadout.counters(s.packets)?.let { StatLine("Desde a inicialização", it) }
-            ExpandableHint(
-                "O último pacote é referente ao nó ouvido mais recentemente pelo rádio — não representa a qualidade de um link específico.",
-            ) {
-                DetailText(
-                    "Esse valor só muda quando chega um novo pacote. Por isso, em uma rede Mesh com pouca atividade, pode permanecer igual por vários minutos. Para verificar a conexão com um repetidor específico, mantenha-o pressionado na tela Nós e use a opção Ping.\n\n" +
-                        "O nível de ruído é atualizado em tempo real. Se ele aumentar quando o rádio for colocado perto de algum equipamento — carregador, hub USB ou até mesmo o celular — esse equipamento pode estar reduzindo o alcance.",
-                )
+            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Nível de ruído", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        if (s.radio.noiseFloorDbm == 0) "— (ainda não medido)" else SignalReadout.noiseFloor(s.radio.noiseFloorDbm),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    val summary = noiseSummary
+                    Text("Mínimo: ${summary?.let { SignalReadout.noiseFloor(it.minimum) } ?: "—"}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Máximo: ${summary?.let { SignalReadout.noiseFloor(it.maximum) } ?: "—"}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Leituras: ${summary?.count ?: 0}", style = MaterialTheme.typography.bodyMedium)
+                    HintText("Últimas leituras disponíveis enquanto esta tela está aberta (até 60).")
+                }
+            }
+            Card(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Nível de sinal", style = MaterialTheme.typography.titleSmall)
+                    Text("Último pacote recebido", style = MaterialTheme.typography.bodyMedium)
+                    val hasPacket = SignalReadout.hasLastPacket(s.radio, s.packets)
+                    SignalStrengthBars(s.radio.lastRssiDbm.takeIf { hasPacket })
+                    Text("SNR: ${if (hasPacket) String.format(Locale("pt", "BR"), "%.1f dB", s.radio.lastSnrDb) else "—"}", style = MaterialTheme.typography.bodyMedium)
+                    Text("RSSI: ${if (hasPacket) "${s.radio.lastRssiDbm} dBm" else "—"}", style = MaterialTheme.typography.bodyMedium)
+                    if (!hasPacket) HintText("Sinal do último pacote indisponível.")
+                    HorizontalDivider()
+                    Text("Recebidos: ${s.packets?.received ?: "—"}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Enviados: ${s.packets?.sent ?: "—"}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Erros de recepção: ${s.packets?.receiveErrors ?: "—"}", style = MaterialTheme.typography.bodyMedium)
+                    HintText("Contadores desde a inicialização do rádio.")
+                    HintText("O último pacote é do nó ouvido mais recentemente pelo rádio; não representa a qualidade de um link específico.")
+                }
             }
         }
-    }
-}
-
-@Composable
-private fun StatLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

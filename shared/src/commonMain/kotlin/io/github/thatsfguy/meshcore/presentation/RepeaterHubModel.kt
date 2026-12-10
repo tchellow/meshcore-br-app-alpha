@@ -147,6 +147,9 @@ fun repeaterHubTiles(role: NodeRole, session: AdminSession): List<HubTile> = bui
                 subtitle = "Pacotes recebidos e transmitidos por este nó",
             ),
         )
+        if (role == NodeRole.Repeater) {
+            add(HubTile("advert", "Anúncio", "Anunciar o repetidor e consultar o caminho"))
+        }
         add(
             HubTile(
                 route = "settings",
